@@ -1,0 +1,18 @@
+<section class="welcome-screen fullbleed" aria-labelledby="welcome-title">
+    <div class="screen-inner">
+        <div class="center-flow">
+            <img class="dost-logo-image" src="dost.jpg" alt="DOST Central Luzon logo" />
+            <p class="event-label">RSTW 2026 · DOST-Central Luzon</p>
+            <h1 id="welcome-title">Tech Your Thoughts</h1>
+            <p class="intro">Scan, explore booths, and win prizes at this year's science fair.</p>
+        </div>
+
+        @if (errorMessage()) {
+        <div class="error-banner">{{ errorMessage() }}</div>
+        }
+
+        <button class="primary-button" (click)="startBingo()" [disabled]="loading()">
+            {{ loading() ? 'Loading…' : "Let's go →" }}
+        </button>
+    </div>
+</section>

@@ -1,0 +1,589 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Event;
+use App\Models\EventDay;
+use App\Models\Participant;
+use App\Models\PrizeRelease;
+use App\Services\EventDayService;
+use App\Services\Integrations\EvaluationSystemAdapter;
+use App\Services\Integrations\GameSystemAdapter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class AdminController extends Controller
+{
+    /**
+     * Resolve the event used by the dashboard.
+     *
+     * If event_id was explicitly supplied, use it.
+     *
+     * Otherwise use the currently ACTIVE event.
+     */
+    private function resolveEventId(
+        ?int $requestedEventId
+    ): int {
+        if ($requestedEventId) {
+            return $requestedEventId;
+        }
+
+        $activeEventId =
+            Event::query()
+                ->where(
+                    'status',
+                    'active'
+                )
+                ->value('id');
+
+        if ($activeEventId) {
+            return (int) $activeEventId;
+        }
+
+        $firstEventId =
+            Event::query()
+                ->orderBy('id')
+                ->value('id');
+
+        return (int) (
+            $firstEventId
+            ?? 1
+        );
+    }
+
+
+    /**
+     * Admin Dashboard.
+     */
+    public function dashboard(
+        Request $request,
+        EventDayService $eventDayService,
+        GameSystemAdapter $gameAdapter,
+        EvaluationSystemAdapter $evalAdapter
+    ): JsonResponse {
+        /*
+        |--------------------------------------------------------------------------
+        | Resolve Event
+        |--------------------------------------------------------------------------
+        */
+
+        $requestedEventId =
+            $request->filled('event_id')
+                ? (int) $request->query(
+                    'event_id'
+                )
+                : null;
+
+        $eventId =
+            $this->resolveEventId(
+                $requestedEventId
+            );
+
+        $event =
+            Event::findOrFail(
+                $eventId
+            );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Resolve Event Day
+        |--------------------------------------------------------------------------
+        */
+
+        $eventDay = null;
+
+        if (
+            $request->filled(
+                'event_day_id'
+            )
+        ) {
+            $eventDay =
+                EventDay::query()
+                    ->where(
+                        'event_id',
+                        $eventId
+                    )
+                    ->where(
+                        'id',
+                        (int)
+                        $request->query(
+                            'event_day_id'
+                        )
+                    )
+                    ->first();
+        } elseif (
+            $request->filled('day')
+            &&
+            $request->query('day')
+                !== 'all'
+        ) {
+            $eventDay =
+                EventDay::query()
+                    ->where(
+                        'event_id',
+                        $eventId
+                    )
+                    ->where(
+                        'day_number',
+                        (int)
+                        $request->query(
+                            'day'
+                        )
+                    )
+                    ->first();
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Participants
+        |--------------------------------------------------------------------------
+        */
+
+        $participantsQuery =
+            Participant::query()
+                ->where(
+                    'event_id',
+                    $eventId
+                );
+
+        /*
+         * Only apply a Day filter when
+         * an actual EventDay was found.
+         */
+        if ($eventDay) {
+            $participantsQuery
+                ->where(
+                    'registered_event_day_id',
+                    $eventDay->id
+                );
+        }
+
+        $totalParticipants =
+            (clone $participantsQuery)
+                ->count();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Total Completed Booth Visits
+        |--------------------------------------------------------------------------
+        |
+        | A booth visit is a bingo_card_booths row where:
+        |
+        | status = completed
+        |
+        */
+
+        $boothVisitsQuery =
+            DB::table(
+                'bingo_card_booths'
+            )
+                ->join(
+                    'bingo_cards',
+                    'bingo_cards.id',
+                    '=',
+                    'bingo_card_booths.bingo_card_id'
+                )
+                ->join(
+                    'participants',
+                    'participants.id',
+                    '=',
+                    'bingo_cards.participant_id'
+                )
+                ->where(
+                    'participants.event_id',
+                    $eventId
+                )
+                ->where(
+                    'bingo_card_booths.status',
+                    'completed'
+                );
+
+        /*
+         * For All Days, do NOT filter by event_day_id.
+         *
+         * This is important because older scans may
+         * have event_day_id = NULL.
+         */
+        if ($eventDay) {
+            $boothVisitsQuery
+                ->where(
+                    'bingo_card_booths.event_day_id',
+                    $eventDay->id
+                );
+        }
+
+        $totalBoothVisits =
+            (clone $boothVisitsQuery)
+                ->count();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Visitors Per Booth
+        |--------------------------------------------------------------------------
+        |
+        | We start from BOOTHS so even booths with 0 visits
+        | still appear on the dashboard.
+        */
+
+        $boothVisitorsQuery =
+            DB::table('booths')
+                ->leftJoin(
+                    'bingo_card_booths',
+                    function ($join) use (
+                        $eventDay
+                    ) {
+                        $join->on(
+                            'bingo_card_booths.booth_id',
+                            '=',
+                            'booths.id'
+                        );
+
+                        $join->where(
+                            'bingo_card_booths.status',
+                            '=',
+                            'completed'
+                        );
+
+                        /*
+                         * Only filter by day if the
+                         * admin selected an actual day.
+                         */
+                        if ($eventDay) {
+                            $join->where(
+                                'bingo_card_booths.event_day_id',
+                                '=',
+                                $eventDay->id
+                            );
+                        }
+                    }
+                )
+                ->leftJoin(
+                    'bingo_cards',
+                    'bingo_cards.id',
+                    '=',
+                    'bingo_card_booths.bingo_card_id'
+                )
+                ->leftJoin(
+                    'participants',
+                    'participants.id',
+                    '=',
+                    'bingo_cards.participant_id'
+                )
+                ->where(
+                    'booths.event_id',
+                    $eventId
+                )
+                ->select([
+                    'booths.id',
+                    'booths.booth_name',
+                    'booths.category',
+                    'booths.zone',
+
+                    DB::raw(
+                        "
+                        COUNT(
+                            DISTINCT CASE
+                                WHEN participants.event_id = {$eventId}
+                                THEN participants.id
+                                ELSE NULL
+                            END
+                        ) AS visitor_count
+                        "
+                    ),
+                ])
+                ->groupBy(
+                    'booths.id',
+                    'booths.booth_name',
+                    'booths.category',
+                    'booths.zone'
+                )
+                ->orderBy(
+                    'booths.id'
+                )
+                ->get();
+
+
+        $boothVisitors =
+            $boothVisitorsQuery
+                ->map(
+                    function ($row) {
+                        return [
+                            'booth_id' =>
+                                (int) $row->id,
+
+                            'booth_name' =>
+                                $row->booth_name
+                                ?? 'Exhibitor Booth',
+
+                            'category' =>
+                                $row->category
+                                ?? '',
+
+                            'zone' =>
+                                $row->zone
+                                ?? 'No Zone',
+
+                            'visitors' =>
+                                (int)
+                                $row->visitor_count,
+                        ];
+                    }
+                )
+                ->values();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Completed Passports
+        |--------------------------------------------------------------------------
+        */
+
+        $completedPassports =
+            Participant::query()
+                ->where(
+                    'event_id',
+                    $eventId
+                )
+                ->when(
+                    $eventDay,
+                    function ($query) use (
+                        $eventDay
+                    ) {
+                        $query->where(
+                            'registered_event_day_id',
+                            $eventDay->id
+                        );
+                    }
+                )
+                ->whereHas(
+                    'bingoCard'
+                )
+                ->get()
+                ->filter(
+                    function (
+                        Participant $participant
+                    ) {
+                        $card =
+                            $participant
+                                ->bingoCard()
+                                ->with(
+                                    'boothAssignments'
+                                )
+                                ->first();
+
+                        if (!$card) {
+                            return false;
+                        }
+
+                        $total =
+                            $card
+                                ->boothAssignments
+                                ->count();
+
+                        $completed =
+                            $card
+                                ->boothAssignments
+                                ->where(
+                                    'status',
+                                    'completed'
+                                )
+                                ->count();
+
+                        return
+                            $total > 0
+                            &&
+                            $completed >= $total;
+                    }
+                )
+                ->count();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Prize Statistics
+        |--------------------------------------------------------------------------
+        */
+
+        $prizeQuery =
+            PrizeRelease::query()
+                ->where(
+                    'event_id',
+                    $eventId
+                );
+
+        if ($eventDay) {
+            $prizeQuery
+                ->where(
+                    'event_day_id',
+                    $eventDay->id
+                );
+        }
+
+        $prizesReleased =
+            (clone $prizeQuery)
+                ->where(
+                    'status',
+                    PrizeRelease::STATUS_RELEASED
+                )
+                ->count();
+
+        $prizesPending =
+            (clone $prizeQuery)
+                ->where(
+                    'status',
+                    PrizeRelease::STATUS_NOT_RELEASED
+                )
+                ->count();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Game Integration
+        |--------------------------------------------------------------------------
+        */
+
+        $gameStatus =
+            $gameAdapter->isConfigured()
+                ? [
+                    'connected' =>
+                        true,
+                ]
+                : [
+                    'connected' =>
+                        false,
+
+                    'message' =>
+                        'Not connected. Configure GAME_SYSTEM_API_URL in Settings/.env.',
+                ];
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Evaluation Integration
+        |--------------------------------------------------------------------------
+        */
+
+        $evalStatus =
+            $evalAdapter->isConfigured()
+                ? $evalAdapter->getSummary(
+                    $eventId,
+                    $eventDay
+                )
+                : [
+                    'connected' =>
+                        false,
+
+                    'message' =>
+                        'Not connected. Configure EVALUATION_SYSTEM_API_URL in Settings/.env.',
+                ];
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Debug Information
+        |--------------------------------------------------------------------------
+        |
+        | I am including this temporarily so we can immediately
+        | see whether the participant and dashboard are using the
+        | same event.
+        */
+
+        $allParticipantEventCounts =
+            Participant::query()
+                ->select(
+                    'event_id',
+                    DB::raw(
+                        'COUNT(*) AS participant_count'
+                    )
+                )
+                ->groupBy(
+                    'event_id'
+                )
+                ->pluck(
+                    'participant_count',
+                    'event_id'
+                );
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Response
+        |--------------------------------------------------------------------------
+        */
+
+        return response()->json([
+            'event_id' =>
+                $eventId,
+
+            'event_name' =>
+                $event->name,
+
+            'event_day' =>
+                $eventDay
+                    ? [
+                        'id' =>
+                            $eventDay->id,
+
+                        'day_number' =>
+                            $eventDay->day_number,
+
+                        'status' =>
+                            $eventDay->status,
+                    ]
+                    : null,
+
+            'total_participants' =>
+                $totalParticipants,
+
+            'completed_passports' =>
+                $completedPassports,
+
+            'booth_visits' =>
+                $totalBoothVisits,
+
+            'booth_visitors' =>
+                $boothVisitors,
+
+            'prizes_released' =>
+                $prizesReleased,
+
+            'prizes_pending' =>
+                $prizesPending,
+
+            'game_integration' =>
+                $gameStatus,
+
+            'evaluation_integration' =>
+                $evalStatus,
+
+            'evaluations_count' =>
+                $evalStatus[
+                    'connected'
+                ]
+                    ? (
+                        $evalStatus[
+                            'count'
+                        ]
+                        ?? 0
+                    )
+                    : 0,
+
+            /*
+             * Temporary debug.
+             */
+            'debug' => [
+                'dashboard_event_id' =>
+                    $eventId,
+
+                'participants_per_event' =>
+                    $allParticipantEventCounts,
+            ],
+        ]);
+    }
+}

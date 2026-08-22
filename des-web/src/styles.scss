@@ -1,0 +1,53 @@
+/* Global reset — kills the default body margin and white background */
+* {
+    box-sizing: border-box;
+}
+
+/*
+ * RSTW 2026 design tokens (see the Visual Branding Guidelines PDF).
+ * Scoped to the Admin Dashboard per req #31 -- the participant-facing Welcome/Bingo/Game pages
+ * keep their existing dark "event kiosk" theme, which this block does not touch or override.
+ *
+ * --font-display falls back to Poppins because Agrandir is a licensed commercial typeface that
+ * can't be redistributed here -- see the comment in index.html for how to drop in the real font
+ * files once DOST supplies them.
+ */
+:root {
+    /* Primary palette (maroon / blue / gold gradients) */
+    --rstw-maroon-start: #9C2424;
+    --rstw-maroon-end: #671113;
+    --rstw-blue-start: #144C8D;
+    --rstw-blue-end: #46A0C1;
+    --rstw-gold-start: #ECCE9C;
+    --rstw-gold-end: #EC8E4C;
+
+    /* Supplementary palette (brighter accents) */
+    --rstw-red-dark: #7A1419;
+    --rstw-red: #E22032;
+    --rstw-blue-dark: #26519C;
+    --rstw-blue-light: #5386BF;
+    --rstw-gold-light: #F1D4A2;
+    --rstw-amber: #ECA520;
+
+    /* Neutrals -- light cream background + white space per the branding guide, used for the
+       Admin Dashboard only (see admin/dashboard/dashboard.scss). */
+    --rstw-cream: #FAF6EF;
+    --rstw-cream-alt: #F3ECDD;
+    --rstw-ink: #241010;
+    --rstw-ink-muted: #6b5f5f;
+    --rstw-border: #E7DCC8;
+
+    --font-display: 'Poppins', 'Agrandir', 'Segoe UI', sans-serif;
+    --font-body: 'Roboto', 'Segoe UI', sans-serif;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: #0d0b2a;
+    color: #f7f5ff;
+    font-family: Arial, Helvetica, sans-serif;
+    overflow-x: hidden;
+}

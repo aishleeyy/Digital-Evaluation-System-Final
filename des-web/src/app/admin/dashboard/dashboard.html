@@ -1,0 +1,29 @@
+<div class="admin-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="admin-sidebar">
+        <div class="brand">
+            <span class="brand-dost">DOST RSTW 2026</span>
+            <span class="brand-sub">Digital Booth Passport</span>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a routerLink="/admin/overview" routerLinkActive="active" class="nav-item">Overview</a>
+            <a routerLink="/admin/participants" routerLinkActive="active" class="nav-item">Participants</a>
+            <a routerLink="/admin/booths" routerLinkActive="active" class="nav-item">Booths</a>
+            <a routerLink="/admin/event-days" routerLinkActive="active" class="nav-item">Event Days</a>
+            <a routerLink="/admin/reports" routerLinkActive="active" class="nav-item">Reports</a>
+            <a routerLink="/admin/settings" routerLinkActive="active" class="nav-item">Settings</a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <button (click)="logout()" class="btn-logout">Sign Out</button>
+        </div>
+    </aside>
+
+    <!-- Main View Container -->
+    <main class="admin-content">
+        <div class="admin-view-container">
+            <router-outlet></router-outlet>
+        </div>
+    </main>
+</div>

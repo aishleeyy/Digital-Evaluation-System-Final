@@ -1,0 +1,684 @@
+<!-- Confetti -->
+@if (triggerConfetti()) {
+
+<div class="confetti-overlay">
+
+    <div
+        class="confetti-piece"
+        *ngFor="
+            let i of
+            [
+                1,2,3,4,5,
+                6,7,8,9,10,
+                11,12,13,14,15,
+                16,17,18,19,20
+            ]
+        "
+    ></div>
+
+</div>
+
+}
+
+
+<div class="bingo-page-container fullbleed">
+
+    <!-- Header -->
+    <header class="rstw-header">
+
+        <div class="header-logo-row">
+
+            <span class="dost-badge">
+                DOST Central Luzon • RSTW 2026
+            </span>
+
+            <span class="theme-pill">
+                Syensya, Teknolohiya at Inobasyon
+            </span>
+
+        </div>
+
+
+        <h1 class="bingo-main-title">
+            DIGITAL BINGO CHALLENGE
+        </h1>
+
+
+        <p class="bingo-subtitle">
+
+            Welcome,
+
+            <strong>
+                {{ participantName() }}
+            </strong>!
+
+            Tap a booth below and scan
+            its official QR code.
+
+        </p>
+
+
+        <!-- Progress -->
+        <div class="progress-card">
+
+            <div class="progress-text-row">
+
+                <span>
+                    CHALLENGE PROGRESS
+                </span>
+
+
+                <strong class="progress-count">
+                    {{ completedCount() }}
+                    /
+                    {{ totalCount() }}
+                    STAMPS
+                </strong>
+
+            </div>
+
+
+            <div class="progress-bar-bg">
+
+                <div
+                    class="progress-bar-fill"
+                    [style.width.%]="
+                        totalCount() > 0
+                            ? (
+                                completedCount()
+                                /
+                                totalCount()
+                            ) * 100
+                            : 0
+                    "
+                ></div>
+
+            </div>
+
+
+            @if (
+                totalCount() > 0
+                &&
+                completedCount()
+                    >= totalCount()
+            ) {
+
+            <!-- Completed Banner -->
+            <div class="completion-banner">
+
+                <span>
+                    🎉 Challenge Completed!
+                    Your Bingo is complete.
+                </span>
+
+            </div>
+
+
+            <!-- Participant Code / Evaluation -->
+            <div class="prize-status-card">
+
+                <div class="prize-status-title">
+                    Bingo COMPLETE
+                </div>
+
+
+                <div class="prize-status-code">
+                    {{ participantCode() }}
+                </div>
+
+
+                <!-- While checking -->
+                @if (
+                    loadingPrizeStatus()
+                ) {
+
+                <p
+                    class="
+                        prize-status-line
+                        prize-pending
+                    "
+                >
+                    Please proceed to the
+                    <strong>
+                        EVALUATION BOOTH
+                    </strong>
+                    for a chance to win a prize.
+                </p>
+
+                }
+
+
+                <!-- Result has officially been released -->
+                @else if (
+                    prizeStatus()?.status
+                        ===
+                        'RELEASED'
+                ) {
+
+                <p class="prize-status-line">
+
+                    Prize:
+
+                    <strong>
+                        {{
+                            prizeStatus()?.prize
+                            ||
+                            'No Prize'
+                        }}
+                    </strong>
+
+                </p>
+
+
+                @if (
+                    prizeStatus()?.prize
+                        ===
+                        'No Prize'
+                ) {
+
+                <p class="prize-status-line">
+                    Thank you for completing
+                    the RSTW Bingo Challenge!
+                </p>
+
+                }
+                @else {
+
+                <p
+                    class="
+                        prize-status-line
+                        prize-released
+                    "
+                >
+                    Prize result confirmed.
+                </p>
+
+                }
+
+                }
+
+
+                <!-- No result from admin yet -->
+                @else {
+
+                <p
+                    class="
+                        prize-status-line
+                        prize-pending
+                    "
+                >
+                    Please proceed to the
+                    <strong>
+                        EVALUATION BOOTH
+                    </strong>
+                    for a chance to win a prize.
+                </p>
+
+                <p class="prize-status-line">
+                    Show this participant code
+                    at the Evaluation Booth.
+                </p>
+
+                }
+
+            </div>
+
+            }
+
+        </div>
+
+    </header>
+
+
+    <!-- Booth Grid -->
+    @if (
+        isLoading()
+    ) {
+
+    <div class="loading-state">
+
+        <div class="spinner"></div>
+
+        <p>
+            Loading your official
+            RSTW 2026 Digital Booth Bingo...
+        </p>
+
+    </div>
+
+    }
+    @else {
+
+    <div class="badges-grid">
+
+        @for (
+            booth of booths();
+            track booth.id;
+            let index = $index
+        ) {
+
+        <div
+            class="booth-badge-card"
+
+            [class.completed]="
+                booth.status
+                    ===
+                    'completed'
+            "
+
+            [attr.data-zone]="
+                booth.zone
+            "
+
+            (click)="
+                openTargetedScanner(
+                    booth
+                )
+            "
+        >
+
+            <div
+                class="badge-ring"
+
+                [attr.data-zone]="
+                    booth.zone
+                "
+            >
+
+                <div class="badge-avatar-circle">
+
+                    @if (
+                        booth.status
+                            ===
+                            'completed'
+                    ) {
+
+                    <div class="completed-stamp">
+
+                        <span class="checkmark-icon">
+                            ✓
+                        </span>
+
+                    </div>
+
+                    }
+                    @else if (
+                        booth.use_custom_logo
+                        &&
+                        booth.logo_url
+                    ) {
+
+                    <img
+                        [src]="booth.logo_url"
+
+                        [alt]="
+                            booth.category
+                                ===
+                                'wildcard'
+                                    ?
+                                    'Wild Card'
+                                    :
+                                    booth.booth_name
+                        "
+                    />
+
+                    }
+                    @else {
+
+                    <img
+                        src="TekiOriginal.png"
+
+                        alt="RSTW Booth"
+                    />
+
+                    }
+
+                </div>
+
+            </div>
+
+
+            <div class="brown-pill-label">
+
+                <span class="booth-number">
+                    #{{ index + 1 }}
+                </span>
+
+
+                <strong class="booth-name-text">
+
+                    @if (
+                        booth.category
+                            ===
+                            'wildcard'
+                    ) {
+
+                        @if (
+                            index === 1
+                        ) {
+                            WILDCARD 1
+                        }
+                        @else if (
+                            index === 4
+                        ) {
+                            WILDCARD 2
+                        }
+                        @else {
+                            WILDCARD 3
+                        }
+
+                    }
+                    @else {
+
+                        {{ booth.booth_name }}
+
+                    }
+
+                </strong>
+
+            </div>
+
+
+            <span
+                class="zone-tag-mini"
+
+                [attr.data-zone]="
+                    booth.zone
+                "
+            >
+
+                {{
+                    booth.category
+                        ===
+                        'wildcard'
+                            ?
+                            'Any Zone'
+                            :
+                            booth.zone
+                }}
+
+            </span>
+
+        </div>
+
+        }
+
+    </div>
+
+    }
+
+</div>
+
+
+<!-- Scanner -->
+@if (
+    showScannerModal()
+    &&
+    targetBooth();
+    as booth
+) {
+
+<div
+    class="modal-backdrop"
+
+    (click)="
+        closeScanner()
+    "
+>
+
+    <div
+        class="
+            modal-card
+            scanner-modal
+        "
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+        <!-- Scanner Header -->
+        <div class="scanner-header">
+
+            <span class="scan-target-label">
+
+                {{
+                    booth.category
+                        ===
+                        'wildcard'
+                            ?
+                            'WILD CARD'
+                            :
+                            'TARGET BOOTH'
+                }}
+
+            </span>
+
+
+            <h2>
+
+                @if (
+                    booth.category
+                        ===
+                        'wildcard'
+                ) {
+
+                    Scan any participating
+                    Wild Card exhibit
+
+                }
+                @else {
+
+                    Scanning for:
+                    {{ booth.booth_name }}
+
+                }
+
+            </h2>
+
+
+            <span
+                class="target-zone-badge"
+
+                [attr.data-zone]="
+                    booth.zone
+                "
+            >
+
+                {{
+                    booth.category
+                        ===
+                        'wildcard'
+                            ?
+                            'ANY ZONE'
+                            :
+                            booth.zone
+                }}
+
+            </span>
+
+        </div>
+
+
+        <!-- Camera -->
+        <div class="viewfinder-box">
+
+            <div
+                class="
+                    corner
+                    top-left
+                "
+            ></div>
+
+            <div
+                class="
+                    corner
+                    top-right
+                "
+            ></div>
+
+            <div
+                class="
+                    corner
+                    bottom-left
+                "
+            ></div>
+
+            <div
+                class="
+                    corner
+                    bottom-right
+                "
+            ></div>
+
+
+            <div id="qr-reader"></div>
+
+
+            @if (
+                cameraActive()
+            ) {
+
+            <div class="scan-line"></div>
+
+            }
+            @else if (
+                cameraError()
+            ) {
+
+            <div class="viewfinder-fallback">
+
+                <div class="viewfinder-icon">
+                    🚫
+                </div>
+
+
+                <p class="viewfinder-text">
+                    {{ cameraError() }}
+                </p>
+
+            </div>
+
+            }
+            @else {
+
+            <div class="viewfinder-fallback">
+
+                <div class="viewfinder-icon">
+                    📷
+                </div>
+
+
+                <p class="viewfinder-text">
+
+                    Starting scanner for
+
+                    <strong>
+
+                        {{
+                            booth.category
+                                ===
+                                'wildcard'
+                                    ?
+                                    'Wild Card'
+                                    :
+                                    booth.booth_name
+                        }}
+
+                    </strong>…
+
+                </p>
+
+            </div>
+
+            }
+
+        </div>
+
+
+        <!-- Verification -->
+        @if (
+            isScanning()
+        ) {
+
+        <div class="scan-alert">
+
+            <strong>
+                Verifying QR Code…
+            </strong>
+
+            <p>
+                Please wait.
+            </p>
+
+        </div>
+
+        }
+
+
+        <!-- Result -->
+        @if (
+            scanFeedback();
+            as feedback
+        ) {
+
+        <div
+            class="scan-alert"
+
+            [class.alert-success]="
+                feedback.type
+                    ===
+                    'success'
+                ||
+                feedback.type
+                    ===
+                    'already_completed'
+            "
+
+            [class.alert-wrong]="
+                feedback.type
+                    ===
+                    'wrong_booth'
+            "
+
+            [class.alert-invalid]="
+                feedback.type
+                    ===
+                    'invalid'
+            "
+        >
+
+            <strong>
+                {{ feedback.title }}
+            </strong>
+
+
+            <p>
+                {{ feedback.message }}
+            </p>
+
+        </div>
+
+        }
+
+
+        <!-- Action -->
+        <div class="modal-actions">
+
+            <button
+                class="btn-secondary"
+
+                (click)="
+                    closeScanner()
+                "
+            >
+                Close Scanner
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+}

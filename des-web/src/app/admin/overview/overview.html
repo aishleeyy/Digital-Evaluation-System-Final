@@ -1,0 +1,581 @@
+<div class="view-header">
+
+    <div>
+
+        <h1>
+            RSTW 2026 – Live Overview
+        </h1>
+
+        <p class="subtitle">
+            Real-time attendance, booth visits,
+            and prize data
+        </p>
+
+    </div>
+
+
+    <div class="header-actions">
+
+        <!-- Excel -->
+        <button
+            type="button"
+
+            class="
+                btn-action
+                btn-excel
+            "
+
+            [disabled]="
+                downloading() !== null
+            "
+
+            (click)="
+                download('xlsx')
+            "
+        >
+
+            @if (
+                downloading()
+                    === 'xlsx'
+            ) {
+
+            <span>
+                Downloading...
+            </span>
+
+            }
+            @else {
+
+            <span>
+                ↓ Excel
+            </span>
+
+            }
+
+        </button>
+
+
+        <!-- PDF -->
+        <button
+            type="button"
+
+            class="
+                btn-action
+                btn-pdf
+            "
+
+            [disabled]="
+                downloading() !== null
+            "
+
+            (click)="
+                download('pdf')
+            "
+        >
+
+            @if (
+                downloading()
+                    === 'pdf'
+            ) {
+
+            <span>
+                Downloading...
+            </span>
+
+            }
+            @else {
+
+            <span>
+                ↓ PDF
+            </span>
+
+            }
+
+        </button>
+
+    </div>
+
+</div>
+
+
+<!--
+|--------------------------------------------------------------------------
+| Event Day Selector
+|--------------------------------------------------------------------------
+-->
+
+<div class="day-selector">
+
+    @for (
+        day of eventDays();
+        track day.id
+    ) {
+
+    <button
+        type="button"
+
+        class="day-pill"
+
+        [class.active]="
+            selectedDay()
+                === day.day_number
+        "
+
+        (click)="
+            onSelectDay(
+                day.day_number
+            )
+        "
+    >
+
+        <span>
+            DAY {{ day.day_number }}
+        </span>
+
+
+        <span class="day-status">
+
+            {{ day.status }}
+
+        </span>
+
+    </button>
+
+    }
+
+
+    <button
+        type="button"
+
+        class="day-pill"
+
+        [class.active]="
+            selectedDay()
+                === 'all'
+        "
+
+        (click)="
+            onSelectDay('all')
+        "
+    >
+
+        ALL DAYS
+
+    </button>
+
+</div>
+
+
+<!--
+|--------------------------------------------------------------------------
+| Dashboard Metrics
+|--------------------------------------------------------------------------
+-->
+
+<div class="metrics-grid">
+
+    <!-- Total Participants -->
+    <div class="metric-card">
+
+        <div class="metric-value maroon">
+
+            {{
+                totalParticipants()
+                    | number
+            }}
+
+        </div>
+
+
+        <div class="metric-label">
+
+            TOTAL PARTICIPANTS
+
+        </div>
+
+    </div>
+
+
+    <!-- Completed Passports -->
+    <div class="metric-card">
+
+        <div class="metric-value maroon">
+
+            {{
+                completedPassports()
+                    | number
+            }}
+
+        </div>
+
+
+        <div class="metric-label">
+
+            COMPLETED BINGO
+
+        </div>
+
+    </div>
+
+
+    <!-- Booth Visits -->
+    <div class="metric-card">
+
+        <div class="metric-value gold">
+
+            {{
+                boothVisits()
+                    | number
+            }}
+
+        </div>
+
+
+        <div class="metric-label">
+
+            TOTAL BOOTH VISITS
+
+        </div>
+
+    </div>
+
+
+    <!-- Prizes Released -->
+    <div class="metric-card">
+
+        <div class="metric-value green">
+
+            {{
+                prizesReleased()
+                    | number
+            }}
+
+        </div>
+
+
+        <div class="metric-label">
+
+            PRIZES RELEASED
+
+        </div>
+
+    </div>
+
+
+    <!-- Prizes Pending -->
+    <div class="metric-card">
+
+        <div class="metric-value amber">
+
+            {{
+                prizesPending()
+                    | number
+            }}
+
+        </div>
+
+
+        <div class="metric-label">
+
+            PRIZES PENDING
+
+        </div>
+
+    </div>
+
+
+    <!-- Evaluations -->
+    <div class="metric-card">
+
+        <div class="metric-value maroon">
+
+            {{
+                evaluationsCount()
+                    | number
+            }}
+
+        </div>
+
+
+        <div class="metric-label">
+
+            EVALUATIONS
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!--
+|--------------------------------------------------------------------------
+| Booth Visitors
+|--------------------------------------------------------------------------
+-->
+
+<div class="booth-visitors-card">
+
+    <div class="section-heading">
+
+        <div>
+
+            <h2>
+                Booth Visitors
+            </h2>
+
+
+            <p>
+                Number of unique participants
+                who successfully scanned each booth.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    @if (
+        loading()
+    ) {
+
+    <div class="visitor-empty">
+
+        Loading booth statistics...
+
+    </div>
+
+    }
+    @else if (
+        boothVisitors().length
+            === 0
+    ) {
+
+    <div class="visitor-empty">
+
+        No booth visitor data yet.
+
+    </div>
+
+    }
+    @else {
+
+    <div class="visitor-table-wrapper">
+
+        <table class="visitor-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        BOOTH
+                    </th>
+
+                    <th>
+                        CATEGORY
+                    </th>
+
+                    <th>
+                        ZONE
+                    </th>
+
+                    <th class="visitor-count-column">
+                        VISITORS
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody>
+
+                @for (
+                    booth of boothVisitors();
+                    track booth.booth_id
+                ) {
+
+                <tr>
+
+                    <!-- Booth -->
+                    <td>
+
+                        <strong>
+                            {{ booth.booth_name }}
+                        </strong>
+
+                    </td>
+
+
+                    <!-- Category -->
+                    <td>
+
+                        <span
+                            class="category-badge"
+
+                            [class.centerpiece]="
+                                booth.category
+                                    === 'centerpiece'
+                            "
+                        >
+
+                            {{
+                                booth.category
+                                    | titlecase
+                            }}
+
+                        </span>
+
+                    </td>
+
+
+                    <!-- Zone -->
+                    <td>
+
+                        {{
+                            booth.zone
+                                || 'No Zone'
+                        }}
+
+                    </td>
+
+
+                    <!-- Visitors -->
+                    <td class="visitor-count-column">
+
+                        <span class="visitor-number">
+
+                            {{
+                                booth.visitors
+                                    | number
+                            }}
+
+                        </span>
+
+
+                        <span class="visitor-label">
+
+                            users
+
+                        </span>
+
+                    </td>
+
+                </tr>
+
+                }
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    }
+
+</div>
+
+
+<!--
+|--------------------------------------------------------------------------
+| Integrations
+|--------------------------------------------------------------------------
+-->
+
+<div class="analytics-grid">
+
+    <!-- Game -->
+    <div class="card">
+
+        <h3>
+            Game System Integration
+        </h3>
+
+
+        @if (
+            gameIntegration()
+                .connected
+        ) {
+
+        <p class="integration-ok">
+
+            ✓ Connected
+
+        </p>
+
+        }
+        @else {
+
+        <p class="integration-off">
+
+            Not Connected
+
+        </p>
+
+
+        <p class="info-note">
+
+            {{
+                gameIntegration()
+                    .message
+
+                ||
+
+                'Configure GAME_SYSTEM_API_URL in the backend .env.'
+            }}
+
+        </p>
+
+        }
+
+    </div>
+
+
+    <!-- Evaluation -->
+    <div class="card">
+
+        <h3>
+            Evaluation System Integration
+        </h3>
+
+
+        @if (
+            evaluationIntegration()
+                .connected
+        ) {
+
+        <p class="integration-ok">
+
+            ✓ Connected
+
+        </p>
+
+        }
+        @else {
+
+        <p class="integration-off">
+
+            Not Connected
+
+        </p>
+
+
+        <p class="info-note">
+
+            {{
+                evaluationIntegration()
+                    .message
+
+                ||
+
+                'Configure EVALUATION_SYSTEM_API_URL in the backend .env.'
+            }}
+
+        </p>
+
+        }
+
+    </div>
+
+</div>

@@ -1,0 +1,1098 @@
+<div class="view-header">
+
+    <div>
+
+        <h1>
+            Participants
+        </h1>
+
+        <p class="subtitle">
+            Look up a participant,
+            check booth progress,
+            and release prizes
+        </p>
+
+    </div>
+
+
+    <div class="header-actions">
+
+        <button
+            class="
+                btn-action
+                btn-csv
+            "
+            (click)="download('csv')"
+        >
+            ⬇ CSV
+        </button>
+
+
+        <button
+            class="
+                btn-action
+                btn-pdf
+            "
+            (click)="download('pdf')"
+        >
+            ⬇ PDF
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- Participant Code Lookup -->
+<div class="lookup-card">
+
+    <label for="lookup-input">
+        ENTER PARTICIPANT CODE
+    </label>
+
+
+    <div class="lookup-row">
+
+        <input
+            id="lookup-input"
+            type="text"
+            placeholder="HQ5P4P"
+            [(ngModel)]="lookupCode"
+            (keyup.enter)="checkParticipant()"
+            maxlength="12"
+            autocapitalize="characters"
+        />
+
+
+        <button
+            class="btn-check"
+
+            [disabled]="
+                lookupLoading()
+                ||
+                !lookupCode().trim()
+            "
+
+            (click)="
+                checkParticipant()
+            "
+        >
+
+            {{
+                lookupLoading()
+                    ?
+                    'CHECKING…'
+                    :
+                    'CHECK PARTICIPANT'
+            }}
+
+        </button>
+
+    </div>
+
+
+    @if (
+        lookupError()
+    ) {
+
+    <p class="lookup-error">
+        {{ lookupError() }}
+    </p>
+
+    }
+
+</div>
+
+
+<!-- Detail -->
+@if (
+    selectedDetail();
+    as detail
+) {
+
+<div
+    class="detail-panel"
+    id="participant-detail-panel"
+>
+
+    <div class="detail-header">
+
+        <div>
+
+            <span class="detail-label">
+                PARTICIPANT
+            </span>
+
+            <h2>
+                {{
+                    detail
+                        .participant
+                        .participant_code
+                }}
+            </h2>
+
+        </div>
+
+
+        <button
+            class="btn-close-detail"
+            (click)="closeDetail()"
+        >
+            ✕
+        </button>
+
+    </div>
+
+
+    <!-- Basic Detail -->
+    <div class="detail-meta">
+
+        <div>
+
+            <span class="meta-key">
+                Status
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detail.progress.is_complete
+                        ?
+                        'COMPLETED'
+                        :
+                        'IN PROGRESS'
+                }}
+
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Event Day
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detail.participant.event_day
+                        ?
+                        'DAY '
+                        +
+                        detail.participant
+                            .event_day
+                            .day_number
+                        :
+                        '—'
+                }}
+
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Device Status
+            </span>
+
+            <span class="meta-val">
+                {{
+                    detail
+                        .participant
+                        .device_status
+                }}
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Booth Progress
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detail
+                        .progress
+                        .completed
+                }}
+
+                /
+
+                {{
+                    detail
+                        .progress
+                        .total
+                }}
+
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <!-- Device -->
+    <div class="device-info-card">
+
+        <h3 class="section-title">
+            Device Information
+        </h3>
+
+
+        <div class="device-id-row">
+
+            <span class="meta-key">
+                Device / Web ID
+            </span>
+
+
+            <div
+                class="device-id-value"
+
+                [title]="
+                    detail.participant.device_id
+                    ||
+                    'No device recorded'
+                "
+            >
+
+                <code>
+                    {{
+                        detail.participant.device_id
+                        ||
+                        'No device recorded'
+                    }}
+                </code>
+
+
+                @if (
+                    detail.participant.device_id
+                ) {
+
+                <button
+                    class="btn-copy"
+
+                    (click)="
+                        copyDeviceId(
+                            detail.participant.device_id
+                        )
+                    "
+                >
+
+                    {{
+                        copiedFeedback()
+                            ===
+                            detail.participant.device_id
+                                ?
+                                'Copied!'
+                                :
+                                'Copy'
+                    }}
+
+                </button>
+
+                }
+
+            </div>
+
+        </div>
+
+
+        <!-- First IP -->
+        <div class="device-id-row">
+
+            <span class="meta-key">
+                First IP
+            </span>
+
+
+            <div class="device-id-value">
+
+                <code>
+                    {{
+                        detail.participant.first_ip_address
+                        ||
+                        '—'
+                    }}
+                </code>
+
+
+                @if (
+                    detail.participant.first_ip_address
+                ) {
+
+                <button
+                    class="btn-copy"
+
+                    (click)="
+                        copyDeviceId(
+                            detail.participant.first_ip_address
+                        )
+                    "
+                >
+                    Copy
+                </button>
+
+                }
+
+            </div>
+
+        </div>
+
+
+        <!-- Last IP -->
+        <div class="device-id-row">
+
+            <span class="meta-key">
+                Last IP
+            </span>
+
+
+            <div class="device-id-value">
+
+                <code>
+                    {{
+                        detail.participant.last_ip_address
+                        ||
+                        '—'
+                    }}
+                </code>
+
+
+                @if (
+                    detail.participant.last_ip_address
+                ) {
+
+                <button
+                    class="btn-copy"
+
+                    (click)="
+                        copyDeviceId(
+                            detail.participant.last_ip_address
+                        )
+                    "
+                >
+                    Copy
+                </button>
+
+                }
+
+            </div>
+
+        </div>
+
+
+        @if (
+            detail
+                .device_history
+                .participation_status
+        ) {
+
+        <div class="participation-row">
+
+            <span class="meta-key">
+                Participation Status
+            </span>
+
+
+            <span
+                class="badge-participation"
+
+                [class]="
+                    'badge-'
+                    +
+                    detail
+                        .device_history
+                        .participation_status
+                        .replace(
+                            '_',
+                            '-'
+                        )
+                "
+            >
+
+                {{
+                    participationStatusLabel(
+                        detail
+                            .device_history
+                            .participation_status
+                    )
+                }}
+
+            </span>
+
+        </div>
+
+        }
+
+
+        @if (
+            detail
+                .device_history
+                .previous_participation;
+            as prev
+        ) {
+
+        <div class="previous-participation-box">
+
+            <div class="prev-row">
+
+                <span class="meta-key">
+                    Previous Participant Code
+                </span>
+
+                <span class="meta-val">
+                    {{ prev.participant_code }}
+                </span>
+
+            </div>
+
+
+            @if (
+                prev.event_name
+            ) {
+
+            <div class="prev-row">
+
+                <span class="meta-key">
+                    Previous Event
+                </span>
+
+                <span class="meta-val">
+                    {{ prev.event_name }}
+                </span>
+
+            </div>
+
+            }
+
+
+            <div class="prev-row">
+
+                <span class="meta-key">
+                    Previous Progress
+                </span>
+
+                <span class="meta-val">
+
+                    {{ prev.completed_booths }}
+                    /
+                    {{ prev.required_booths }}
+
+                </span>
+
+            </div>
+
+
+            <div class="prev-row">
+
+                <span class="meta-key">
+                    Previous Registration
+                </span>
+
+                <span class="meta-val">
+                    {{
+                        prev.registered_at
+                            |
+                            date:'medium'
+                    }}
+                </span>
+
+            </div>
+
+
+            <div class="device-warning">
+
+                ⚠ This device was previously
+                used for another RSTW participation.
+
+            </div>
+
+        </div>
+
+        }
+
+    </div>
+
+
+    <!-- Assigned Booths -->
+    <h3 class="section-title">
+        Assigned Booths
+    </h3>
+
+
+    <div class="booth-status-grid">
+
+        @for (
+            booth of detail.booths;
+            track booth.booth_id
+        ) {
+
+        <div
+            class="booth-status-chip"
+
+            [class.completed]="
+                booth.status
+                    ===
+                    'completed'
+            "
+        >
+
+            <span class="chip-mark">
+
+                {{
+                    booth.status
+                        ===
+                        'completed'
+                            ?
+                            '✓'
+                            :
+                            '○'
+                }}
+
+            </span>
+
+
+            <span class="chip-name">
+
+                {{
+                    booth.category
+                        ===
+                        'wildcard'
+                            ?
+                            'WILD CARD'
+                            :
+                            booth.booth_name
+                }}
+
+            </span>
+
+
+            <span class="chip-meta">
+
+                {{
+                    booth.category
+                        ===
+                        'wildcard'
+                            ?
+                            'Any Zone · wildcard'
+                            :
+                            booth.zone
+                            +
+                            ' · '
+                            +
+                            booth.category
+                }}
+
+            </span>
+
+
+            @if (
+                booth.status
+                    ===
+                    'completed'
+                &&
+                booth.completed_at
+            ) {
+
+            <span class="chip-time">
+
+                {{
+                    booth.completed_at
+                        |
+                        date:'short'
+                }}
+
+            </span>
+
+            }
+
+        </div>
+
+        }
+
+    </div>
+
+
+    <!-- Prize Release -->
+    <div class="prize-release-card">
+
+        <h3 class="section-title">
+            Prize Release
+        </h3>
+
+
+        <div class="prize-row">
+
+            <span class="meta-key">
+                Booth Progress
+            </span>
+
+
+            <span class="meta-val">
+
+                {{
+                    detail.progress.completed
+                }}
+
+                /
+
+                {{
+                    detail.progress.total
+                }}
+
+                Completed
+
+            </span>
+
+        </div>
+
+
+        <!-- Already released -->
+        @if (
+            detail.prize?.status
+                ===
+                'RELEASED'
+        ) {
+
+        <div class="prize-row">
+
+            <span class="meta-key">
+                Prize Result
+            </span>
+
+            <span class="meta-val">
+                {{
+                    detail.prize?.name
+                    ||
+                    'No Prize'
+                }}
+            </span>
+
+        </div>
+
+
+        <div
+            class="
+                prize-status-block
+                released
+            "
+        >
+
+            <span class="prize-status-tag">
+                RELEASED
+            </span>
+
+
+            @if (
+                detail.prize?.released_at
+            ) {
+
+            <span class="prize-status-time">
+
+                {{
+                    detail.prize?.released_at
+                        |
+                        date:'medium'
+                }}
+
+            </span>
+
+            }
+
+        </div>
+
+        }
+
+
+        <!-- Complete but not evaluated -->
+        @else if (
+            detail.progress.is_complete
+        ) {
+
+        <div
+            style="
+                margin-top: 16px;
+                margin-bottom: 14px;
+            "
+        >
+
+            <label
+                for="prize-name-input"
+
+                style="
+                    display: block;
+                    margin-bottom: 7px;
+                    font-size: 13px;
+                    font-weight: 700;
+                "
+            >
+                Prize Result
+            </label>
+
+
+            <select
+                id="prize-name-input"
+
+                [(ngModel)]="prizeName"
+
+                [disabled]="
+                    releasingPrize()
+                "
+
+                style="
+                    width: 100%;
+                    padding: 12px 14px;
+                    border: 1px solid #d7c9b5;
+                    border-radius: 10px;
+                    background: #ffffff;
+                    font: inherit;
+                    outline: none;
+                    cursor: pointer;
+                "
+            >
+
+                <option
+                    value=""
+                    disabled
+                >
+                    Select prize result
+                </option>
+
+
+                <option value="Load ₱20">
+                    Load ₱20
+                </option>
+
+                <option value="Load ₱50">
+                    Load ₱50
+                </option>
+
+                <option value="Load ₱100">
+                    Load ₱100
+                </option>
+
+                <option value="Load ₱500">
+                    Load ₱500
+                </option>
+
+                <option value="Bookmark">
+                    Bookmark
+                </option>
+
+                <option value="No Prize">
+                    No Prize
+                </option>
+
+            </select>
+
+
+            <p
+                style="
+                    margin: 7px 0 0;
+                    font-size: 12px;
+                    opacity: 0.7;
+                "
+            >
+                Select the participant's
+                official prize result.
+            </p>
+
+        </div>
+
+
+        <button
+            class="btn-release"
+
+            [disabled]="
+                !detail.progress.is_complete
+                ||
+                releasingPrize()
+                ||
+                !prizeName().trim()
+            "
+
+            (click)="
+                releasePrize()
+            "
+        >
+
+            {{
+                releasingPrize()
+                    ?
+                    'SAVING…'
+                    :
+                    'SAVE PRIZE RESULT'
+            }}
+
+        </button>
+
+        }
+
+
+        <!-- Incomplete -->
+        @else {
+
+        <p class="prize-locked-reason">
+
+            {{
+                detail.prize_release_locked_reason
+                ||
+                'Participant must complete all booths first.'
+            }}
+
+        </p>
+
+        }
+
+
+        @if (
+            releaseError()
+        ) {
+
+        <p class="release-error">
+            {{ releaseError() }}
+        </p>
+
+        }
+
+
+        @if (
+            releaseSuccess()
+        ) {
+
+        <p
+            style="
+                margin-top: 10px;
+                color: #23824f;
+                font-weight: 700;
+            "
+        >
+            {{ releaseSuccess() }}
+        </p>
+
+        }
+
+    </div>
+
+</div>
+
+}
+
+
+<!-- Participant Table -->
+<div class="table-card">
+
+    <table class="data-table">
+
+        <thead>
+
+            <tr>
+
+                <th>
+                    PARTICIPANT CODE
+                </th>
+
+                <th>
+                    DEVICE / WEB ID
+                </th>
+
+                <th>
+                    LAST IP
+                </th>
+
+                <th>
+                    EVENT DAY
+                </th>
+
+                <th>
+                    BOOTH PROGRESS
+                </th>
+
+                <th>
+                    EVALUATION
+                </th>
+
+                <th>
+                    REGISTERED
+                </th>
+
+            </tr>
+
+        </thead>
+
+
+        <tbody>
+
+            @if (
+                loadingList()
+            ) {
+
+            <tr>
+
+                <td
+                    colspan="7"
+                    class="empty-cell"
+                >
+                    Loading participants…
+                </td>
+
+            </tr>
+
+            }
+            @else if (
+                participants().length
+                    ===
+                    0
+            ) {
+
+            <tr>
+
+                <td
+                    colspan="7"
+                    class="empty-cell"
+                >
+                    No participants registered yet.
+                </td>
+
+            </tr>
+
+            }
+            @else {
+
+            @for (
+                participant of participants();
+                track participant.id
+            ) {
+
+            <tr
+                class="clickable-row"
+
+                (click)="
+                    openFromList(
+                        participant
+                    )
+                "
+            >
+
+                <td class="code-cell">
+                    {{
+                        participant
+                            .participant_code
+                    }}
+                </td>
+
+
+                <td
+                    class="device-cell"
+
+                    [title]="
+                        participant.device_id_short
+                        ||
+                        'No device recorded'
+                    "
+                >
+
+                    {{
+                        participant.device_id_short
+                        ||
+                        '—'
+                    }}
+
+                </td>
+
+
+                <td>
+
+                    {{
+                        participant.last_ip_address
+                        ||
+                        '—'
+                    }}
+
+                </td>
+
+
+                <td>
+
+                    {{
+                        dayLabelFor(
+                            participant
+                                .registered_event_day_id
+                        )
+                    }}
+
+                </td>
+
+
+                <td>
+
+                    {{
+                        participant.completed
+                    }}
+
+                    /
+
+                    {{
+                        participant.total
+                    }}
+
+                </td>
+
+
+                <td>
+
+                    <span
+                        class="badge"
+
+                        [class.badge-completed]="
+                            participant.has_evaluation
+                        "
+
+                        [class.badge-pending]="
+                            !participant.has_evaluation
+                        "
+                    >
+
+                        {{
+                            participant.has_evaluation
+                                ?
+                                'Submitted'
+                                :
+                                'Pending'
+                        }}
+
+                    </span>
+
+                </td>
+
+
+                <td>
+
+                    {{
+                        participant.created_at
+                            |
+                            date:'short'
+                    }}
+
+                </td>
+
+            </tr>
+
+            }
+
+            }
+
+        </tbody>
+
+    </table>
+
+</div>
