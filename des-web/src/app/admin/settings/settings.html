@@ -1,0 +1,1324 @@
+<div class="view-header">
+
+    <div>
+
+        <h1>
+            Event Settings & Bingo Quotas
+        </h1>
+
+        <p class="subtitle">
+            Configure challenge completion criteria
+            and exhibitor category quotas for RSTW 2026
+        </p>
+
+    </div>
+
+</div>
+
+
+@if (
+    isLoading()
+) {
+
+<div class="card loading-card">
+
+    <p>
+        Loading event settings...
+    </p>
+
+</div>
+
+}
+
+@else {
+
+    @if (
+        saveSuccess()
+    ) {
+
+    <div class="alert alert-success">
+        ✅ Settings updated successfully!
+    </div>
+
+    }
+
+
+    @if (
+        saveError()
+    ) {
+
+    <div class="alert alert-danger">
+        ⚠️ {{ saveError() }}
+    </div>
+
+    }
+
+
+    <div class="card settings-card mode-card">
+
+        <h3>
+            Booth Requirement Mode
+        </h3>
+
+        <p class="section-desc">
+
+            Choose how required booths are
+            determined for this event.
+
+            This can be changed for future
+            events without any code changes.
+
+        </p>
+
+
+        <div class="mode-toggle">
+
+            <button
+                class="mode-option"
+
+                [class.active]="
+                    requirementMode()
+                    ===
+                    'fixed_quotas'
+                "
+
+                (click)="
+                    setMode(
+                        'fixed_quotas'
+                    )
+                "
+            >
+
+                <span class="mode-radio">
+                </span>
+
+                <div>
+
+                    <strong>
+                        Fixed Category Quotas
+                    </strong>
+
+                    <p>
+
+                        Pick N booths per category
+                        (Centerpiece / Big 4 /
+                        Confirmed / Wildcard),
+                        shuffled fairly for each
+                        participant.
+
+                    </p>
+
+                </div>
+
+            </button>
+
+
+            <button
+                class="mode-option"
+
+                [class.active]="
+                    requirementMode()
+                    ===
+                    'flexible_selection'
+                "
+
+                (click)="
+                    setMode(
+                        'flexible_selection'
+                    )
+                "
+            >
+
+                <span class="mode-radio">
+                </span>
+
+                <div>
+
+                    <strong>
+                        Flexible Booth Selection
+                    </strong>
+
+                    <p>
+
+                        Check the exact booths every
+                        participant must visit.
+
+                    </p>
+
+                </div>
+
+            </button>
+
+        </div>
+
+
+        <label class="centerpiece-toggle">
+
+            <input
+                type="checkbox"
+
+                [ngModel]="
+                    centerpieceAlwaysIncluded()
+                "
+
+                (ngModelChange)="
+                    centerpieceAlwaysIncluded.set(
+                        $event
+                    )
+                "
+            />
+
+            Always include the Teki /
+            Centerpiece booth on every passport
+
+        </label>
+
+    </div>
+
+
+    @if (
+        requirementMode()
+        ===
+        'flexible_selection'
+    ) {
+
+    <div class="card settings-card">
+
+        <div class="card-header">
+
+            <h3>
+                Required Booth Checklist
+            </h3>
+
+            <span class="quota-total-badge">
+
+                {{
+                    selectedBoothIds().size
+                }}
+
+                Selected
+
+            </span>
+
+        </div>
+
+
+        <p class="section-desc">
+
+            Every participant will be assigned
+            exactly this set of booths.
+
+        </p>
+
+
+        <div class="booth-checklist">
+
+            @for (
+                booth
+                of
+                boothOptions();
+
+                track booth.id
+            ) {
+
+            <label
+                class="booth-checkbox-row"
+
+                [class.checked]="
+                    isBoothSelected(
+                        booth.id
+                    )
+                "
+            >
+
+                <input
+                    type="checkbox"
+
+                    [checked]="
+                        isBoothSelected(
+                            booth.id
+                        )
+                    "
+
+                    (change)="
+                        toggleBooth(
+                            booth.id
+                        )
+                    "
+                />
+
+                <div>
+
+                    <strong>
+                        {{ booth.booth_name }}
+                    </strong>
+
+                    <p>
+
+                        {{ booth.zone }}
+                        ·
+                        {{ booth.category }}
+
+                    </p>
+
+                </div>
+
+            </label>
+
+            }
+
+        </div>
+
+
+        <div class="form-actions">
+
+            <button
+                class="btn-primary"
+
+                (click)="
+                    saveSettings()
+                "
+
+                [disabled]="
+                    isSaving()
+                "
+            >
+
+                {{
+                    isSaving()
+                        ?
+                    'Saving Settings...'
+                        :
+                    'Save Required Booth Selection'
+                }}
+
+            </button>
+
+        </div>
+
+    </div>
+
+    }
+
+    @else {
+
+    <div class="settings-grid">
+
+        <div class="card settings-card">
+
+            <div class="card-header">
+
+                <h3>
+                    Bingo Challenge Quota Rules
+                </h3>
+
+                <span class="quota-total-badge">
+
+                    {{
+                        totalRequiredBooths()
+                    }}
+
+                    Required Stamps
+
+                </span>
+
+            </div>
+
+
+            <p class="section-desc">
+
+                Define how many booth stamps
+                participants must collect from
+                each exhibit category.
+
+            </p>
+
+
+            <div class="quota-form">
+
+                <div
+                    class="
+                        quota-item
+                        centerpiece
+                    "
+                >
+
+                    <div class="quota-info">
+
+                        <span class="icon">
+                            ⭐
+                        </span>
+
+                        <div>
+
+                            <strong>
+                                Teki Interactive Centerpiece
+                            </strong>
+
+                            <p>
+                                Center of Exhibit Area &
+                                Queueing Point
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="quota-input-wrapper">
+
+                        <input
+                            type="number"
+                            min="1"
+                            max="1"
+
+                            [ngModel]="
+                                quotaCenterpiece()
+                            "
+
+                            (ngModelChange)="
+                                quotaCenterpiece.set(
+                                    $event
+                                );
+
+                                updateTotal()
+                            "
+
+                            disabled
+                        />
+
+                        <span class="unit">
+                            stamp
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="
+                        quota-item
+                        big-four
+                    "
+                >
+
+                    <div class="quota-info">
+
+                        <span class="icon">
+                            🚀
+                        </span>
+
+                        <div>
+
+                            <strong>
+                                The Big 4 Highlight Activity Zones
+                            </strong>
+
+                            <p>
+                                USAN C.L., SSCP Roadmap,
+                                Kaagapay Launch,
+                                SINAG/Smartsafe 4.0
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="quota-input-wrapper">
+
+                        <input
+                            type="number"
+                            min="1"
+                            max="4"
+
+                            [ngModel]="
+                                quotaBigFour()
+                            "
+
+                            (ngModelChange)="
+                                quotaBigFour.set(
+                                    $event
+                                );
+
+                                updateTotal()
+                            "
+                        />
+
+                        <span class="unit">
+                            stamps
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="
+                        quota-item
+                        confirmed
+                    "
+                >
+
+                    <div class="quota-info">
+
+                        <span class="icon">
+                            🏢
+                        </span>
+
+                        <div>
+
+                            <strong>
+                                Confirmed Exhibitors Roster
+                            </strong>
+
+                            <p>
+                                CEST, MCC, Frontlearners,
+                                A+, BulSU, ASTI, PAGASA,
+                                ICTHS, SETUP, RSTL
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="quota-input-wrapper">
+
+                        <input
+                            type="number"
+                            min="1"
+                            max="10"
+
+                            [ngModel]="
+                                quotaConfirmed()
+                            "
+
+                            (ngModelChange)="
+                                quotaConfirmed.set(
+                                    $event
+                                );
+
+                                updateTotal()
+                            "
+                        />
+
+                        <span class="unit">
+                            stamps
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="
+                        quota-item
+                        wildcard
+                    "
+                >
+
+                    <div class="quota-info">
+
+                        <span class="icon">
+                            🎯
+                        </span>
+
+                        <div>
+
+                            <strong>
+                                Wildcard Interactive Exhibits
+                            </strong>
+
+                            <p>
+                                Wild Card Exhibits 1, 2, and 3
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="quota-input-wrapper">
+
+                        <input
+                            type="number"
+                            min="1"
+                            max="3"
+
+                            [ngModel]="
+                                quotaWildcard()
+                            "
+
+                            (ngModelChange)="
+                                quotaWildcard.set(
+                                    $event
+                                );
+
+                                updateTotal()
+                            "
+                        />
+
+                        <span class="unit">
+                            stamps
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="quota-summary">
+
+                    <span>
+                        Total Calculated Challenge
+                        Completion Quota:
+                    </span>
+
+                    <strong>
+
+                        {{
+                            totalRequiredBooths()
+                        }}
+
+                        Booth Visits Required
+
+                    </strong>
+
+                </div>
+
+
+                <div class="form-actions">
+
+                    <button
+                        class="btn-primary"
+
+                        (click)="
+                            saveSettings()
+                        "
+
+                        [disabled]="
+                            isSaving()
+                        "
+                    >
+
+                        {{
+                            isSaving()
+                                ?
+                            'Saving Settings...'
+                                :
+                            'Save Quota Settings'
+                        }}
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    }
+
+}
+
+
+<div class="settings-section-divider">
+</div>
+
+
+<div
+    class="
+        view-header
+        settings-subheader
+    "
+>
+
+    <div>
+
+        <h1>
+            Admin Management
+        </h1>
+
+        <p class="subtitle">
+
+            Manage active administrator accounts
+            using the same shared Authorization QR
+            for protected changes.
+
+        </p>
+
+    </div>
+
+
+    <button
+        class="btn-primary"
+        type="button"
+
+        (click)="
+            requestAddAdmin()
+        "
+    >
+        + Add Admin
+    </button>
+
+</div>
+
+
+@if (
+    adminMessage()
+) {
+
+<div class="alert alert-success">
+    ✅ {{ adminMessage() }}
+</div>
+
+}
+
+
+@if (
+    adminError()
+) {
+
+<div class="alert alert-danger">
+    ⚠️ {{ adminError() }}
+</div>
+
+}
+
+
+<div class="admin-settings-grid">
+
+    <div
+        class="
+            card
+            settings-card
+            admin-management-card
+        "
+    >
+
+        <div class="card-header">
+
+            <div>
+
+                <h3>
+                    Administrators
+                </h3>
+
+                <p
+                    class="
+                        section-desc
+                        compact
+                    "
+                >
+
+                    Active admins automatically
+                    appear in the Manual Card
+                    Admin dropdown.
+
+                </p>
+
+            </div>
+
+
+            <span class="quota-total-badge">
+
+                {{
+                    admins().length
+                }}
+
+                Active
+
+            </span>
+
+        </div>
+
+
+        @if (
+            adminLoading()
+        ) {
+
+            <div class="admin-empty">
+                Loading administrators…
+            </div>
+
+        }
+
+        @else if (
+            admins().length
+            ===
+            0
+        ) {
+
+            <div class="admin-empty">
+                No active administrators found.
+            </div>
+
+        }
+
+        @else {
+
+            <div class="admin-list">
+
+                @for (
+                    admin
+                    of
+                    admins();
+
+                    track admin.id
+                ) {
+
+                    <div class="admin-row">
+
+                        <div class="admin-avatar">
+
+                            {{
+                                admin
+                                    .name
+                                    .charAt(
+                                        0
+                                    )
+                                    .toUpperCase()
+                            }}
+
+                        </div>
+
+
+                        <div class="admin-details">
+
+                            <strong>
+                                {{ admin.name }}
+                            </strong>
+
+                            <span>
+                                {{ admin.email }}
+                            </span>
+
+                            @if (
+                                admin.id
+                                ===
+                                currentAdminId()
+                            ) {
+
+                                <small>
+                                    Currently signed in
+                                </small>
+
+                            }
+
+                        </div>
+
+
+                        <div class="admin-actions">
+
+                            <button
+                                class="btn-small"
+                                type="button"
+
+                                (click)="
+                                    requestEditAdmin(
+                                        admin
+                                    )
+                                "
+                            >
+                                Edit
+                            </button>
+
+
+                            <button
+                                class="
+                                    btn-small
+                                    danger
+                                "
+                                type="button"
+
+                                [disabled]="
+                                    admin.id
+                                    ===
+                                    currentAdminId()
+                                "
+
+                                (click)="
+                                    requestDeleteAdmin(
+                                        admin
+                                    )
+                                "
+                            >
+                                Delete
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                }
+
+            </div>
+
+        }
+
+    </div>
+
+
+    <!-- =========================================
+         PASSWORD-PROTECTED AUTHORIZATION QR
+    ========================================== -->
+<div class="card settings-card authorization-card">
+
+    <div class="card-header">
+
+        <div>
+
+            <h3>
+                Authorization QR
+            </h3>
+
+            <p class="section-desc compact">
+
+                Password-protected shared QR
+                for Manual Card and Admin Management
+                protected actions.
+
+            </p>
+
+        </div>
+
+
+        @if (
+            qrUnlocked()
+        ) {
+
+            <button
+                class="btn-secondary"
+
+                type="button"
+
+                (click)="
+                    lockAuthorizationQr()
+                "
+            >
+                Lock QR
+            </button>
+
+        }
+
+    </div>
+
+
+    @if (
+        qrUnlocked()
+        &&
+        sharedQr();
+        as qr
+    ) {
+
+        <div class="authorization-content">
+
+            <div class="authorization-qr-frame">
+
+                <img
+                    [src]="
+                        authorizationQrImageUrl()
+                    "
+
+                    alt="
+                        RSTW Shared Admin Authorization QR
+                    "
+                />
+
+            </div>
+
+
+            <div class="authorization-copy">
+
+                <span class="one-qr-badge">
+                    ONE SHARED QR
+                </span>
+
+
+                <strong>
+                    {{ qr.label }}
+                </strong>
+
+
+                <p>
+
+                    Keep this QR with the
+                    authorized event supervisor.
+
+                    Present this same QR whenever
+                    the system asks to authorize
+                    Add, Edit, or Delete.
+
+                </p>
+
+
+                <ul>
+
+                    <li>
+                        Manual Card:
+                        Add / Edit / Delete
+                    </li>
+
+                    <li>
+                        Admin Management:
+                        Add / Edit / Delete
+                    </li>
+
+                </ul>
+
+
+                <button
+                    class="btn-primary"
+
+                    type="button"
+
+                    (click)="
+                        printAuthorizationQr()
+                    "
+                >
+                    Print Authorization QR
+                </button>
+
+            </div>
+
+        </div>
+
+    }
+
+    @else {
+
+        <!-- BLURRED / LOCKED CONTENT -->
+
+        <div
+            style="
+                position: relative;
+                min-height: 330px;
+                overflow: hidden;
+                border-radius: 14px;
+                background: #f7efe2;
+            "
+        >
+
+            <div
+                aria-hidden="true"
+
+                style="
+                    min-height: 330px;
+                    display: grid;
+                    grid-template-columns:
+                        210px
+                        minmax(0,1fr);
+                    align-items: center;
+                    gap: 20px;
+                    padding: 20px;
+                    filter: blur(10px);
+                    opacity: .42;
+                    user-select: none;
+                    pointer-events: none;
+                "
+            >
+
+                <div
+                    style="
+                        width: 190px;
+                        height: 190px;
+                        background:
+                            repeating-conic-gradient(
+                                #111 0 25%,
+                                #fff 0 50%
+                            )
+                            0 / 26px 26px;
+                        border:
+                            3px
+                            solid
+                            #d99a2b;
+                    "
+                >
+                </div>
+
+
+                <div>
+
+                    <span class="one-qr-badge">
+                        ONE SHARED QR
+                    </span>
+
+                    <h3>
+                        RSTW Shared Admin Authorization QR
+                    </h3>
+
+                    <p>
+                        Protected Authorization QR content.
+                    </p>
+
+                    <p>
+                        Manual Card:
+                        Add / Edit / Delete
+                    </p>
+
+                    <p>
+                        Admin Management:
+                        Add / Edit / Delete
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div
+                style="
+                    position: absolute;
+                    inset: 0;
+                    z-index: 2;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    padding: 25px;
+                    text-align: center;
+                    background:
+                        rgba(
+                            255,
+                            250,
+                            240,
+                            .56
+                        );
+                    backdrop-filter: blur(2px);
+                "
+            >
+
+                <div
+                    style="
+                        font-size: 42px;
+                    "
+                >
+                    🔒
+                </div>
+
+
+                <strong
+                    style="
+                        color: #76191e;
+                        font-size: 18px;
+                    "
+                >
+                    Authorization QR Locked
+                </strong>
+
+
+                <p
+                    style="
+                        max-width: 360px;
+                        color: #6d5749;
+                    "
+                >
+
+                    Enter the password to reveal
+                    the Authorization QR and
+                    protected information.
+
+                </p>
+
+
+                <button
+                    class="btn-primary"
+
+                    type="button"
+
+                    (click)="
+                        openQrUnlock()
+                    "
+                >
+                    Unlock Authorization QR
+                </button>
+
+            </div>
+
+        </div>
+
+    }
+
+</div>
+
+
+<!-- =============================================
+     AUTHORIZATION QR PASSWORD MODAL
+============================================= -->
+
+@if (
+    showQrUnlockModal()
+) {
+
+<div
+    class="admin-form-backdrop"
+
+    (click)="
+        closeQrUnlock()
+    "
+>
+
+    <section
+        class="admin-form-modal"
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+        <div class="admin-form-header">
+
+            <div>
+
+                <span class="form-eyebrow">
+                    PROTECTED CONTENT
+                </span>
+
+                <h2>
+                    Unlock Authorization QR
+                </h2>
+
+            </div>
+
+
+            <button
+                class="modal-close"
+
+                type="button"
+
+                [disabled]="
+                    qrUnlocking()
+                "
+
+                (click)="
+                    closeQrUnlock()
+                "
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <p class="password-note">
+
+            Enter the Authorization QR
+            viewing password.
+
+            The real QR is not requested
+            from the backend until the
+            password is accepted.
+
+        </p>
+
+
+        <div class="admin-form-fields">
+
+            <label>
+
+                <span>
+                    Password *
+                </span>
+
+
+                <input
+                    type="password"
+
+                    [(ngModel)]="
+                        qrViewPassword
+                    "
+
+                    placeholder="
+                        Enter password
+                    "
+
+                    autocomplete="off"
+
+                    (keyup.enter)="
+                        unlockAuthorizationQr()
+                    "
+                />
+
+            </label>
+
+        </div>
+
+
+        @if (
+            qrUnlockError()
+        ) {
+
+            <div
+                class="
+                    alert
+                    alert-danger
+                "
+
+                style="
+                    margin-top: 12px;
+                "
+            >
+                {{ qrUnlockError() }}
+            </div>
+
+        }
+
+
+        <div class="admin-form-actions">
+
+            <button
+                class="btn-secondary"
+
+                type="button"
+
+                [disabled]="
+                    qrUnlocking()
+                "
+
+                (click)="
+                    closeQrUnlock()
+                "
+            >
+                Cancel
+            </button>
+
+
+            <button
+                class="btn-primary"
+
+                type="button"
+
+                [disabled]="
+                    qrUnlocking()
+                    ||
+                    !qrViewPassword
+                "
+
+                (click)="
+                    unlockAuthorizationQr()
+                "
+            >
+
+                {{
+                    qrUnlocking()
+                        ?
+                        'CHECKING…'
+                        :
+                        'UNLOCK QR'
+                }}
+
+            </button>
+
+        </div>
+
+    </section>
+
+</div>
+
+}

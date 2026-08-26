@@ -1,0 +1,116 @@
+/*
+ * RSTW 2026 theming (req #31, extended to participant-facing pages per explicit request).
+ * Uses the RSTW and font CSS variables defined globally in styles.scss.
+ */
+.welcome-screen {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+        radial-gradient(circle at 15% -10%, rgba(236, 165, 32, 0.25), transparent 55%),
+        radial-gradient(circle at 110% 10%, rgba(20, 76, 141, 0.18), transparent 50%),
+        var(--rstw-cream);
+    color: var(--rstw-ink);
+    display: flex;
+    justify-content: center;
+}
+
+.screen-inner {
+    width: 100%;
+    max-width: 460px;
+    padding: 40px 28px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+}
+
+.center-flow {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.dost-logo-image {
+    width: 133px;
+    height: 133px;
+    object-fit: cover;
+    border-radius: 50%;
+    margin-bottom: 34px;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 3px var(--rstw-gold-end), 0 10px 30px rgba(103, 17, 19, 0.2);
+}
+
+.event-label {
+    margin: 0 0 6px;
+    font-family: var(--font-body);
+    font-weight: 800;
+    font-size: 14px;
+    line-height: 1.2;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--rstw-maroon-start);
+}
+
+h1 {
+    margin: 0 0 20px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 38px;
+    line-height: 1.15;
+    background: linear-gradient(120deg, var(--rstw-maroon-start), var(--rstw-blue-start));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.intro {
+    margin: 0;
+    max-width: 320px;
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.5;
+    color: var(--rstw-ink-muted);
+}
+
+.error-banner {
+    background: #fdecea;
+    border: 1px solid var(--rstw-red);
+    color: var(--rstw-red);
+    padding: 10px;
+    border-radius: 10px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 14px;
+    text-align: center;
+}
+
+.primary-button {
+    width: 100%;
+    height: 62px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--rstw-maroon-start), var(--rstw-maroon-end));
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+    cursor: pointer;
+    box-shadow: 0 12px 28px rgba(103, 17, 19, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+    &:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 16px 34px rgba(103, 17, 19, 0.34);
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+}

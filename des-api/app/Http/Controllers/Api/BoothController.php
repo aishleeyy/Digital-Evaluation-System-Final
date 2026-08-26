@@ -1,0 +1,1013 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Booth;
+use App\Models\Event;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class BoothController extends Controller
+{
+    private const MAX_UPLOAD_KB = 4096;
+
+    private const ALLOWED_MIME = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+    ];
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | LIST BOOTHS
+    |--------------------------------------------------------------------------
+    */
+
+    public function index(
+        Request $request
+    ): JsonResponse {
+        $eventId =
+            $request->query(
+                'event_id'
+            )
+            ??
+            Event::where(
+                'status',
+                'active'
+            )->value('id')
+            ??
+            1;
+
+
+        $booths =
+            Booth::query()
+                ->where(
+                    function (
+                        $query
+                    ) use (
+                        $eventId
+                    ) {
+
+                        $query
+                            ->where(
+                                'event_id',
+                                $eventId
+                            )
+                            ->orWhereNull(
+                                'event_id'
+                            );
+                    }
+                )
+                ->orderBy(
+                    'sort_order'
+                )
+                ->orderBy(
+                    'id'
+                )
+                ->get();
+
+
+        return response()->json(
+
+            $booths->map(
+                fn (
+                    Booth $booth
+                ) =>
+                    $this->format(
+                        $booth
+                    )
+            )
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE BOOTH
+    |--------------------------------------------------------------------------
+    */
+
+    public function store(
+        Request $request
+    ): JsonResponse {
+        $validated =
+            $this->validatePayload(
+                $request
+            );
+
+
+        $eventId =
+            (int) (
+                $validated[
+                    'event_id'
+                ]
+                ??
+                1
+            );
+
+
+        $useCustomLogo =
+            $this->resolveUseCustomLogo(
+                $request
+            );
+
+
+        $logoPath =
+            null;
+
+
+        /*
+         * Save custom image directly under:
+         *
+         * des-api/public/booths
+         */
+        if (
+            $useCustomLogo
+            &&
+            $request->hasFile(
+                'logo'
+            )
+        ) {
+            $logoPath =
+                $this->savePublicBoothImage(
+                    $request->file(
+                        'logo'
+                    )
+                );
+        }
+
+
+        $qrCode =
+            $request->input(
+                'qr_code'
+            )
+            ??
+            (
+                'DOST-RSTW-BOOTH-'
+                .
+                (
+                    (int)
+                    Booth::max('id')
+                    +
+                    1
+                )
+                .
+                '-'
+                .
+                strtoupper(
+                    Str::random(5)
+                )
+            );
+
+
+        $booth =
+            Booth::create([
+                'event_id' =>
+                    $eventId,
+
+                'booth_name' =>
+                    $validated[
+                        'booth_name'
+                    ],
+
+                'zone' =>
+                    $validated[
+                        'zone'
+                    ],
+
+                'category' =>
+                    $validated[
+                        'category'
+                    ],
+
+                'description' =>
+                    $validated[
+                        'description'
+                    ]
+                    ??
+                    null,
+
+                'use_custom_logo' =>
+                    $useCustomLogo,
+
+                /*
+                 * Store RELATIVE path.
+                 *
+                 * Example:
+                 * booths/booth_abc123.png
+                 */
+                'logo_url' =>
+                    $logoPath,
+
+                'image_url' =>
+                    null,
+
+                'qr_code' =>
+                    $qrCode,
+
+                'code' =>
+                    $qrCode,
+
+                'status' =>
+                    'active',
+            ]);
+
+
+        return response()->json([
+            'success' =>
+                true,
+
+            'message' =>
+                'Booth created successfully. The uploaded image is now available on Admin and participant Bingo cards.',
+
+            'booth' =>
+                $this->format(
+                    $booth
+                ),
+        ], 201);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SHOW BOOTH
+    |--------------------------------------------------------------------------
+    */
+
+    public function show(
+        $id
+    ): JsonResponse {
+        return response()->json(
+
+            $this->format(
+
+                Booth::findOrFail(
+                    $id
+                )
+            )
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE BOOTH
+    |--------------------------------------------------------------------------
+    */
+
+    public function update(
+        Request $request,
+        $id
+    ): JsonResponse {
+        $booth =
+            Booth::findOrFail(
+                $id
+            );
+
+
+        $validated =
+            $this->validatePayload(
+                $request,
+                true
+            );
+
+
+        if (
+            array_key_exists(
+                'booth_name',
+                $validated
+            )
+        ) {
+            $booth->booth_name =
+                $validated[
+                    'booth_name'
+                ];
+        }
+
+
+        if (
+            array_key_exists(
+                'zone',
+                $validated
+            )
+        ) {
+            $booth->zone =
+                $validated[
+                    'zone'
+                ];
+        }
+
+
+        if (
+            array_key_exists(
+                'category',
+                $validated
+            )
+        ) {
+            $booth->category =
+                $validated[
+                    'category'
+                ];
+        }
+
+
+        if (
+            array_key_exists(
+                'description',
+                $validated
+            )
+        ) {
+            $booth->description =
+                $validated[
+                    'description'
+                ];
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | NEW IMAGE UPLOADED
+        |--------------------------------------------------------------------------
+        */
+
+        if (
+            $request->hasFile(
+                'logo'
+            )
+        ) {
+            $oldLogo =
+                $booth->logo_url;
+
+
+            $newLogo =
+                $this->savePublicBoothImage(
+
+                    $request->file(
+                        'logo'
+                    )
+                );
+
+
+            $booth->logo_url =
+                $newLogo;
+
+
+            /*
+             * Clear old separate photo field.
+             *
+             * The uploaded custom booth image
+             * is now the canonical image.
+             */
+            $booth->image_url =
+                null;
+
+
+            $booth->use_custom_logo =
+                true;
+
+
+            $this->deleteOldBoothImage(
+                $oldLogo,
+                $newLogo
+            );
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | REMOVE CUSTOM IMAGE
+        |--------------------------------------------------------------------------
+        */
+
+        elseif (
+            $request->input(
+                'remove_logo'
+            )
+            ===
+            '1'
+            ||
+            $request->input(
+                'logo_choice'
+            )
+            ===
+            'default'
+        ) {
+            $oldLogo =
+                $booth->logo_url;
+
+
+            $booth->use_custom_logo =
+                false;
+
+
+            $booth->logo_url =
+                null;
+
+
+            $booth->image_url =
+                null;
+
+
+            $this->deleteOldBoothImage(
+                $oldLogo
+            );
+        }
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | KEEP CURRENT IMAGE
+        |--------------------------------------------------------------------------
+        */
+
+        elseif (
+            $request->has(
+                'use_custom_logo'
+            )
+        ) {
+            $booth->use_custom_logo =
+                filter_var(
+                    $request->input(
+                        'use_custom_logo'
+                    ),
+                    FILTER_VALIDATE_BOOLEAN
+                );
+        }
+
+
+        if (
+            empty(
+                $booth->qr_code
+            )
+        ) {
+            $booth->qr_code =
+                'DOST-RSTW-BOOTH-'
+                .
+                $booth->id
+                .
+                '-'
+                .
+                strtoupper(
+                    Str::random(5)
+                );
+        }
+
+
+        if (
+            empty(
+                $booth->code
+            )
+        ) {
+            $booth->code =
+                $booth->qr_code;
+        }
+
+
+        $booth->save();
+
+
+        /*
+         * Important:
+         *
+         * refresh so the returned response
+         * contains the newly saved file.
+         */
+        $booth->refresh();
+
+
+        return response()->json([
+            'success' =>
+                true,
+
+            'message' =>
+                'Booth updated successfully. The new image is now active on Admin and participant Bingo cards.',
+
+            'booth' =>
+                $this->format(
+                    $booth
+                ),
+        ]);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DELETE BOOTH
+    |--------------------------------------------------------------------------
+    */
+
+    public function destroy(
+        $id
+    ): JsonResponse {
+        $booth =
+            Booth::findOrFail(
+                $id
+            );
+
+
+        $oldLogo =
+            $booth->logo_url;
+
+
+        $booth->delete();
+
+
+        $this->deleteOldBoothImage(
+            $oldLogo
+        );
+
+
+        return response()->json([
+            'success' =>
+                true,
+
+            'message' =>
+                'Booth deleted successfully.',
+        ]);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | QR
+    |--------------------------------------------------------------------------
+    */
+
+    public function showQr(
+        $id
+    ): JsonResponse {
+        $booth =
+            Booth::findOrFail(
+                $id
+            );
+
+
+        return response()->json([
+            'id' =>
+                $booth->id,
+
+            'booth_name' =>
+                $booth->booth_name,
+
+            'zone' =>
+                $booth->zone,
+
+            'qr_code' =>
+                $booth->qr_code
+                ??
+                (
+                    'DOST-RSTW-BOOTH-'
+                    .
+                    $booth->id
+                ),
+        ]);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | RESPONSE FORMAT
+    |--------------------------------------------------------------------------
+    */
+
+    private function format(
+        Booth $booth
+    ): array {
+        return [
+            'id' =>
+                $booth->id,
+
+            'booth_name' =>
+                $booth->booth_name,
+
+            'name' =>
+                $booth->booth_name,
+
+            'zone' =>
+                $booth->zone
+                ??
+                'Zone 1',
+
+            'category' =>
+                $booth->category
+                ??
+                Booth::CATEGORY_CONFIRMED,
+
+            'description' =>
+                $booth->description,
+
+            'use_custom_logo' =>
+                (bool)
+                $booth->use_custom_logo,
+
+            /*
+             * These are browser-ready URLs.
+             */
+            'logo_url' =>
+                $booth->display_logo,
+
+            'image_url' =>
+                $booth->display_image,
+
+            'qr_code' =>
+                $booth->qr_code
+                ??
+                (
+                    'DOST-RSTW-BOOTH-'
+                    .
+                    $booth->id
+                ),
+
+            'code' =>
+                $booth->qr_code
+                ??
+                (
+                    'DOST-RSTW-BOOTH-'
+                    .
+                    $booth->id
+                ),
+
+            'status' =>
+                $booth->status
+                ??
+                'active',
+        ];
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | VALIDATION
+    |--------------------------------------------------------------------------
+    */
+
+    private function validatePayload(
+        Request $request,
+        bool $updating = false
+    ): array {
+        $nameRule =
+            $updating
+                ?
+                'sometimes|required'
+                :
+                'required';
+
+
+        $validator =
+            Validator::make(
+                [
+                    'booth_name' =>
+                        $request->input(
+                            'booth_name'
+                        )
+                        ??
+                        $request->input(
+                            'name'
+                        ),
+
+                    'zone' =>
+                        $request->input(
+                            'zone'
+                        ),
+
+                    'category' =>
+                        $request->input(
+                            'category'
+                        ),
+
+                    'description' =>
+                        $request->input(
+                            'description'
+                        ),
+
+                    'event_id' =>
+                        $request->input(
+                            'event_id'
+                        ),
+                ],
+                [
+                    'booth_name' =>
+                        "{$nameRule}|string|max:255",
+
+                    'zone' => [
+                        'nullable',
+
+                        Rule::in(
+                            Booth::allowedZones()
+                        ),
+                    ],
+
+                    'category' => [
+                        'nullable',
+
+                        Rule::in(
+                            Booth::allowedCategories()
+                        ),
+                    ],
+
+                    'description' =>
+                        'nullable|string',
+
+                    'event_id' =>
+                        'nullable|integer|exists:events,id',
+                ]
+            );
+
+
+        $data =
+            $validator->validate();
+
+
+        if (!$updating) {
+
+            $data['zone'] =
+                $data['zone']
+                ??
+                'Zone 1';
+
+
+            $data['category'] =
+                $data['category']
+                ??
+                Booth::CATEGORY_CONFIRMED;
+        }
+
+
+        /*
+         * Validate uploaded image separately.
+         */
+        if (
+            $request->hasFile(
+                'logo'
+            )
+        ) {
+            Validator::make(
+                $request->all(),
+                [
+                    'logo' =>
+                        'required|file|mimes:jpg,jpeg,png,webp|max:'
+                        .
+                        self::MAX_UPLOAD_KB,
+                ]
+            )->validate();
+        }
+
+
+        return $data;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | CUSTOM LOGO STATE
+    |--------------------------------------------------------------------------
+    */
+
+    private function resolveUseCustomLogo(
+        Request $request
+    ): bool {
+        return
+            filter_var(
+                $request->input(
+                    'use_custom_logo'
+                ),
+                FILTER_VALIDATE_BOOLEAN
+            )
+            ||
+            $request->hasFile(
+                'logo'
+            );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | SAVE IMAGE DIRECTLY TO PUBLIC/BOOTHS
+    |--------------------------------------------------------------------------
+    */
+
+    private function savePublicBoothImage(
+        UploadedFile $file
+    ): string {
+        $this->assertValidImage(
+            $file
+        );
+
+
+        $directory =
+            public_path(
+                'booths'
+            );
+
+
+        /*
+         * Automatically create:
+         *
+         * public/booths
+         */
+        if (
+            !is_dir(
+                $directory
+            )
+        ) {
+            mkdir(
+                $directory,
+                0775,
+                true
+            );
+        }
+
+
+        $extension =
+            strtolower(
+                $file->getClientOriginalExtension()
+            );
+
+
+        /*
+         * Never use the user's original
+         * filename as the server filename.
+         */
+        $filename =
+            'booth_'
+            .
+            now()->format(
+                'Ymd_His'
+            )
+            .
+            '_'
+            .
+            Str::lower(
+                Str::random(12)
+            )
+            .
+            '.'
+            .
+            $extension;
+
+
+        $file->move(
+            $directory,
+            $filename
+        );
+
+
+        /*
+         * Database receives:
+         *
+         * booths/filename.png
+         */
+        return
+            'booths/'
+            .
+            $filename;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | MIME + SIZE VALIDATION
+    |--------------------------------------------------------------------------
+    */
+
+    private function assertValidImage(
+        UploadedFile $file
+    ): void {
+        if (
+            !in_array(
+                $file->getMimeType(),
+                self::ALLOWED_MIME,
+                true
+            )
+        ) {
+            abort(
+                422,
+                'Unsupported image type. Please use JPG, PNG, or WEBP.'
+            );
+        }
+
+
+        if (
+            $file->getSize()
+            >
+            self::MAX_UPLOAD_KB
+            *
+            1024
+        ) {
+            abort(
+                422,
+                'Image is too large. Maximum size is 4 MB.'
+            );
+        }
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | DELETE OLD PUBLIC IMAGE
+    |--------------------------------------------------------------------------
+    */
+
+    private function deleteOldBoothImage(
+        ?string $storedValue,
+        ?string $except = null
+    ): void {
+        if (!$storedValue) {
+            return;
+        }
+
+
+        $value =
+            str_replace(
+                '\\',
+                '/',
+                trim(
+                    $storedValue
+                )
+            );
+
+
+        /*
+         * Handle old full URL.
+         */
+        if (
+            Str::startsWith(
+                $value,
+                [
+                    'http://',
+                    'https://',
+                ]
+            )
+        ) {
+            $urlPath =
+                parse_url(
+                    $value,
+                    PHP_URL_PATH
+                );
+
+
+            if (
+                !is_string(
+                    $urlPath
+                )
+            ) {
+                return;
+            }
+
+
+            $value =
+                ltrim(
+                    $urlPath,
+                    '/'
+                );
+        }
+
+
+        /*
+         * Only delete our NEW
+         * public/booths files.
+         *
+         * Do not touch unrelated files.
+         */
+        if (
+            !Str::startsWith(
+                $value,
+                'booths/'
+            )
+        ) {
+            return;
+        }
+
+
+        if (
+            $except
+            &&
+            $value === $except
+        ) {
+            return;
+        }
+
+
+        $physicalFile =
+            public_path(
+                $value
+            );
+
+
+        if (
+            is_file(
+                $physicalFile
+            )
+        ) {
+            @unlink(
+                $physicalFile
+            );
+        }
+    }
+}

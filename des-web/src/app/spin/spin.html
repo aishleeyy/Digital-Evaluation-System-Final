@@ -1,0 +1,406 @@
+<div class="spin-page fullbleed">
+
+    <header class="wheel-header">
+
+        <span class="eyebrow">
+            DOST CENTRAL LUZON • RSTW 2026
+        </span>
+
+        <h1>
+            WHEEL OF PRIZES
+        </h1>
+
+        <p>
+            Complete the evaluation,
+            then spin once for a chance to win.
+        </p>
+
+    </header>
+
+
+    @if (
+        loading()
+    ) {
+
+        <div class="status-card">
+
+            <div class="loading-spinner"></div>
+
+            <p>
+                Checking eligibility
+                and loading prizes…
+            </p>
+
+        </div>
+
+    }
+
+
+    @else if (
+        error()
+        &&
+        !eligible()
+    ) {
+
+        <div
+            class="
+                status-card
+                error-card
+            "
+        >
+            {{ error() }}
+        </div>
+
+    }
+
+
+    @else {
+
+        <main class="wheel-main">
+
+            <!--
+                Participant code only.
+
+                Prize count intentionally hidden
+                from participant view.
+            -->
+            <div class="participant-row">
+
+                <div class="participant-pill">
+
+                    PARTICIPANT
+
+                    <strong>
+                        {{
+                            participantCode()
+                            ||
+                            '---'
+                        }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            @if (
+                wheelChoiceCount()
+                >
+                0
+            ) {
+
+                <section class="wheel-stage">
+
+                    <div class="wheel-pointer"></div>
+
+
+                    <div
+                        class="wheel"
+
+                        [class.is-spinning]="
+                            spinning()
+                        "
+
+                        [class.many-choices]="
+                            wheelChoiceCount()
+                            >
+                            8
+                        "
+
+                        [class.very-many-choices]="
+                            wheelChoiceCount()
+                            >
+                            14
+                        "
+
+                        [style.background]="
+                            wheelGradient()
+                        "
+
+                        [style.transform]="
+                            'rotate('
+                            +
+                            rotation()
+                            +
+                            'deg)'
+                        "
+                    >
+
+                        @for (
+                            choice
+                            of
+                            wheelChoices();
+
+                            track choice.slot
+                        ) {
+
+                            <span
+                                class="wheel-choice"
+
+                                [style.left.%]="
+                                    choiceLeft(
+                                        choice.slot
+                                    )
+                                "
+
+                                [style.top.%]="
+                                    choiceTop(
+                                        choice.slot
+                                    )
+                                "
+                            >
+                                {{ choice.label }}
+                            </span>
+
+                        }
+
+
+                        <div class="wheel-center">
+
+                            @if (
+                                spinning()
+                            ) {
+
+                                <span class="center-small">
+                                    GOOD LUCK
+                                </span>
+
+                                <strong>
+                                    RSTW
+                                </strong>
+
+                            }
+
+                            @else {
+
+                                <span class="center-small">
+                                    DOST
+                                </span>
+
+                                <strong>
+                                    RSTW
+                                </strong>
+
+                            }
+
+                        </div>
+
+                    </div>
+
+
+                    @if (
+                        wheelSpun()
+                        &&
+                        result();
+                        as spinResult
+                    ) {
+
+                        <div
+                            class="result-overlay"
+
+                            [class.result-winner]="
+                                spinResult.won_prize
+                            "
+
+                            [class.result-no-prize]="
+                                !spinResult.won_prize
+                            "
+                        >
+
+                            @if (
+                                spinResult.won_prize
+                            ) {
+
+                                <div class="result-icon">
+                                    🎉
+                                </div>
+
+                                <span class="result-kicker">
+                                    CONGRATULATIONS!
+                                </span>
+
+                                <span class="result-label">
+                                    YOU WON
+                                </span>
+
+                                <strong class="result-prize">
+                                    {{
+                                        spinResult.prize_name
+                                    }}
+                                </strong>
+
+                            }
+
+                            @else {
+
+                                <div class="result-icon">
+                                    ⭐
+                                </div>
+
+                                <span class="result-kicker">
+                                    THANK YOU!
+                                </span>
+
+                                <strong class="result-message">
+                                    {{
+                                        spinResult.message
+                                    }}
+                                </strong>
+
+                            }
+
+                        </div>
+
+                    }
+
+                </section>
+
+
+                @if (
+                    !wheelSpun()
+                ) {
+
+                    <button
+                        class="spin-button"
+
+                        [disabled]="
+                            spinning()
+                            ||
+                            !eligible()
+                        "
+
+                        (click)="
+                            spin()
+                        "
+                    >
+
+                        {{
+                            spinning()
+                                ?
+                                'SPINNING…'
+                                :
+                                'SPIN THE WHEEL'
+                        }}
+
+                    </button>
+
+                }
+
+            }
+
+
+            @else {
+
+                <div class="no-prizes-card">
+
+                    <h2>
+                        No Active Prizes
+                    </h2>
+
+                    <p>
+                        No prizes are currently available.
+                    </p>
+
+                </div>
+
+            }
+
+
+            @if (
+                error()
+            ) {
+
+                <div class="inline-error">
+                    {{ error() }}
+                </div>
+
+            }
+
+
+            @if (
+                wheelSpun()
+                &&
+                result();
+                as spinResult
+            ) {
+
+                <section
+                    class="after-spin-panel"
+
+                    [class.no-prize]="
+                        !spinResult.won_prize
+                    "
+                >
+
+                    @if (
+                        spinResult.won_prize
+                    ) {
+
+                        <div class="after-spin-icon">
+                            🎁
+                        </div>
+
+                        <h2>
+                            Prize Result Confirmed
+                        </h2>
+
+                        <p>
+
+                            You won
+
+                            <strong>
+                                {{
+                                    spinResult.prize_name
+                                }}
+                            </strong>.
+
+                            Return to your Bingo Card
+                            to display your Prize Claim QR.
+
+                        </p>
+
+                    }
+
+                    @else {
+
+                        <div class="after-spin-icon">
+                            ⭐
+                        </div>
+
+                        <h2>
+                            Thank You for Participating!
+                        </h2>
+
+                        <p>
+                            Your Spin the Wheel attempt
+                            has been completed.
+                        </p>
+
+                    }
+
+
+                    <button
+                        class="back-bingo-button"
+
+                        (click)="
+                            backToBingo()
+                        "
+                    >
+
+                        <span class="back-arrow">
+                            ←
+                        </span>
+
+                        BACK TO BINGO CARD
+
+                    </button>
+
+                </section>
+
+            }
+
+        </main>
+
+    }
+
+</div>

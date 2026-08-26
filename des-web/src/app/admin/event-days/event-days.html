@@ -1,0 +1,317 @@
+<div class="view-header">
+
+    <div>
+
+        <h1>
+            Event Day Control
+        </h1>
+
+        <p class="subtitle">
+            Add only the dates you want.
+            Deleted dates stay deleted,
+            and dates are always arranged
+            earliest to latest.
+        </p>
+
+    </div>
+
+</div>
+
+
+<div class="add-day-panel">
+
+    <div class="add-day-copy">
+
+        <h2>
+            Add Event Date
+        </h2>
+
+        <p>
+            A date that is earlier than
+            existing dates will automatically
+            move before them.
+        </p>
+
+    </div>
+
+
+    <div class="add-day-form">
+
+        <input
+            type="date"
+            [value]="newDate()"
+            [disabled]="saving()"
+            (input)="onDateInput($any($event.target).value)"
+            aria-label="Event date"
+        />
+
+
+        <button
+            class="btn-add-day"
+            [disabled]="saving() || !newDate()"
+            (click)="addDay()"
+        >
+
+            {{
+                saving()
+                    ? 'Adding…'
+                    : 'Add Date'
+            }}
+
+        </button>
+
+    </div>
+
+</div>
+
+
+@if (errorMessage()) {
+
+<div class="error-message">
+
+    {{ errorMessage() }}
+
+</div>
+
+}
+
+
+@if (loading()) {
+
+<p class="loading-text">
+
+    Loading event days…
+
+</p>
+
+}
+@else if (days().length === 0) {
+
+<div class="empty-state">
+
+    <h3>
+        No event days added
+    </h3>
+
+    <p>
+        This event currently has zero
+        event days. Deleted dates will
+        not be recreated automatically.
+    </p>
+
+</div>
+
+}
+@else {
+
+<div class="days-grid">
+
+    @for (
+        day of days();
+        track day.id
+    ) {
+
+    <div
+        class="day-card"
+        [class]="'status-' + day.status.toLowerCase()"
+    >
+
+        <div class="day-card-header">
+
+            <span class="day-dot"></span>
+
+
+            <h3>
+                DAY {{ day.day_number }}
+            </h3>
+
+
+            <span class="day-status-badge">
+
+                {{ day.status }}
+
+            </span>
+
+        </div>
+
+
+        <p class="day-date">
+
+            {{
+                day.event_date
+                    | date:'fullDate':'UTC'
+            }}
+
+        </p>
+
+
+        <div class="day-actions">
+
+            @if (
+                day.status === 'UPCOMING'
+                ||
+                day.status === 'CLOSED'
+            ) {
+
+            <button
+                class="btn-open"
+                [disabled]="busyDayId() === day.id"
+                (click)="openDay(day)"
+            >
+
+                Open Day
+
+            </button>
+
+            }
+
+
+            @if (
+                day.status === 'OPEN'
+            ) {
+
+            <button
+                class="btn-close"
+                [disabled]="busyDayId() === day.id"
+                (click)="closeDay(day)"
+            >
+
+                Close Day
+
+            </button>
+
+            }
+
+
+            @if (
+                day.status !== 'ARCHIVED'
+            ) {
+
+            <button
+                class="btn-archive"
+                [disabled]="busyDayId() === day.id"
+                (click)="requestArchive(day)"
+            >
+
+                Archive Day
+
+            </button>
+
+            }
+
+
+            <button
+                class="btn-delete"
+                [disabled]="busyDayId() === day.id"
+                (click)="requestDelete(day)"
+            >
+
+                Delete Day
+
+            </button>
+
+        </div>
+
+
+        @if (
+            confirmArchiveId() === day.id
+        ) {
+
+        <div class="archive-confirm">
+
+            <p>
+                Are you sure you want to
+                archive Day
+                {{ day.day_number }}?
+            </p>
+
+
+            <p class="archive-note">
+                Archiving keeps this date in
+                the Event Days list and only
+                changes its status.
+            </p>
+
+
+            <div class="confirm-actions">
+
+                <button
+                    class="btn-cancel"
+                    (click)="cancelArchive()"
+                >
+
+                    Cancel
+
+                </button>
+
+
+                <button
+                    class="btn-confirm-archive"
+                    (click)="confirmArchive(day)"
+                >
+
+                    Yes, Archive
+
+                </button>
+
+            </div>
+
+        </div>
+
+        }
+
+
+        @if (
+            confirmDeleteId() === day.id
+        ) {
+
+        <div class="delete-confirm">
+
+            <p>
+                Delete Day
+                {{ day.day_number }}
+                permanently?
+            </p>
+
+
+            <p class="delete-note">
+                The event-day row will be
+                removed from the database and
+                will not return after refresh.
+            </p>
+
+
+            <div class="confirm-actions">
+
+                <button
+                    class="btn-cancel"
+                    (click)="cancelDelete()"
+                >
+
+                    Cancel
+
+                </button>
+
+
+                <button
+                    class="btn-confirm-delete"
+                    (click)="confirmDelete(day)"
+                >
+
+                    Yes, Delete
+
+                </button>
+
+            </div>
+
+        </div>
+
+        }
+
+    </div>
+
+    }
+
+</div>
+
+}

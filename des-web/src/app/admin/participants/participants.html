@@ -1,0 +1,1638 @@
+<div class="view-header">
+
+    <div>
+
+        <h1>
+            Participants
+        </h1>
+
+        <p class="subtitle">
+            Check participant progress,
+            verify Prize Claim QR codes,
+            and confirm physical prize release.
+        </p>
+
+    </div>
+
+
+    <div class="header-actions">
+
+        <!-- NEW PRIZE QR SCANNER -->
+        <button
+            class="btn-action"
+
+            type="button"
+
+            (click)="
+                openPrizeClaimScanner()
+            "
+        >
+            ▣ SCAN PRIZE QR
+        </button>
+
+
+        <button
+            class="
+                btn-action
+                btn-csv
+            "
+
+            type="button"
+
+            (click)="
+                download(
+                    'xlsx'
+                )
+            "
+        >
+            ⬇ XLSX
+        </button>
+
+
+        <button
+            class="
+                btn-action
+                btn-pdf
+            "
+
+            type="button"
+
+            (click)="
+                download(
+                    'pdf'
+                )
+            "
+        >
+            ⬇ PDF
+        </button>
+
+    </div>
+
+</div>
+
+
+<!-- =============================================
+     PARTICIPANT LOOKUP
+============================================= -->
+
+<div class="lookup-card">
+
+    <label for="lookup-input">
+        ENTER PARTICIPANT CODE
+    </label>
+
+
+    <div class="lookup-row">
+
+        <input
+            id="lookup-input"
+
+            type="text"
+
+            placeholder="HQ5P4P"
+
+            [(ngModel)]="
+                lookupCode
+            "
+
+            (keyup.enter)="
+                checkParticipant()
+            "
+
+            maxlength="20"
+
+            autocapitalize="characters"
+        />
+
+
+        <button
+            class="btn-check"
+
+            type="button"
+
+            [disabled]="
+                lookupLoading()
+                ||
+                !lookupCode().trim()
+            "
+
+            (click)="
+                checkParticipant()
+            "
+        >
+
+            {{
+                lookupLoading()
+                    ?
+                    'CHECKING…'
+                    :
+                    'CHECK PARTICIPANT'
+            }}
+
+        </button>
+
+    </div>
+
+
+    @if (
+        lookupError()
+    ) {
+
+        <p class="lookup-error">
+            {{ lookupError() }}
+        </p>
+
+    }
+
+</div>
+
+
+<!-- =============================================
+     PARTICIPANT DETAIL
+============================================= -->
+
+@if (
+    selectedDetail();
+    as detail
+) {
+
+<div
+    class="detail-panel"
+
+    id="participant-detail-panel"
+>
+
+    <div class="detail-header">
+
+        <div>
+
+            <span class="detail-label">
+                PARTICIPANT
+            </span>
+
+            <h2>
+                {{
+                    detail
+                        .participant
+                        .participant_code
+                }}
+            </h2>
+
+        </div>
+
+
+        <button
+            class="btn-close-detail"
+
+            type="button"
+
+            (click)="
+                closeDetail()
+            "
+        >
+            ✕
+        </button>
+
+    </div>
+
+
+    <div class="detail-meta">
+
+        <div>
+
+            <span class="meta-key">
+                Bingo Status
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detail.progress.is_complete
+                        ?
+                        'COMPLETED'
+                        :
+                        'IN PROGRESS'
+                }}
+
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Event Day
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detail.participant.event_day
+                        ?
+                        'DAY '
+                        +
+                        detail.participant
+                            .event_day
+                            .day_number
+                        :
+                        '—'
+                }}
+
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Evaluation
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detail.evaluation
+                        ?
+                        'SUBMITTED'
+                        :
+                        '—'
+                }}
+
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Booth Progress
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detail.progress.completed
+                }}
+
+                /
+
+                {{
+                    detail.progress.total
+                }}
+
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Prize
+            </span>
+
+            <span class="meta-val">
+
+                {{
+                    detailPrizeName(
+                        detail
+                    )
+                }}
+
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Verification
+            </span>
+
+            <span class="meta-val">
+                {{
+                    detailVerification()
+                }}
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <span class="meta-key">
+                Prize Released
+            </span>
+
+            <span class="meta-val">
+                {{
+                    detailReleaseStatus()
+                }}
+            </span>
+
+        </div>
+
+    </div>
+
+
+    <!-- DEVICE INFORMATION -->
+
+    <div class="device-info-card">
+
+        <h3 class="section-title">
+            Device Information
+        </h3>
+
+
+        <div class="device-id-row">
+
+            <span class="meta-key">
+                Device / Web ID
+            </span>
+
+
+            <div
+                class="device-id-value"
+
+                [title]="
+                    detail.participant.device_id
+                    ||
+                    'No device recorded'
+                "
+            >
+
+                <code>
+                    {{
+                        detail.participant.device_id
+                        ||
+                        'No device recorded'
+                    }}
+                </code>
+
+
+                @if (
+                    detail.participant.device_id
+                ) {
+
+                    <button
+                        class="btn-copy"
+
+                        type="button"
+
+                        (click)="
+                            copyDeviceId(
+                                detail.participant.device_id
+                            )
+                        "
+                    >
+
+                        {{
+                            copiedFeedback()
+                            ===
+                            detail.participant.device_id
+
+                                ?
+                                'Copied!'
+
+                                :
+                                'Copy'
+                        }}
+
+                    </button>
+
+                }
+
+            </div>
+
+        </div>
+
+
+        <div class="device-id-row">
+
+            <span class="meta-key">
+                First IP
+            </span>
+
+            <div class="device-id-value">
+
+                <code>
+                    {{
+                        detail
+                            .participant
+                            .first_ip_address
+                        ||
+                        '—'
+                    }}
+                </code>
+
+            </div>
+
+        </div>
+
+
+        <div class="device-id-row">
+
+            <span class="meta-key">
+                Last IP
+            </span>
+
+            <div class="device-id-value">
+
+                <code>
+                    {{
+                        detail
+                            .participant
+                            .last_ip_address
+                        ||
+                        '—'
+                    }}
+                </code>
+
+            </div>
+
+        </div>
+
+
+        @if (
+            detail
+                .device_history
+                .participation_status
+        ) {
+
+            <div class="participation-row">
+
+                <span class="meta-key">
+                    Participation Status
+                </span>
+
+                <span
+                    class="badge-participation"
+
+                    [class]="
+                        'badge-'
+                        +
+                        detail
+                            .device_history
+                            .participation_status
+                            .replace(
+                                '_',
+                                '-'
+                            )
+                    "
+                >
+
+                    {{
+                        participationStatusLabel(
+                            detail
+                                .device_history
+                                .participation_status
+                        )
+                    }}
+
+                </span>
+
+            </div>
+
+        }
+
+
+        @if (
+            detail
+                .device_history
+                .previous_participation;
+            as previous
+        ) {
+
+            <div class="previous-participation-box">
+
+                <div class="prev-row">
+
+                    <span class="meta-key">
+                        Previous Participant Code
+                    </span>
+
+                    <span class="meta-val">
+                        {{ previous.participant_code }}
+                    </span>
+
+                </div>
+
+
+                @if (
+                    previous.event_name
+                ) {
+
+                    <div class="prev-row">
+
+                        <span class="meta-key">
+                            Previous Event
+                        </span>
+
+                        <span class="meta-val">
+                            {{ previous.event_name }}
+                        </span>
+
+                    </div>
+
+                }
+
+
+                <div class="prev-row">
+
+                    <span class="meta-key">
+                        Previous Progress
+                    </span>
+
+                    <span class="meta-val">
+
+                        {{
+                            previous.completed_booths
+                        }}
+
+                        /
+
+                        {{
+                            previous.required_booths
+                        }}
+
+                    </span>
+
+                </div>
+
+
+                <div class="prev-row">
+
+                    <span class="meta-key">
+                        Previous Registration
+                    </span>
+
+                    <span class="meta-val">
+
+                        {{
+                            previous.registered_at
+                            |
+                            date:'medium'
+                        }}
+
+                    </span>
+
+                </div>
+
+
+                <div class="device-warning">
+
+                    ⚠ This device was previously
+                    used for another RSTW participation.
+
+                </div>
+
+            </div>
+
+        }
+
+    </div>
+
+
+    <!-- ASSIGNED BOOTHS -->
+
+    <h3 class="section-title">
+        Assigned Booths
+    </h3>
+
+
+    <div class="booth-status-grid">
+
+        @for (
+            booth
+            of
+            detail.booths;
+
+            track booth.booth_id
+        ) {
+
+            <div
+                class="booth-status-chip"
+
+                [class.completed]="
+                    booth.status
+                    ===
+                    'completed'
+                "
+            >
+
+                <span class="chip-mark">
+
+                    {{
+                        booth.status
+                        ===
+                        'completed'
+                            ?
+                            '✓'
+                            :
+                            '○'
+                    }}
+
+                </span>
+
+
+                <span class="chip-name">
+
+                    {{
+                        booth.category
+                        ===
+                        'wildcard'
+                            ?
+                            'WILD CARD'
+                            :
+                            booth.booth_name
+                    }}
+
+                </span>
+
+
+                <span class="chip-meta">
+
+                    {{
+                        booth.category
+                        ===
+                        'wildcard'
+                            ?
+                            'Any Zone · wildcard'
+                            :
+                            booth.zone
+                            +
+                            ' · '
+                            +
+                            booth.category
+                    }}
+
+                </span>
+
+
+                @if (
+                    booth.status
+                    ===
+                    'completed'
+                    &&
+                    booth.completed_at
+                ) {
+
+                    <span class="chip-time">
+
+                        {{
+                            booth.completed_at
+                            |
+                            date:'short'
+                        }}
+
+                    </span>
+
+                }
+
+            </div>
+
+        }
+
+    </div>
+
+
+    <!-- PRIZE STATUS -->
+
+    <div class="prize-release-card">
+
+        <h3 class="section-title">
+            Prize Status
+        </h3>
+
+
+        <div class="prize-row">
+
+            <span class="meta-key">
+                Prize
+            </span>
+
+            <span class="meta-val">
+                {{
+                    detailPrizeName(
+                        detail
+                    )
+                }}
+            </span>
+
+        </div>
+
+
+        <div class="prize-row">
+
+            <span class="meta-key">
+                Verification
+            </span>
+
+            <span class="meta-val">
+                {{
+                    detailVerification()
+                }}
+            </span>
+
+        </div>
+
+
+        <div class="prize-row">
+
+            <span class="meta-key">
+                Prize Released
+            </span>
+
+            <span class="meta-val">
+                {{
+                    detailReleaseStatus()
+                }}
+            </span>
+
+        </div>
+
+
+        @if (
+            detailVerification()
+            ===
+            'NO PRIZE'
+        ) {
+
+            <p class="prize-locked-reason">
+
+                No physical prize needs
+                to be verified or released.
+
+            </p>
+
+        }
+
+
+        @else if (
+            detailVerification()
+            ===
+            'UNCLAIMED'
+        ) {
+
+            <p class="prize-locked-reason">
+
+                Scan the participant Prize Claim QR
+                using the scanner at the top
+                of this page.
+
+            </p>
+
+        }
+
+
+        @else if (
+            detailVerification()
+            ===
+            'CLAIMED'
+            &&
+            detailReleaseStatus()
+            ===
+            'PENDING'
+        ) {
+
+            <p class="prize-locked-reason">
+
+                Prize claim has been verified.
+
+                The physical prize is still
+                pending release.
+
+            </p>
+
+        }
+
+
+        @else if (
+            detailReleaseStatus()
+            ===
+            'RELEASED'
+        ) {
+
+            <div
+                class="
+                    prize-status-block
+                    released
+                "
+            >
+
+                <span class="prize-status-tag">
+                    RELEASED
+                </span>
+
+
+                @if (
+                    selectedFlowStatus()
+                        ?.released_at
+                ) {
+
+                    <span class="prize-status-time">
+
+                        {{
+                            selectedFlowStatus()
+                                ?.released_at
+                            |
+                            date:'medium'
+                        }}
+
+                    </span>
+
+                }
+
+            </div>
+
+        }
+
+    </div>
+
+</div>
+
+}
+
+
+<!-- =============================================
+     PARTICIPANT TABLE
+============================================= -->
+
+<div class="table-card">
+
+    <table class="data-table">
+
+        <thead>
+
+            <tr>
+
+                <th>
+                    PARTICIPANT CODE
+                </th>
+
+                <th>
+                    DEVICE / WEB ID
+                </th>
+
+                <th>
+                    LAST IP
+                </th>
+
+                <th>
+                    EVENT DAY
+                </th>
+
+                <th>
+                    BOOTH PROGRESS
+                </th>
+
+                <th>
+                    EVALUATION
+                </th>
+
+                <th>
+                    PRIZE
+                </th>
+
+                <th>
+                    VERIFICATION
+                </th>
+
+                <th>
+                    PRIZE RELEASED
+                </th>
+
+                <th>
+                    REGISTERED
+                </th>
+
+            </tr>
+
+        </thead>
+
+
+        <tbody>
+
+            @if (
+                loadingList()
+            ) {
+
+                <tr>
+
+                    <td
+                        colspan="10"
+
+                        class="empty-cell"
+                    >
+                        Loading participants…
+                    </td>
+
+                </tr>
+
+            }
+
+
+            @else if (
+                participants().length
+                ===
+                0
+            ) {
+
+                <tr>
+
+                    <td
+                        colspan="10"
+
+                        class="empty-cell"
+                    >
+                        No participants registered yet.
+                    </td>
+
+                </tr>
+
+            }
+
+
+            @else {
+
+                @for (
+                    participant
+                    of
+                    participants();
+
+                    track participant.id
+                ) {
+
+                    <tr
+                        class="clickable-row"
+
+                        (click)="
+                            openFromList(
+                                participant
+                            )
+                        "
+                    >
+
+                        <td class="code-cell">
+                            {{ participant.participant_code }}
+                        </td>
+
+
+                        <td class="device-cell">
+                            {{
+                                participant.device_id_short
+                                ||
+                                '—'
+                            }}
+                        </td>
+
+
+                        <td>
+                            {{
+                                participant.last_ip_address
+                                ||
+                                '—'
+                            }}
+                        </td>
+
+
+                        <td>
+
+                            {{
+                                dayLabelFor(
+                                    participant.registered_event_day_id
+                                )
+                            }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ participant.completed }}
+                            /
+                            {{ participant.total }}
+
+                        </td>
+
+
+                        <td>
+
+                            <span
+                                class="badge"
+
+                                [class.badge-completed]="
+                                    participant.has_evaluation
+                                "
+
+                                [class.badge-pending]="
+                                    !participant.has_evaluation
+                                "
+                            >
+
+                                {{
+                                    participant.has_evaluation
+                                        ?
+                                        'Submitted'
+                                        :
+                                        'Pending'
+                                }}
+
+                            </span>
+
+                        </td>
+
+
+                        <td>
+
+                            {{
+                                prizeNameForRow(
+                                    participant
+                                )
+                            }}
+
+                        </td>
+
+
+                        <!-- VERIFICATION -->
+                        <td>
+
+                            <span
+                                class="badge"
+
+                                [class.badge-completed]="
+                                    verificationForRow(
+                                        participant
+                                    )
+                                    ===
+                                    'CLAIMED'
+                                "
+
+                                [class.badge-pending]="
+                                    verificationForRow(
+                                        participant
+                                    )
+                                    ===
+                                    'UNCLAIMED'
+                                "
+                            >
+
+                                {{
+                                    verificationForRow(
+                                        participant
+                                    )
+                                }}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- PRIZE RELEASED -->
+                        <td>
+
+                            @if (
+                                releaseForRow(
+                                    participant
+                                )
+                                ===
+                                'PENDING'
+                            ) {
+
+                                <button
+                                    type="button"
+
+                                    (click)="
+                                        openReleaseConfirmation(
+                                            participant,
+                                            $event
+                                        )
+                                    "
+
+                                    style="
+                                        border:
+                                            1px
+                                            solid
+                                            #e0a12a;
+                                        border-radius:
+                                            999px;
+                                        background:
+                                            #fff1c9;
+                                        color:
+                                            #8a5400;
+                                        padding:
+                                            7px
+                                            12px;
+                                        font-weight:
+                                            800;
+                                        cursor:
+                                            pointer;
+                                    "
+                                >
+                                    PENDING
+                                </button>
+
+                            }
+
+
+                            @else if (
+                                releaseForRow(
+                                    participant
+                                )
+                                ===
+                                'RELEASED'
+                            ) {
+
+                                <!-- NOT CLICKABLE -->
+                                <span
+                                    style="
+                                        display:
+                                            inline-block;
+                                        border:
+                                            1px
+                                            solid
+                                            #98cea8;
+                                        border-radius:
+                                            999px;
+                                        background:
+                                            #eaf7ee;
+                                        color:
+                                            #247244;
+                                        padding:
+                                            7px
+                                            12px;
+                                        font-weight:
+                                            800;
+                                    "
+                                >
+                                    RELEASED
+                                </span>
+
+                            }
+
+
+                            @else if (
+                                releaseForRow(
+                                    participant
+                                )
+                                ===
+                                'NO PRIZE'
+                            ) {
+
+                                <span>
+                                    NO PRIZE
+                                </span>
+
+                            }
+
+
+                            @else {
+
+                                —
+
+                            }
+
+                        </td>
+
+
+                        <td>
+
+                            {{
+                                participant.created_at
+                                |
+                                date:'short'
+                            }}
+
+                        </td>
+
+                    </tr>
+
+                }
+
+            }
+
+        </tbody>
+
+    </table>
+
+</div>
+
+
+<!-- =============================================
+     PRIZE CLAIM QR SCANNER
+============================================= -->
+
+@if (
+    showPrizeScanner()
+) {
+
+<div
+    style="
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: rgba(35, 18, 12, 0.68);
+        backdrop-filter: blur(4px);
+    "
+
+    (click)="
+        closePrizeClaimScanner()
+    "
+>
+
+    <section
+        style="
+            width: min(100%, 620px);
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 22px;
+            border-radius: 20px;
+            background: #fffdf8;
+            box-shadow:
+                0 28px 70px
+                rgba(0,0,0,0.28);
+        "
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+        <div
+            style="
+                display: flex;
+                justify-content: space-between;
+                gap: 14px;
+            "
+        >
+
+            <div>
+
+                <span
+                    style="
+                        color: #a66b12;
+                        font-weight: 900;
+                        font-size: 11px;
+                        letter-spacing: .12em;
+                    "
+                >
+                    PRIZE VERIFICATION
+                </span>
+
+                <h2
+                    style="
+                        margin: 4px 0;
+                        color: #70171c;
+                    "
+                >
+                    Scan Participant Prize QR
+                </h2>
+
+            </div>
+
+
+            <button
+                type="button"
+
+                (click)="
+                    closePrizeClaimScanner()
+                "
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <p>
+
+            Scan the QR shown on the
+            participant's Bingo card after
+            they win an actual prize.
+
+            A Thank You / No Prize result
+            does not have a claim QR.
+
+        </p>
+
+
+        <div
+            id="prize-claim-reader"
+
+            style="
+                width: 100%;
+                min-height: 300px;
+                overflow: hidden;
+                border: 2px solid #d99a2b;
+                border-radius: 15px;
+                background: #111;
+            "
+        >
+        </div>
+
+
+        @if (
+            prizeScannerBusy()
+        ) {
+
+            <div
+                style="
+                    margin-top: 12px;
+                    padding: 10px;
+                    background: #eef7ff;
+                    color: #145b91;
+                    border-radius: 10px;
+                "
+            >
+                Verifying Prize Claim QR…
+            </div>
+
+        }
+
+
+        @if (
+            prizeScannerMessage()
+        ) {
+
+            <div
+                style="
+                    margin-top: 12px;
+                    padding: 10px;
+                    background: #eaf7ee;
+                    color: #237441;
+                    border-radius: 10px;
+                    font-weight: 700;
+                "
+            >
+                {{ prizeScannerMessage() }}
+            </div>
+
+        }
+
+
+        @if (
+            prizeScannerError()
+        ) {
+
+            <div
+                style="
+                    margin-top: 12px;
+                    padding: 10px;
+                    background: #fff0f0;
+                    color: #a21f1f;
+                    border-radius: 10px;
+                    font-weight: 700;
+                "
+            >
+                {{ prizeScannerError() }}
+            </div>
+
+        }
+
+
+        <div
+            style="
+                margin-top: 15px;
+            "
+        >
+
+            <label
+                for="manual-prize-qr-input"
+            >
+                Manual QR value
+            </label>
+
+
+            <div
+                style="
+                    display: flex;
+                    gap: 8px;
+                    margin-top: 5px;
+                "
+            >
+
+                <input
+                    id="manual-prize-qr-input"
+
+                    type="text"
+
+                    [(ngModel)]="
+                        manualPrizeQr
+                    "
+
+                    placeholder="RSTW-PRIZE:..."
+
+                    (keyup.enter)="
+                        verifyManualPrizeQr()
+                    "
+
+                    style="
+                        flex: 1;
+                        min-width: 0;
+                        padding: 10px;
+                    "
+                />
+
+
+                <button
+                    type="button"
+
+                    [disabled]="
+                        prizeScannerBusy()
+                        ||
+                        !manualPrizeQr.trim()
+                    "
+
+                    (click)="
+                        verifyManualPrizeQr()
+                    "
+                >
+                    Verify
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+}
+
+
+<!-- =============================================
+     PRIZE RELEASE CONFIRMATION
+============================================= -->
+
+@if (
+    releaseConfirmRow();
+    as row
+) {
+
+<div
+    style="
+        position: fixed;
+        inset: 0;
+        z-index: 2100;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: rgba(35,18,12,.68);
+    "
+
+    (click)="
+        closeReleaseConfirmation()
+    "
+>
+
+    <section
+        style="
+            width: min(100%, 470px);
+            padding: 24px;
+            border-radius: 18px;
+            background: #fffdf8;
+            box-shadow:
+                0 28px 70px
+                rgba(0,0,0,.28);
+        "
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+        <span
+            style="
+                color: #a66b12;
+                font-size: 11px;
+                font-weight: 900;
+                letter-spacing: .12em;
+            "
+        >
+            PRIZE RELEASE
+        </span>
+
+
+        <h2
+            style="
+                color: #70171c;
+            "
+        >
+            Confirm Prize Release
+        </h2>
+
+
+        <p>
+            Would you like to confirm
+            that the prize was released?
+        </p>
+
+
+        <div
+            style="
+                padding: 13px;
+                margin: 16px 0;
+                border:
+                    1px
+                    solid
+                    #e6d4ba;
+                border-radius:
+                    12px;
+                background:
+                    #faf1e3;
+            "
+        >
+
+            <strong>
+                {{ row.participant_code }}
+            </strong>
+
+            <br />
+
+            {{
+                prizeNameForRow(
+                    row
+                )
+            }}
+
+        </div>
+
+
+        @if (
+            releaseConfirmError()
+        ) {
+
+            <p
+                style="
+                    color: #a21f1f;
+                    background: #fff0f0;
+                    padding: 10px;
+                    border-radius: 10px;
+                "
+            >
+                {{ releaseConfirmError() }}
+            </p>
+
+        }
+
+
+        <div
+            style="
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px;
+            "
+        >
+
+            <button
+                type="button"
+
+                [disabled]="
+                    releaseConfirmBusy()
+                "
+
+                (click)="
+                    closeReleaseConfirmation()
+                "
+            >
+                Cancel
+            </button>
+
+
+            <button
+                type="button"
+
+                [disabled]="
+                    releaseConfirmBusy()
+                "
+
+                (click)="
+                    confirmPrizeRelease()
+                "
+            >
+
+                {{
+                    releaseConfirmBusy()
+                        ?
+                        'CONFIRMING…'
+                        :
+                        'Confirm'
+                }}
+
+            </button>
+
+        </div>
+
+    </section>
+
+</div>
+
+}

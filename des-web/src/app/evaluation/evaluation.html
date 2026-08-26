@@ -1,0 +1,1086 @@
+<div class="evaluation-page fullbleed">
+
+  <header class="rstw-eval-header">
+
+    <span class="eyebrow">
+      DOST CENTRAL LUZON • RSTW 2026
+    </span>
+
+    <h1>
+      EVENT EVALUATION
+    </h1>
+
+    <p>
+      Help us improve future Regional Science,
+      Technology and Innovation Week activities.
+    </p>
+
+  </header>
+
+
+  <main class="evaluation-content">
+
+    @if (
+      loading()
+    ) {
+
+      <section class="panel center-state">
+        Loading evaluation…
+      </section>
+
+    }
+
+
+    @else if (
+      error()
+      &&
+      questions().length === 0
+      &&
+      !completed()
+    ) {
+
+      <section
+        class="
+          panel
+          center-state
+          error-state
+        "
+      >
+
+        <h2>
+          Evaluation Unavailable
+        </h2>
+
+        <p>
+          {{ error() }}
+        </p>
+
+        <button
+          class="btn-secondary"
+          type="button"
+          (click)="backToBingo()"
+        >
+          Back to Bingo
+        </button>
+
+      </section>
+
+    }
+
+
+    @else if (
+      completed()
+    ) {
+
+      <section
+        class="
+          panel
+          completion-panel
+        "
+      >
+
+        <div class="success-badge">
+          ✓ EVALUATION COMPLETED
+        </div>
+
+
+        <h2>
+          Thank you,
+          {{ participantName() }}!
+        </h2>
+
+
+        <p class="participant-code">
+
+          Participant Code:
+
+          <strong>
+            {{ participantCode() }}
+          </strong>
+
+        </p>
+
+
+        @if (
+          !wheelSpun()
+        ) {
+
+          <div class="next-step-card">
+
+            <span class="next-step-icon">
+              🎡
+            </span>
+
+
+            <div>
+
+              <strong>
+                Your evaluation has been recorded.
+              </strong>
+
+              <p>
+                Proceed to the Spin the Wheel
+                for your one-time RSTW 2026
+                prize chance.
+              </p>
+
+            </div>
+
+          </div>
+
+
+          @if (
+            error()
+          ) {
+
+            <div class="form-error">
+              {{ error() }}
+            </div>
+
+          }
+
+
+          <!--
+            QR REMOVED.
+
+            Participant now proceeds directly
+            into Spin the Wheel.
+          -->
+
+          <button
+            class="
+              btn-primary
+              proceed-button
+            "
+            type="button"
+            [disabled]="!spinCode()"
+            (click)="proceedToSpin()"
+          >
+            PROCEED TO SPIN THE WHEEL
+          </button>
+
+        }
+
+
+        @else {
+
+          <div class="already-used">
+
+            This participant has already used
+            the Spin the Wheel.
+
+          </div>
+
+
+          <button
+            class="
+              btn-secondary
+              back-button
+            "
+            type="button"
+            (click)="backToBingo()"
+          >
+            Back to Bingo
+          </button>
+
+        }
+
+      </section>
+
+    }
+
+
+    @else {
+
+      <section
+        class="
+          panel
+          form-panel
+        "
+      >
+
+        <!-- ==========================================
+             DATA PRIVACY
+        =========================================== -->
+
+        <div class="privacy-card">
+
+          <div
+            class="
+              section-heading
+              compact
+            "
+          >
+
+            <span class="section-kicker">
+              DATA PRIVACY
+            </span>
+
+            <h2>
+              Data Privacy Notice
+            </h2>
+
+          </div>
+
+
+          <p>
+
+            In accordance with Republic Act No. 10173,
+            or the Data Privacy Act of 2012, the
+            information you provide in this evaluation
+            will be collected and processed for RSTW
+            2026 event evaluation, reporting, and
+            service improvement purposes.
+
+            Access will be limited to authorized
+            personnel and the information will be
+            handled in accordance with applicable
+            data-protection practices.
+
+          </p>
+
+
+          <label class="consent-option">
+
+            <input
+              type="checkbox"
+
+              [checked]="
+                privacyConsent()
+              "
+
+              (change)="
+                privacyConsent.set(
+                  $any(
+                    $event.target
+                  ).checked
+                )
+              "
+            />
+
+
+            <span>
+
+              I have read the Data Privacy Notice
+              and I consent to the collection and
+              processing of the information I provide
+              for the purposes stated above.
+
+              <strong>
+                *
+              </strong>
+
+            </span>
+
+          </label>
+
+        </div>
+
+
+        <!-- Participant -->
+        <div class="participant-strip">
+
+          <span>
+            {{ participantName() }}
+          </span>
+
+          <strong>
+            {{ participantCode() }}
+          </strong>
+
+        </div>
+
+
+        <!-- ==========================================
+             PERSONAL INFORMATION
+        =========================================== -->
+
+        <section class="personal-info-card">
+
+          <div class="section-heading">
+
+            <span class="section-kicker">
+              PERSONAL INFORMATION
+            </span>
+
+            <h2>
+              Participant Information
+            </h2>
+
+            <p>
+              Please provide the information below.
+              Name is optional.
+            </p>
+
+          </div>
+
+
+          <div class="personal-grid">
+
+
+            <!-- Name -->
+            <label class="field-group">
+
+              <span>
+                Name
+                <small>
+                  (Optional)
+                </small>
+              </span>
+
+
+              <input
+                type="text"
+
+                [ngModel]="
+                  personalName()
+                "
+
+                (ngModelChange)="
+                  personalName.set(
+                    $event
+                  )
+                "
+
+                maxlength="255"
+
+                placeholder="
+                  Enter your name
+                "
+              />
+
+            </label>
+
+
+            <!-- Affiliation -->
+            <label class="field-group">
+
+              <span>
+                Affiliation
+              </span>
+
+
+              <select
+
+                [ngModel]="
+                  affiliation()
+                "
+
+                (ngModelChange)="
+                  affiliation.set(
+                    $event
+                  )
+                "
+              >
+
+                <option value="">
+                  Select Affiliation
+                </option>
+
+
+                @for (
+                  option
+                  of
+                  affiliationOptions();
+                  track option
+                ) {
+
+                  <option
+                    [value]="
+                      option
+                    "
+                  >
+                    {{ option }}
+                  </option>
+
+                }
+
+              </select>
+
+            </label>
+
+
+            <!-- Contact -->
+            <label class="field-group">
+
+              <span>
+                Contact Number
+              </span>
+
+
+              <input
+                type="tel"
+
+                [ngModel]="
+                  contactNumber()
+                "
+
+                (ngModelChange)="
+                  contactNumber.set(
+                    $event
+                  )
+                "
+
+                maxlength="50"
+
+                placeholder="
+                  e.g. 09XXXXXXXXX
+                "
+              />
+
+            </label>
+
+          </div>
+
+        </section>
+
+
+        <div class="intro-box">
+
+          Please answer all required questions.
+
+          Questions marked with an asterisk (*)
+          are required.
+
+          Questions that say
+          “Select all that apply”
+          allow multiple selections.
+
+        </div>
+
+
+        <!-- ==========================================
+             SECTION 1
+        =========================================== -->
+
+        <section class="evaluation-section">
+
+          <div class="section-heading">
+
+            <span class="section-kicker">
+              SECTION 1
+            </span>
+
+            <h2>
+              Visit Information
+            </h2>
+
+          </div>
+
+
+          <div class="questions-list">
+
+            @for (
+              question
+              of
+              sectionOneQuestions();
+
+              track question.id;
+
+              let i = $index
+            ) {
+
+              <div class="question-card">
+
+
+                <label class="question-title">
+
+                  <span>
+                    {{ i + 1 }}.
+                  </span>
+
+
+                  {{ question.question }}
+
+
+                  @if (
+                    question.required
+                  ) {
+
+                    <em>
+                      *
+                    </em>
+
+                  }
+
+                </label>
+
+
+                <!-- MULTIPLE SELECTION -->
+                @if (
+                  question.type
+                  ===
+                  'multi_choice'
+                ) {
+
+                  <p class="multi-hint">
+                    Select all that apply.
+                  </p>
+
+
+                  <div
+                    class="
+                      choice-grid
+                      multi-grid
+                    "
+                  >
+
+                    @for (
+                      option
+                      of
+                      question.options
+                      ||
+                      [];
+
+                      track option
+                    ) {
+
+                      <label class="choice-option">
+
+                        <input
+                          type="checkbox"
+
+                          [checked]="
+                            isMultiSelected(
+                              question.id,
+                              option
+                            )
+                          "
+
+                          (change)="
+                            toggleMultiAnswer(
+                              question.id,
+                              option,
+                              $any(
+                                $event.target
+                              ).checked
+                            )
+                          "
+                        />
+
+
+                        <span>
+                          {{ option }}
+                        </span>
+
+                      </label>
+
+                    }
+
+                  </div>
+
+                }
+
+
+                <!-- SINGLE CHOICE -->
+                @else if (
+                  question.type
+                  ===
+                  'choice'
+                ) {
+
+                  <div class="choice-grid">
+
+                    @for (
+                      option
+                      of
+                      question.options
+                      ||
+                      [];
+
+                      track option
+                    ) {
+
+                      <label class="choice-option">
+
+                        <input
+                          type="radio"
+
+                          [name]="
+                            'question-'
+                            +
+                            question.id
+                          "
+
+                          [value]="
+                            option
+                          "
+
+                          [checked]="
+                            answerFor(
+                              question.id
+                            )
+                            ===
+                            option
+                          "
+
+                          (change)="
+                            setAnswer(
+                              question.id,
+                              option
+                            )
+                          "
+                        />
+
+
+                        <span>
+                          {{ option }}
+                        </span>
+
+                      </label>
+
+                    }
+
+                  </div>
+
+                }
+
+
+                <!-- RATING -->
+                @else if (
+                  question.type
+                  ===
+                  'rating'
+                ) {
+
+                  <div class="rating-row">
+
+                    @for (
+                      rating
+                      of
+                      [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5
+                      ];
+
+                      track rating
+                    ) {
+
+                      <label class="rating-option">
+
+                        <input
+                          type="radio"
+
+                          [name]="
+                            'question-'
+                            +
+                            question.id
+                          "
+
+                          [value]="
+                            rating
+                          "
+
+                          [checked]="
+                            answerFor(
+                              question.id
+                            )
+                            ===
+                            (
+                              ''
+                              +
+                              rating
+                            )
+                          "
+
+                          (change)="
+                            setAnswer(
+                              question.id,
+                              ''
+                              +
+                              rating
+                            )
+                          "
+                        />
+
+
+                        <span>
+                          {{ rating }}
+                        </span>
+
+                      </label>
+
+                    }
+
+                  </div>
+
+                }
+
+
+                <!-- TEXT -->
+                @else {
+
+                  <textarea
+                    rows="4"
+
+                    [ngModel]="
+                      answerFor(
+                        question.id
+                      )
+                    "
+
+                    (ngModelChange)="
+                      setAnswer(
+                        question.id,
+                        $event
+                      )
+                    "
+
+                    placeholder="
+                      Type your response here...
+                    "
+                  ></textarea>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        <!-- ==========================================
+             SECTION 2
+        =========================================== -->
+
+        <section
+          class="
+            evaluation-section
+            section-two
+          "
+        >
+
+          <div class="section-heading">
+
+            <span class="section-kicker">
+              SECTION 2
+            </span>
+
+            <h2>
+              Event Evaluation
+            </h2>
+
+          </div>
+
+
+          <div class="questions-list">
+
+            @for (
+              question
+              of
+              sectionTwoQuestions();
+
+              track question.id;
+
+              let i = $index
+            ) {
+
+              <div class="question-card">
+
+
+                <label class="question-title">
+
+                  <span>
+                    {{ i + 1 }}.
+                  </span>
+
+
+                  {{ question.question }}
+
+
+                  @if (
+                    question.required
+                  ) {
+
+                    <em>
+                      *
+                    </em>
+
+                  }
+
+                </label>
+
+
+                @if (
+                  question.type
+                  ===
+                  'multi_choice'
+                ) {
+
+                  <p class="multi-hint">
+                    Select all that apply.
+                  </p>
+
+
+                  <div
+                    class="
+                      choice-grid
+                      multi-grid
+                    "
+                  >
+
+                    @for (
+                      option
+                      of
+                      question.options
+                      ||
+                      [];
+
+                      track option
+                    ) {
+
+                      <label class="choice-option">
+
+                        <input
+                          type="checkbox"
+
+                          [checked]="
+                            isMultiSelected(
+                              question.id,
+                              option
+                            )
+                          "
+
+                          (change)="
+                            toggleMultiAnswer(
+                              question.id,
+                              option,
+                              $any(
+                                $event.target
+                              ).checked
+                            )
+                          "
+                        />
+
+
+                        <span>
+                          {{ option }}
+                        </span>
+
+                      </label>
+
+                    }
+
+                  </div>
+
+                }
+
+
+                @else if (
+                  question.type
+                  ===
+                  'choice'
+                ) {
+
+                  <div class="choice-grid">
+
+                    @for (
+                      option
+                      of
+                      question.options
+                      ||
+                      [];
+
+                      track option
+                    ) {
+
+                      <label class="choice-option">
+
+                        <input
+                          type="radio"
+
+                          [name]="
+                            'question-'
+                            +
+                            question.id
+                          "
+
+                          [value]="
+                            option
+                          "
+
+                          [checked]="
+                            answerFor(
+                              question.id
+                            )
+                            ===
+                            option
+                          "
+
+                          (change)="
+                            setAnswer(
+                              question.id,
+                              option
+                            )
+                          "
+                        />
+
+
+                        <span>
+                          {{ option }}
+                        </span>
+
+                      </label>
+
+                    }
+
+                  </div>
+
+                }
+
+
+                @else if (
+                  question.type
+                  ===
+                  'rating'
+                ) {
+
+                  <div class="rating-row">
+
+                    @for (
+                      rating
+                      of
+                      [
+                        1,
+                        2,
+                        3,
+                        4,
+                        5
+                      ];
+
+                      track rating
+                    ) {
+
+                      <label class="rating-option">
+
+                        <input
+                          type="radio"
+
+                          [name]="
+                            'question-'
+                            +
+                            question.id
+                          "
+
+                          [value]="
+                            rating
+                          "
+
+                          [checked]="
+                            answerFor(
+                              question.id
+                            )
+                            ===
+                            (
+                              ''
+                              +
+                              rating
+                            )
+                          "
+
+                          (change)="
+                            setAnswer(
+                              question.id,
+                              ''
+                              +
+                              rating
+                            )
+                          "
+                        />
+
+
+                        <span>
+                          {{ rating }}
+                        </span>
+
+                      </label>
+
+                    }
+
+                  </div>
+
+                }
+
+
+                @else {
+
+                  <textarea
+                    rows="4"
+
+                    [ngModel]="
+                      answerFor(
+                        question.id
+                      )
+                    "
+
+                    (ngModelChange)="
+                      setAnswer(
+                        question.id,
+                        $event
+                      )
+                    "
+
+                    placeholder="
+                      Type your response here...
+                    "
+                  ></textarea>
+
+                }
+
+              </div>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        @if (
+          error()
+        ) {
+
+          <div class="form-error">
+            {{ error() }}
+          </div>
+
+        }
+
+
+        <button
+          class="
+            btn-primary
+            submit-button
+          "
+          type="button"
+
+          [disabled]="
+            submitting()
+          "
+
+          (click)="submit()"
+        >
+
+          {{
+            submitting()
+              ?
+              'SUBMITTING…'
+              :
+              'SUBMIT EVALUATION'
+          }}
+
+        </button>
+
+      </section>
+
+    }
+
+  </main>
+
+</div>

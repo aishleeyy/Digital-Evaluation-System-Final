@@ -1,0 +1,447 @@
+<div class="view-header">
+
+    <div>
+
+        <h1>
+            Reports
+        </h1>
+
+        <p class="subtitle">
+
+            Download formatted Excel/CSV and PDF
+            reports for each event day or all days.
+
+        </p>
+
+    </div>
+
+</div>
+
+
+<!-- ===================================================== -->
+<!-- DAY FILTER -->
+<!-- ===================================================== -->
+
+<div class="day-selector">
+
+    @for (
+        day of eventDays();
+        track day.id
+    ) {
+
+        <button
+            class="day-pill"
+
+            [class.active]="
+                selectedDay()
+                    ===
+                day.day_number
+            "
+
+            (click)="
+                selectDay(
+                    day.day_number
+                )
+            "
+        >
+
+            DAY {{ day.day_number }}
+
+        </button>
+
+    }
+
+
+    <button
+        class="day-pill"
+
+        [class.active]="
+            selectedDay()
+                ===
+            'all'
+        "
+
+        (click)="
+            selectDay(
+                'all'
+            )
+        "
+    >
+
+        ALL DAYS
+
+    </button>
+
+</div>
+
+
+<!-- ===================================================== -->
+<!-- REPORT CARDS -->
+<!-- ===================================================== -->
+
+<div class="reports-grid">
+
+    @for (
+        report of reportDefs;
+        track report.key
+    ) {
+
+        <div class="report-card">
+
+            <h3>
+
+                {{ report.title }}
+
+            </h3>
+
+
+            <p>
+
+                {{ report.description }}
+
+            </p>
+
+
+            <!-- ========================================= -->
+            <!-- OPTIONAL FILTERS -->
+            <!-- ========================================= -->
+
+            @if (
+                report.supportsBooth
+                ||
+                report.supportsZoneCategory
+                ||
+                report.supportsCompletionStatus
+                ||
+                report.supportsPrizeStatus
+            ) {
+
+                <div class="report-filters">
+
+
+                    <!-- Booth -->
+                    @if (
+                        report.supportsBooth
+                    ) {
+
+                        <select
+                            (change)="
+                                setBoothFilter(
+                                    report.key,
+                                    $any($event.target).value
+                                )
+                            "
+                        >
+
+                            <option value="">
+                                All Booths
+                            </option>
+
+
+                            @for (
+                                booth of filterOptions().booths;
+                                track booth.id
+                            ) {
+
+                                <option
+                                    [value]="
+                                        booth.id
+                                    "
+                                >
+
+                                    {{
+                                        booth.booth_name
+                                    }}
+
+                                </option>
+
+                            }
+
+                        </select>
+
+                    }
+
+
+                    <!-- Zone / Category -->
+                    @if (
+                        report.supportsZoneCategory
+                    ) {
+
+                        <select
+                            (change)="
+                                setZoneFilter(
+                                    report.key,
+                                    $any($event.target).value
+                                )
+                            "
+                        >
+
+                            <option value="">
+                                All Zones
+                            </option>
+
+
+                            @for (
+                                zone of filterOptions().zones;
+                                track zone
+                            ) {
+
+                                <option
+                                    [value]="
+                                        zone
+                                    "
+                                >
+
+                                    {{ zone }}
+
+                                </option>
+
+                            }
+
+                        </select>
+
+
+                        <select
+                            (change)="
+                                setCategoryFilter(
+                                    report.key,
+                                    $any($event.target).value
+                                )
+                            "
+                        >
+
+                            <option value="">
+                                All Categories
+                            </option>
+
+
+                            @for (
+                                category of filterOptions().categories;
+                                track category
+                            ) {
+
+                                <option
+                                    [value]="
+                                        category
+                                    "
+                                >
+
+                                    {{ category }}
+
+                                </option>
+
+                            }
+
+                        </select>
+
+                    }
+
+
+                    <!-- Completion -->
+                    @if (
+                        report.supportsCompletionStatus
+                    ) {
+
+                        <select
+                            (change)="
+                                setCompletionStatusFilter(
+                                    report.key,
+                                    $any($event.target).value
+                                )
+                            "
+                        >
+
+                            <option value="">
+                                All Statuses
+                            </option>
+
+                            <option value="completed">
+                                Completed
+                            </option>
+
+                            <option value="in_progress">
+                                In Progress
+                            </option>
+
+                        </select>
+
+                    }
+
+
+                    <!-- Prize -->
+                    @if (
+                        report.supportsPrizeStatus
+                    ) {
+
+                        <select
+                            (change)="
+                                setPrizeStatusFilter(
+                                    report.key,
+                                    $any($event.target).value
+                                )
+                            "
+                        >
+
+                            <option value="">
+                                All Prize Statuses
+                            </option>
+
+                            <option value="RELEASED">
+                                Released
+                            </option>
+
+                            <option value="NOT_RELEASED">
+                                Not Released
+                            </option>
+
+                        </select>
+
+                    }
+
+                </div>
+
+            }
+
+
+            <!-- ========================================= -->
+            <!-- DOWNLOAD BUTTONS -->
+            <!-- ========================================= -->
+
+            <div class="report-actions">
+
+
+                <!--
+                    Evaluation Reports:
+
+                    CSV opens directly in Excel.
+                    PDF gives printable summarized version.
+                -->
+                @if (
+                    report.key ===
+                    'evaluation-summary'
+
+                    ||
+
+                    report.key ===
+                    'evaluation-responses'
+                ) {
+
+                    <button
+                        class="btn-excel"
+
+                        [disabled]="
+                            downloadingKey()
+                                ===
+                            report.key
+                            +
+                            '-csv'
+                        "
+
+                        (click)="
+                            download(
+                                report.key,
+                                'csv'
+                            )
+                        "
+                    >
+
+                        {{
+                            downloadingKey()
+                                ===
+                            report.key
+                            +
+                            '-csv'
+
+                                ?
+                            'Downloading…'
+
+                                :
+                            '⬇ CSV'
+                        }}
+
+                    </button>
+
+                }
+                @else {
+
+                    <button
+                        class="btn-excel"
+
+                        [disabled]="
+                            downloadingKey()
+                                ===
+                            report.key
+                            +
+                            '-xlsx'
+                        "
+
+                        (click)="
+                            download(
+                                report.key,
+                                'xlsx'
+                            )
+                        "
+                    >
+
+                        {{
+                            downloadingKey()
+                                ===
+                            report.key
+                            +
+                            '-xlsx'
+
+                                ?
+                            'Downloading…'
+
+                                :
+                            '⬇ Excel'
+                        }}
+
+                    </button>
+
+                }
+
+
+                <!-- PDF -->
+                <button
+                    class="btn-pdf"
+
+                    [disabled]="
+                        downloadingKey()
+                            ===
+                        report.key
+                        +
+                        '-pdf'
+                    "
+
+                    (click)="
+                        download(
+                            report.key,
+                            'pdf'
+                        )
+                    "
+                >
+
+                    {{
+                        downloadingKey()
+                            ===
+                        report.key
+                        +
+                        '-pdf'
+
+                            ?
+                        'Downloading…'
+
+                            :
+                        '⬇ PDF'
+                    }}
+
+                </button>
+
+            </div>
+
+        </div>
+
+    }
+
+</div>

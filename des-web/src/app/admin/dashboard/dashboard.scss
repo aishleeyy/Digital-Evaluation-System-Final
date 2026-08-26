@@ -1,0 +1,134 @@
+/*
+ * RSTW 2026 Admin Dashboard shell (req #31-34): maroon/blue/gold palette, light cream background,
+ * Agrandir/Roboto typography (see index.html for the font-loading/licensing note). Kept
+ * deliberately restrained per req #33 ("do not overdesign") -- this is a working tool for event
+ * staff, not a marketing page.
+ */
+.admin-shell {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    overflow: hidden;
+    background: var(--rstw-cream);
+    color: var(--rstw-ink);
+    font-family: var(--font-body);
+    box-sizing: border-box;
+}
+
+/* Frozen / Fixed Left Sidebar */
+.admin-sidebar {
+    width: 260px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    left: 0;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, var(--rstw-maroon-end) 0%, #3d0c0d 100%);
+    padding: 32px 20px;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    z-index: 100;
+
+    .brand {
+        font-family: var(--font-display);
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 32px;
+        padding-left: 12px;
+        user-select: none;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+
+        .brand-dost {
+            color: #fff;
+            letter-spacing: 0.04em;
+        }
+
+        .brand-sub {
+            color: var(--rstw-gold-start);
+            font-family: var(--font-body);
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+    }
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    overflow-y: auto;
+
+    .nav-item {
+        padding: 12px 18px;
+        border-radius: 12px;
+        color: rgba(255, 255, 255, 0.72);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 600;
+        transition: all 0.2s ease-in-out;
+        display: flex;
+        align-items: center;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+        }
+
+        &.active {
+            background: linear-gradient(135deg, var(--rstw-gold-end), var(--rstw-amber));
+            color: #2b1400;
+            font-weight: 700;
+            box-shadow: 0 4px 14px rgba(236, 165, 32, 0.35);
+        }
+    }
+}
+
+.sidebar-footer {
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+
+    .btn-logout {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #ffb3b3;
+        padding: 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 13px;
+        font-family: var(--font-body);
+        transition: background 0.2s;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+    }
+}
+
+/* Scrollable Right Main Content Area */
+.admin-content {
+    flex: 1;
+    width: 100%;
+    height: 100vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 36px 48px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: center;
+    background: var(--rstw-cream);
+}
+
+.admin-view-container {
+    width: 100%;
+    max-width: 1180px;
+    box-sizing: border-box;
+    padding-bottom: 48px;
+}

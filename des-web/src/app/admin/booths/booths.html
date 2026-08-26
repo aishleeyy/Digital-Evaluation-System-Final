@@ -1,0 +1,942 @@
+<div class="view-header">
+
+    <div>
+
+        <h1>
+            Manage Exhibitor Booths
+        </h1>
+
+        <p class="subtitle">
+            Assign zones, upload booth images/logos,
+            and print QR display sheets for RSTW 2026
+        </p>
+
+    </div>
+
+
+    <button
+        class="btn-primary"
+        (click)="openAddModal()"
+    >
+        + Add New Booth
+    </button>
+
+</div>
+
+
+<div class="card">
+
+    <table class="data-table">
+
+        <thead>
+
+            <tr>
+
+                <th>
+                    LOGO
+                </th>
+
+                <th>
+                    EXHIBITOR / BOOTH NAME
+                </th>
+
+                <th>
+                    CATEGORY
+                </th>
+
+                <th>
+                    ASSIGNED ZONE
+                </th>
+
+                <th>
+                    QR IDENTIFIER
+                </th>
+
+                <th class="text-right">
+                    ACTIONS
+                </th>
+
+            </tr>
+
+        </thead>
+
+
+        <tbody>
+
+            @if (
+                booths().length
+                ===
+                0
+            ) {
+
+                <tr>
+
+                    <td
+                        colspan="6"
+                        class="empty-cell"
+                    >
+
+                        No booths registered yet.
+                        Click "+ Add New Booth"
+                        to create one.
+
+                    </td>
+
+                </tr>
+
+            }
+
+            @else {
+
+                @for (
+                    b of booths();
+                    track b.id
+                ) {
+
+                    <tr>
+
+
+                        <!-- Booth Image -->
+                        <td>
+
+                            <div class="booth-avatar">
+
+                                <img
+                                    [src]="
+                                        boothImageSrc(
+                                            b
+                                        )
+                                    "
+
+                                    [alt]="
+                                        b.booth_name
+                                    "
+
+                                    (error)="
+                                        onImageError(
+                                            $event
+                                        )
+                                    "
+                                />
+
+                            </div>
+
+                        </td>
+
+
+                        <!-- Booth Name -->
+                        <td>
+
+                            <strong class="booth-name">
+
+                                {{
+                                    b.booth_name
+                                }}
+
+                            </strong>
+
+
+                            @if (
+                                b.description
+                            ) {
+
+                                <small class="booth-desc">
+
+                                    {{
+                                        b.description
+                                    }}
+
+                                </small>
+
+                            }
+
+                        </td>
+
+
+                        <!-- Category -->
+                        <td>
+
+                            <span
+                                class="category-badge"
+
+                                [attr.data-cat]="
+                                    b.category
+                                    ||
+                                    'confirmed'
+                                "
+                            >
+
+                                {{
+
+                                    b.category
+                                    ===
+                                    'centerpiece'
+
+                                        ?
+                                        'Centerpiece'
+
+                                        :
+                                        b.category
+                                        ===
+                                        'big_four'
+
+                                            ?
+                                            'Big 4 Zone'
+
+                                            :
+                                            b.category
+                                            ===
+                                            'wildcard'
+
+                                                ?
+                                                'Wildcard'
+
+                                                :
+                                                'Confirmed'
+                                }}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- Zone -->
+                        <td>
+
+                            <span
+                                class="zone-badge"
+
+                                [attr.data-zone]="
+                                    b.zone
+                                "
+                            >
+
+                                {{
+                                    b.zone
+                                }}
+
+                            </span>
+
+                        </td>
+
+
+                        <!-- QR -->
+                        <td>
+
+                            <code class="qr-code-pill">
+
+                                {{
+                                    b.qr_code
+                                }}
+
+                            </code>
+
+                        </td>
+
+
+                        <!-- Actions -->
+                        <td class="text-right">
+
+                            <button
+                                class="
+                                    btn-action-text
+                                    btn-qr
+                                "
+
+                                (click)="
+                                    openPrintQrModal(
+                                        b
+                                    )
+                                "
+                            >
+
+                                🖨️ View/Print QR
+
+                            </button>
+
+
+                            <button
+                                class="btn-action-text"
+
+                                (click)="
+                                    openEditModal(
+                                        b
+                                    )
+                                "
+                            >
+
+                                Edit
+
+                            </button>
+
+
+                            <button
+                                class="
+                                    btn-action-text
+                                    btn-danger
+                                "
+
+                                (click)="
+                                    deleteBooth(
+                                        b.id
+                                    )
+                                "
+                            >
+
+                                Delete
+
+                            </button>
+
+                        </td>
+
+                    </tr>
+
+                }
+
+            }
+
+        </tbody>
+
+    </table>
+
+</div>
+
+
+<!-- ======================================================
+     ADD / EDIT BOOTH
+======================================================= -->
+
+@if (
+    showModal()
+) {
+
+<div
+    class="modal-backdrop"
+
+    (click)="
+        closeModal()
+    "
+>
+
+    <div
+        class="modal-card"
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+        <h3>
+
+            {{
+
+                isEditing()
+
+                    ?
+                    'Edit Exhibitor Booth'
+
+                    :
+                    'Add New Exhibitor Booth'
+            }}
+
+        </h3>
+
+
+        <!-- Booth Name -->
+        <div class="form-group">
+
+            <label>
+                Booths / Exhibitor Name *
+            </label>
+
+            <input
+                type="text"
+
+                [ngModel]="
+                    boothName()
+                "
+
+                (ngModelChange)="
+                    boothName.set(
+                        $event
+                    )
+                "
+
+                placeholder="
+                    e.g. CEST, SETUP,
+                    PAGASA, Frontlearners
+                "
+            />
+
+        </div>
+
+
+        <!-- Category / Zone -->
+        <div class="form-row">
+
+
+            <div class="
+                form-group
+                half
+            ">
+
+                <label>
+                    Category *
+                </label>
+
+
+                <select
+                    [ngModel]="
+                        selectedCategory()
+                    "
+
+                    (ngModelChange)="
+                        selectedCategory.set(
+                            $event
+                        )
+                    "
+                >
+
+                    @for (
+                        cat of categories;
+                        track cat.value
+                    ) {
+
+                        <option
+                            [value]="
+                                cat.value
+                            "
+                        >
+
+                            {{
+                                cat.label
+                            }}
+
+                        </option>
+
+                    }
+
+                </select>
+
+            </div>
+
+
+            <div class="
+                form-group
+                half
+            ">
+
+                <label>
+                    Assigned Zone *
+                </label>
+
+
+                <select
+                    [ngModel]="
+                        selectedZone()
+                    "
+
+                    (ngModelChange)="
+                        selectedZone.set(
+                            $event
+                        )
+                    "
+                >
+
+                    @for (
+                        zone of availableZones;
+                        track zone
+                    ) {
+
+                        <option
+                            [value]="
+                                zone
+                            "
+                        >
+
+                            {{
+                                zone
+                            }}
+
+                        </option>
+
+                    }
+
+                </select>
+
+            </div>
+
+        </div>
+
+
+        <!-- Description -->
+        <div class="form-group">
+
+            <label>
+                Description / Short Subtitle
+            </label>
+
+            <input
+                type="text"
+
+                [ngModel]="
+                    boothDesc()
+                "
+
+                (ngModelChange)="
+                    boothDesc.set(
+                        $event
+                    )
+                "
+
+                placeholder="
+                    e.g. Small Enterprise
+                    Technology Upgrading Program
+                "
+            />
+
+        </div>
+
+
+        <!-- ==================================================
+             BOOTH IMAGE
+        =================================================== -->
+
+        <div class="logo-toggle-card">
+
+            <div class="toggle-header">
+
+                <div>
+
+                    <strong>
+
+                        Use Custom Booth Image / Logo
+
+                    </strong>
+
+
+                    <p class="toggle-hint">
+
+                        Toggle ON to upload an official
+                        booth image/logo.
+
+                        The same image will appear in
+                        Admin and on participant Bingo cards.
+
+                    </p>
+
+                </div>
+
+
+                <label class="switch">
+
+                    <input
+                        type="checkbox"
+
+                        [checked]="
+                            useCustomLogo()
+                        "
+
+                        (change)="
+                            toggleCustomLogo()
+                        "
+                    />
+
+                    <span class="
+                        slider
+                        round
+                    ">
+                    </span>
+
+                </label>
+
+            </div>
+
+
+            <!-- Default Teki -->
+            @if (
+                !useCustomLogo()
+            ) {
+
+                <div class="
+                    logo-mode-preview
+                    default-mode
+                ">
+
+                    <div class="preview-circle">
+
+                        <img
+                            src="TekiOriginal.png"
+                            alt="Official Teki Mascot"
+                        />
+
+                    </div>
+
+
+                    <div class="mode-info">
+
+                        <strong>
+                            Official DOST Teki Mascot
+                        </strong>
+
+                        <p>
+
+                            Standard DOST avatar
+                            will be displayed on
+                            participant Bingo cards.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+            }
+
+
+            <!-- Custom Image -->
+            @else {
+
+                <div class="
+                    logo-mode-preview
+                    custom-mode
+                ">
+
+                    <div class="preview-circle">
+
+
+                        @if (
+                            previewLogoUrl()
+                        ) {
+
+                            <img
+                                [src]="
+                                    previewLogoUrl()
+                                "
+
+                                alt="
+                                    Custom Booth
+                                    Image Preview
+                                "
+
+                                (error)="
+                                    onImageError(
+                                        $event
+                                    )
+                                "
+                            />
+
+                        }
+
+                        @else {
+
+                            <span class="placeholder-icon">
+                                📁
+                            </span>
+
+                        }
+
+                    </div>
+
+
+                    <div class="upload-controls">
+
+                        <label class="btn-upload">
+
+                            {{
+
+                                previewLogoUrl()
+
+                                    ?
+                                    'Change Image'
+
+                                    :
+                                    'Choose Booth Image'
+                            }}
+
+
+                            <input
+                                type="file"
+
+                                accept="
+                                    image/png,
+                                    image/jpeg,
+                                    image/webp
+                                "
+
+                                (change)="
+                                    onFileSelected(
+                                        $event
+                                    )
+                                "
+
+                                hidden
+                            />
+
+                        </label>
+
+
+                        @if (
+                            previewLogoUrl()
+                        ) {
+
+                            <button
+                                type="button"
+
+                                class="btn-clear-logo"
+
+                                (click)="
+                                    removeUploadedLogo()
+                                "
+                            >
+
+                                Remove
+
+                            </button>
+
+                        }
+
+
+                        <span class="file-hint">
+
+                            PNG, JPG, or WEBP
+                            (Max 4MB)
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            }
+
+        </div>
+
+
+        <!-- Actions -->
+        <div class="modal-actions">
+
+            <button
+                class="btn-secondary"
+
+                (click)="
+                    closeModal()
+                "
+            >
+
+                Cancel
+
+            </button>
+
+
+            <button
+                class="btn-primary"
+
+                [disabled]="
+                    isSubmitting()
+                "
+
+                (click)="
+                    saveBooth()
+                "
+            >
+
+                {{
+
+                    isSubmitting()
+
+                        ?
+                        'Saving...'
+
+                        :
+                        (
+                            isEditing()
+
+                                ?
+                                'Update Booth'
+
+                                :
+                                'Create Booth'
+                        )
+                }}
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+}
+
+
+<!-- ======================================================
+     VIEW / PRINT QR
+======================================================= -->
+
+@if (
+    showQrModal()
+) {
+
+<div
+    class="modal-backdrop"
+
+    (click)="
+        closePrintQrModal()
+    "
+>
+
+    <div
+        class="
+            modal-card
+            print-card
+        "
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+        <div class="
+            print-header
+            no-print
+        ">
+
+            <h3>
+                Print Official Booth QR Code
+            </h3>
+
+            <button
+                class="btn-secondary"
+
+                (click)="
+                    closePrintQrModal()
+                "
+            >
+
+                Close
+
+            </button>
+
+        </div>
+
+
+        @if (
+            selectedQrBooth();
+            as booth
+        ) {
+
+            <div
+                class="printable-qr-sheet"
+                id="printable-qr-sheet"
+            >
+
+
+                <div class="dost-header-banner">
+
+                    <span class="rstw-tag">
+
+                        DOST REGIONAL SCIENCE,
+                        TECHNOLOGY,
+                        AND INNOVATION WEEK
+
+                    </span>
+
+                    <h2>
+
+                        RSTW 2026 DIGITAL
+                        EVALUATION CHALLENGE
+
+                    </h2>
+
+                </div>
+
+
+                <div class="qr-booth-info">
+
+                    <h1 class="qr-booth-title">
+
+                        {{
+                            booth.booth_name
+                        }}
+
+                    </h1>
+
+
+                    <span class="qr-zone-badge">
+
+                        {{
+                            booth.zone
+                        }}
+
+                    </span>
+
+                </div>
+
+
+                <div class="qr-image-container">
+
+                    <img
+                        [src]="
+                            'https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data='
+                            +
+                            booth.qr_code
+                        "
+
+                        alt="Booth QR Code"
+                    />
+
+                </div>
+
+
+                <div class="qr-code-footer">
+
+                    <code class="qr-code-text">
+
+                        {{
+                            booth.qr_code
+                        }}
+
+                    </code>
+
+
+                    <p class="qr-instruction">
+
+                        Scan this QR code with the
+                        RSTW 2026 Bingo Card app
+                        to complete this booth challenge!
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        }
+
+
+        <div class="
+            modal-actions
+            no-print
+        ">
+
+            <button
+                class="btn-primary"
+
+                (click)="
+                    printQrSheet()
+                "
+            >
+
+                🖨️ Print QR Sheet
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+}

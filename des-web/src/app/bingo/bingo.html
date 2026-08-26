@@ -1,0 +1,1140 @@
+<!-- Confetti -->
+@if (triggerConfetti()) {
+
+<div class="confetti-overlay">
+
+    @for (
+        item of [
+            1,2,3,4,5,
+            6,7,8,9,10,
+            11,12,13,14,15,
+            16,17,18,19,20,
+            21,22,23,24,25,
+            26,27,28,29,30
+        ];
+        track item
+    ) {
+
+    <span
+        class="confetti-piece"
+        [style.--i]="item"
+    ></span>
+
+    }
+
+</div>
+
+}
+
+
+<div class="bingo-page fullbleed">
+
+    <!-- =================================================
+         HEADER
+    ================================================== -->
+
+    <header class="bingo-header">
+
+        <div class="header-badges">
+
+            <span class="rstw-badge">
+                DOST CENTRAL LUZON • RSTW 2026
+            </span>
+
+            <span class="theme-badge">
+                Syensya, Teknolohiya at Inobasyon
+            </span>
+
+        </div>
+
+
+        <h1>
+            DIGITAL BINGO CHALLENGE
+        </h1>
+
+
+        <p>
+
+            Welcome,
+
+            <strong>
+                {{ participantName() }}
+            </strong>
+
+            !
+
+            Tap a booth below and scan
+            its official QR code.
+
+        </p>
+
+    </header>
+
+
+    <main class="bingo-main">
+
+
+        <!-- =================================================
+             PROGRESS
+        ================================================== -->
+
+        <section class="progress-card">
+
+            <div class="progress-head">
+
+                <span>
+                    CHALLENGE PROGRESS
+                </span>
+
+
+                <strong>
+
+                    {{
+                        completedCount()
+                    }}
+
+                    /
+
+                    {{
+                        totalCount()
+                    }}
+
+                    STAMPS
+
+                </strong>
+
+            </div>
+
+
+            <div class="progress-track">
+
+                <div
+                    class="progress-fill"
+
+                    [style.width.%]="
+                        totalCount() > 0
+                            ?
+                        (
+                            completedCount()
+                            /
+                            totalCount()
+                        )
+                        *
+                        100
+                            :
+                        0
+                    "
+                ></div>
+
+            </div>
+
+
+            <!-- =================================================
+                 BINGO COMPLETE
+            ================================================== -->
+
+            @if (
+                completedCount()
+                    >=
+                totalCount()
+                &&
+                totalCount() > 0
+            ) {
+
+            <div class="completion-banner">
+
+                🎉 Challenge Completed!
+                Your Bingo is complete.
+
+            </div>
+
+
+            <div class="prize-status-card">
+
+
+                <div class="prize-status-title">
+
+                    Bingo COMPLETE
+
+                </div>
+
+
+                <div class="prize-status-code">
+
+                    {{
+                        participantCode()
+                    }}
+
+                </div>
+
+
+                <!-- =============================================
+                     CHECK EVALUATION
+                ============================================== -->
+
+                @if (
+                    loadingEvaluationStatus()
+                ) {
+
+                <p
+                    class="
+                        prize-status-line
+                        prize-pending
+                    "
+                >
+
+                    Checking your evaluation status…
+
+                </p>
+
+                }
+
+
+                <!-- =============================================
+                     EVALUATION COMPLETE
+                ============================================== -->
+
+                @else if (
+                    evaluationStatus()
+                        ?.evaluation_completed
+                ) {
+
+
+                <p
+                    class="
+                        prize-status-line
+                        prize-released
+                    "
+                >
+
+                    ✓ Evaluation completed
+
+                </p>
+
+
+                <!-- =============================================
+                     WHEEL USED
+                ============================================== -->
+
+                @if (
+                    evaluationStatus()
+                        ?.wheel_spun
+                ) {
+
+
+                    @if (
+                        loadingPrizeStatus()
+                    ) {
+
+                    <p
+                        class="
+                            prize-status-line
+                            prize-pending
+                        "
+                    >
+
+                        Checking prize status…
+
+                    </p>
+
+                    }
+
+
+                    <!-- =========================================
+                         NO PRIZE / THANK YOU
+                    ========================================== -->
+
+                    @else if (
+                        prizeStatus()
+                            ?.releaseStatus
+                        ===
+                        'NO PRIZE'
+                        ||
+                        (
+                            prizeStatus()
+                                ?.status
+                            ===
+                            'RELEASED'
+                            &&
+                            prizeStatus()
+                                ?.prize
+                            ===
+                            'No Prize'
+                        )
+                    ) {
+
+
+                    <p
+                        class="
+                            prize-status-line
+                            prize-released
+                        "
+                    >
+
+                        Thank you for participating
+                        in RSTW 2026!
+
+                    </p>
+
+
+                    <p
+                        class="
+                            prize-status-line
+                            evaluation-note
+                        "
+                    >
+
+                        No physical prize needs
+                        to be released.
+
+                    </p>
+
+                    }
+
+
+                    <!-- =========================================
+                         PHYSICAL PRIZE RELEASED
+                    ========================================== -->
+
+                    @else if (
+                        prizeStatus()
+                            ?.releaseStatus
+                        ===
+                        'RELEASED'
+                        ||
+                        prizeStatus()
+                            ?.status
+                        ===
+                        'RELEASED'
+                    ) {
+
+
+                    <p
+                        class="
+                            prize-status-line
+                            prize-released
+                        "
+                    >
+
+                        ✓ Prize Released
+
+                    </p>
+
+
+                    <p class="prize-status-line">
+
+                        Prize:
+
+                        <strong>
+
+                            {{
+                                prizeStatus()
+                                    ?.prize
+                                ||
+                                'Prize'
+                            }}
+
+                        </strong>
+
+                    </p>
+
+
+                    @if (
+                        prizeStatus()
+                            ?.releasedAt
+                    ) {
+
+                    <p class="prize-status-line">
+
+                        Released:
+
+                        {{
+                            prizeStatus()
+                                ?.releasedAt
+                            |
+                            date:
+                                'MMM d, y, h:mm a'
+                        }}
+
+                    </p>
+
+                    }
+
+                    }
+
+
+                    <!-- =========================================
+                         CLAIM QR VERIFIED BY ADMIN
+                         BUT PHYSICAL PRIZE NOT RELEASED YET
+                    ========================================== -->
+
+                    @else if (
+                        prizeStatus()
+                            ?.verificationStatus
+                        ===
+                        'CLAIMED'
+                    ) {
+
+
+                    <p class="prize-status-line">
+
+                        Prize:
+
+                        <strong>
+
+                            {{
+                                prizeStatus()
+                                    ?.prize
+                                ||
+                                'Prize'
+                            }}
+
+                        </strong>
+
+                    </p>
+
+
+                    <p
+                        class="
+                            prize-status-line
+                            prize-released
+                        "
+                    >
+
+                        ✓ Prize Claim Verified
+
+                    </p>
+
+
+                    <p
+                        class="
+                            prize-status-line
+                            prize-pending
+                        "
+                    >
+
+                        Physical prize release:
+                        Pending
+
+                    </p>
+
+
+                    <p
+                        class="
+                            prize-status-line
+                            evaluation-note
+                        "
+                    >
+
+                        Your Prize Claim QR has
+                        already been verified by
+                        event staff.
+
+                        Please wait while your
+                        physical prize is released.
+
+                    </p>
+
+                    }
+
+
+                    <!-- =========================================
+                         ACTUAL PRIZE - NOT YET CLAIM VERIFIED
+                    ========================================== -->
+
+                    @else {
+
+
+                    <p class="prize-status-line">
+
+                        Your Spin the Wheel attempt
+                        has already been used.
+
+                    </p>
+
+
+                    @if (
+                        prizeStatus()
+                            ?.prize
+                    ) {
+
+                    <p class="prize-status-line">
+
+                        Prize:
+
+                        <strong>
+
+                            {{
+                                prizeStatus()
+                                    ?.prize
+                            }}
+
+                        </strong>
+
+                    </p>
+
+                    }
+
+
+                    <p
+                        class="
+                            prize-status-line
+                            prize-pending
+                        "
+                    >
+
+                        Prize release status:
+                        Pending
+
+                    </p>
+
+
+                    }
+
+
+                    <!-- =====================================
+                         PRIZE CLAIM QR
+
+                         Keep this outside the verification
+                         branches so it remains visible until
+                         physical prize release.
+                    ====================================== -->
+
+                    @if (
+                        claimQrImageUrl()
+                    ) {
+
+                    <div class="prize-claim-qr-card">
+
+
+                        <strong>
+
+                            PRIZE CLAIM QR
+
+                        </strong>
+
+
+                        <div class="prize-claim-qr-frame">
+
+                            <img
+                                [src]="
+                                    claimQrImageUrl()
+                                "
+
+                                alt="
+                                    Participant Prize Claim QR
+                                "
+                            />
+
+                        </div>
+
+
+                        @if (
+                            prizeStatus()
+                                ?.verificationStatus
+                            ===
+                            'CLAIMED'
+                        ) {
+
+                        <p>
+
+                            Your claim is verified.
+                            Keep this QR available until
+                            event staff releases your prize.
+
+                        </p>
+
+                        }
+
+
+                        @else {
+
+                        <p>
+
+                            Show this QR to event staff.
+                            The admin will scan it to verify
+                            your prize claim.
+
+                        </p>
+
+                        }
+
+                    </div>
+
+                    }
+
+
+                    @else if (
+                        prizeStatus()
+                            ?.releaseStatus
+                        ===
+                        'PENDING'
+                    ) {
+
+                    <p
+                        class="
+                            prize-status-line
+                            evaluation-note
+                        "
+                    >
+
+                        Prize information is still
+                        being prepared.
+
+                        This page will update
+                        automatically.
+
+                    </p>
+
+                    }
+
+                }
+
+
+                <!-- =============================================
+                     EVALUATION COMPLETE BUT WHEEL NOT USED
+                ============================================== -->
+
+                @else {
+
+
+                <p class="prize-status-line">
+
+                    Your evaluation is complete.
+
+                    Continue to the Spin the Wheel
+                    for your one-time prize chance.
+
+                </p>
+
+
+                <button
+                    class="evaluation-link-button"
+
+                    type="button"
+
+                    (click)="
+                        goToEvaluation()
+                    "
+                >
+
+                    CONTINUE TO SPIN
+
+                </button>
+
+                }
+
+                }
+
+
+                <!-- =============================================
+                     EVALUATION NOT COMPLETE
+                ============================================== -->
+
+                @else {
+
+
+                <p
+                    class="
+                        prize-status-line
+                        prize-pending
+                    "
+                >
+
+                    You completed all Bingo booths.
+
+                    Complete the evaluation before
+                    proceeding to the Spin the Wheel.
+
+                </p>
+
+
+                <button
+                    class="evaluation-link-button"
+
+                    type="button"
+
+                    (click)="
+                        goToEvaluation()
+                    "
+                >
+
+                    GO TO EVALUATION
+
+                </button>
+
+
+                <p
+                    class="
+                        prize-status-line
+                        evaluation-note
+                    "
+                >
+
+                    After submitting the evaluation,
+                    you can proceed directly to the
+                    Spin the Wheel for your one-time
+                    prize chance.
+
+                </p>
+
+                }
+
+
+            </div>
+
+            }
+
+        </section>
+
+
+        <!-- =================================================
+             BINGO BOOTH GRID
+        ================================================== -->
+
+        @if (
+            isLoading()
+        ) {
+
+        <section class="loading-state">
+
+            Loading your Bingo card…
+
+        </section>
+
+        }
+
+
+        @else if (
+            booths().length === 0
+        ) {
+
+        <section class="loading-state">
+
+            No Bingo booth assignments found.
+
+        </section>
+
+        }
+
+
+        @else {
+
+        <section class="bingo-grid">
+
+
+            @for (
+                booth of booths();
+                track booth.id;
+                let index = $index
+            ) {
+
+            <button
+                class="bingo-cell"
+
+                type="button"
+
+                [class.completed]="
+                    booth.status
+                    ===
+                    'completed'
+                "
+
+                [class.wildcard]="
+                    booth.category
+                    ===
+                    'wildcard'
+                "
+
+                (click)="
+                    openTargetedScanner(
+                        booth
+                    )
+                "
+            >
+
+
+                <div class="stamp-wrap">
+
+
+                    @if (
+                        booth.status
+                        ===
+                        'completed'
+                    ) {
+
+                    <div class="completed-stamp">
+
+                        ✓
+
+                    </div>
+
+                    }
+
+
+                    @else if (
+                        booth.use_custom_logo
+                        &&
+                        booth.logo_url
+                    ) {
+
+                    <img
+                        class="booth-logo"
+
+                        [src]="
+                            booth.logo_url
+                        "
+
+                        [alt]="
+                            booth.booth_name
+                        "
+                    />
+
+                    }
+
+
+                    @else {
+
+                    <div class="default-booth-logo">
+
+                        {{
+                            booth.category
+                            ===
+                            'wildcard'
+                                ?
+                            '★'
+                                :
+                            'DOST'
+                        }}
+
+                    </div>
+
+                    }
+
+                </div>
+
+
+                <span class="booth-number">
+
+                    #{{
+                        index + 1
+                    }}
+
+                </span>
+
+
+                <strong class="booth-name">
+
+                    {{
+                        booth.category
+                        ===
+                        'wildcard'
+                            ?
+                        'WILDCARD '
+                        +
+                        (
+                            index + 1
+                        )
+                            :
+                        booth.booth_name
+                    }}
+
+                </strong>
+
+
+                <span
+                    class="booth-zone"
+
+                    [class.any-zone]="
+                        booth.category
+                        ===
+                        'wildcard'
+                    "
+                >
+
+                    {{
+                        booth.category
+                        ===
+                        'wildcard'
+                            ?
+                        'Any Zone'
+                            :
+                        booth.zone
+                    }}
+
+                </span>
+
+
+            </button>
+
+            }
+
+
+        </section>
+
+        }
+
+
+    </main>
+
+</div>
+
+
+<!-- =====================================================
+     BOOTH QR SCANNER MODAL
+====================================================== -->
+
+@if (
+    showScannerModal()
+) {
+
+<div
+    class="scanner-backdrop"
+
+    (click)="
+        closeScanner()
+    "
+>
+
+
+    <section
+        class="scanner-modal"
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+
+        <div class="scanner-header">
+
+
+            <div>
+
+                <span class="scanner-eyebrow">
+
+                    BOOTH QR SCANNER
+
+                </span>
+
+
+                <h2>
+
+                    @if (
+                        targetBooth();
+                        as booth
+                    ) {
+
+                        {{
+                            booth.category
+                            ===
+                            'wildcard'
+                                ?
+                            'WILDCARD'
+                                :
+                            booth.booth_name
+                        }}
+
+                    }
+
+                </h2>
+
+            </div>
+
+
+            <button
+                class="scanner-close"
+
+                type="button"
+
+                (click)="
+                    closeScanner()
+                "
+            >
+
+                ×
+
+            </button>
+
+
+        </div>
+
+
+        @if (
+            targetBooth();
+            as booth
+        ) {
+
+
+            @if (
+                booth.category
+                ===
+                'wildcard'
+            ) {
+
+            <p class="scanner-help">
+
+                This is a Wildcard slot.
+
+                Scan any active booth QR for this
+                event that is not already one of
+                the booths on your Bingo card.
+
+            </p>
+
+            }
+
+
+            @else {
+
+            <p class="scanner-help">
+
+                Scan the official QR code for
+
+                <strong>
+
+                    {{
+                        booth.booth_name
+                    }}
+
+                </strong>.
+
+            </p>
+
+            }
+
+        }
+
+
+        <!-- CAMERA -->
+
+        <div
+            id="qr-reader"
+            class="qr-reader"
+        ></div>
+
+
+        @if (
+            cameraError()
+        ) {
+
+        <div
+            class="
+                scanner-message
+                error
+            "
+        >
+
+            {{
+                cameraError()
+            }}
+
+        </div>
+
+        }
+
+
+        @if (
+            isScanning()
+        ) {
+
+        <div
+            class="
+                scanner-message
+                info
+            "
+        >
+
+            Verifying booth QR…
+
+        </div>
+
+        }
+
+
+        <!-- SCAN RESULT -->
+
+        @if (
+            scanFeedback();
+            as feedback
+        ) {
+
+        <div
+            class="scanner-feedback-card"
+
+            [class.success]="
+                feedback.type
+                ===
+                'success'
+            "
+
+            [class.already]="
+                feedback.type
+                ===
+                'already_completed'
+            "
+
+            [class.error]="
+                feedback.type
+                ===
+                'wrong_booth'
+                ||
+                feedback.type
+                ===
+                'assigned_booth'
+                ||
+                feedback.type
+                ===
+                'invalid'
+            "
+        >
+
+
+            <strong>
+
+                {{
+                    feedback.title
+                }}
+
+            </strong>
+
+
+            <p>
+
+                {{
+                    feedback.message
+                }}
+
+            </p>
+
+
+        </div>
+
+        }
+
+
+        <div class="scanner-actions">
+
+
+            <button
+                type="button"
+
+                (click)="
+                    closeScanner()
+                "
+            >
+
+                Close
+
+            </button>
+
+
+        </div>
+
+
+    </section>
+
+
+</div>
+
+}

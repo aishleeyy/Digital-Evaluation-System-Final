@@ -1,0 +1,41 @@
+# Operating-system files
+.DS_Store
+Thumbs.db
+
+# Local environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Local databases and runtime data
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Dependencies and generated output
+node_modules/
+vendor/
+dist/
+.angular/
+public/build/
+public/hot
+public/storage
+storage/logs/
+storage/framework/
+bootstrap/cache/*.php
+/des-api/storage/framework/views/*.php
+/des-api/bootstrap/cache/*.php
+
+# Test and tool caches
+.phpunit.cache/
+.phpunit.result.cache
+coverage/
+npm-debug.log*
+yarn-error.log*
+
+# IDE settings
+.idea/
+.vscode/
+.cursor/
+.codex/

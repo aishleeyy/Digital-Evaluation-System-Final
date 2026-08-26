@@ -1,0 +1,1187 @@
+import {
+  CommonModule
+} from '@angular/common';
+
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  signal
+} from '@angular/core';
+
+import {
+  ActivatedRoute,
+  Router
+} from '@angular/router';
+
+import {
+  environment
+} from '../../environments/environment';
+
+
+const API_BASE =
+  environment.apiBaseUrl;
+
+
+interface SpinResult {
+
+  won_prize:
+    boolean;
+
+  prize_name:
+    string | null;
+
+  message:
+    string;
+}
+
+
+interface WheelChoice {
+
+  slot:
+    number;
+
+  label:
+    string;
+}
+
+
+interface SpinStatusResponse {
+
+  participant_code?:
+    string;
+
+  eligible?:
+    boolean;
+
+  wheel_spun?:
+    boolean;
+
+  result_revealed?:
+    boolean;
+
+  result?:
+    SpinResult | null;
+
+  wheel_choices?:
+    WheelChoice[];
+
+  /*
+   * Correct backend field.
+   */
+  choice_count?:
+    number;
+
+  message?:
+    string;
+}
+
+
+interface SpinStartResponse {
+
+  success?:
+    boolean;
+
+  already_spun?:
+    boolean;
+
+  message?:
+    string;
+
+  result_revealed?:
+    boolean;
+
+  reveal_after_ms?:
+    number;
+
+  result?:
+    SpinResult | null;
+
+  winning_slot?:
+    number;
+
+  /*
+   * Correct backend field.
+   */
+  choice_count?:
+    number;
+}
+
+
+@Component({
+  selector:
+    'app-spin',
+
+  standalone:
+    true,
+
+  imports: [
+    CommonModule
+  ],
+
+  templateUrl:
+    './spin.html',
+
+  styleUrls: [
+    './spin.scss'
+  ]
+})
+export class Spin
+  implements
+    OnInit,
+    OnDestroy {
+
+
+  code =
+    signal(
+      ''
+    );
+
+
+  participantCode =
+    signal(
+      ''
+    );
+
+
+  loading =
+    signal(
+      true
+    );
+
+
+  eligible =
+    signal(
+      false
+    );
+
+
+  spinning =
+    signal(
+      false
+    );
+
+
+  wheelSpun =
+    signal(
+      false
+    );
+
+
+  rotation =
+    signal(
+      0
+    );
+
+
+  result =
+    signal<
+      SpinResult | null
+    >(
+      null
+    );
+
+
+  error =
+    signal<
+      string | null
+    >(
+      null
+    );
+
+
+  /*
+   * Each active Admin prize becomes
+   * one Wheel slice.
+   */
+  wheelChoices =
+    signal<
+      WheelChoice[]
+    >(
+      []
+    );
+
+
+  wheelChoiceCount =
+    computed(
+      () => {
+
+        return this
+          .wheelChoices()
+          .length;
+      }
+    );
+
+
+  wheelGradient =
+    computed(
+      () => {
+
+        return this
+          .buildWheelGradient();
+      }
+    );
+
+
+  private refreshTimer:
+    ReturnType<
+      typeof setInterval
+    > | null =
+      null;
+
+
+  private readonly segmentColors:
+    string[] = [
+
+      '#8b1f26',
+      '#df9822',
+      '#f1cd70',
+      '#9d292e',
+      '#e4ad32',
+      '#f4da8d',
+      '#74171d',
+      '#c87b24',
+      '#edc45f',
+      '#a93438',
+      '#d79a2d',
+      '#f0d89c'
+
+    ];
+
+
+  constructor(
+
+    private route:
+      ActivatedRoute,
+
+    private router:
+      Router
+
+  ) {
+  }
+
+
+  async ngOnInit():
+    Promise<void> {
+
+    const code =
+      String(
+        this
+          .route
+          .snapshot
+          .queryParamMap
+          .get(
+            'code'
+          )
+        ||
+        ''
+      ).trim();
+
+
+    this.code.set(
+      code
+    );
+
+
+    await this.loadStatus(
+      false
+    );
+
+
+    if (
+      !this.wheelSpun()
+    ) {
+
+      this.startAutoRefresh();
+    }
+  }
+
+
+  ngOnDestroy():
+    void {
+
+    this.stopAutoRefresh();
+  }
+
+
+  /*
+   * =====================================================
+   * LOAD WHEEL STATUS
+   * =====================================================
+   */
+
+  async loadStatus(
+    silent:
+      boolean =
+        false
+  ):
+    Promise<void> {
+
+    if (!silent) {
+
+      this.loading.set(
+        true
+      );
+    }
+
+
+    if (
+      !this.code()
+    ) {
+
+      this.error.set(
+        'No Evaluation QR code was provided.'
+      );
+
+
+      this.loading.set(
+        false
+      );
+
+
+      return;
+    }
+
+
+    try {
+
+      const response =
+        await fetch(
+          `${API_BASE}/spin/status?code=${encodeURIComponent(
+            this.code()
+          )}`,
+          {
+            headers: {
+              Accept:
+                'application/json'
+            }
+          }
+        );
+
+
+      let data:
+        SpinStatusResponse;
+
+
+      try {
+
+        data =
+          await response.json();
+
+      }
+      catch {
+
+        data =
+          {};
+      }
+
+
+      if (!response.ok) {
+
+        if (!silent) {
+
+          this.error.set(
+            data.message
+            ||
+            'Invalid Evaluation QR code.'
+          );
+        }
+
+
+        return;
+      }
+
+
+      this.error.set(
+        null
+      );
+
+
+      this.participantCode.set(
+        String(
+          data.participant_code
+          ||
+          ''
+        )
+      );
+
+
+      this.eligible.set(
+        Boolean(
+          data.eligible
+        )
+      );
+
+
+      this.wheelSpun.set(
+        Boolean(
+          data.wheel_spun
+        )
+      );
+
+
+      this.result.set(
+        data.result
+        ||
+        null
+      );
+
+
+      const choices:
+        WheelChoice[] =
+
+          Array.isArray(
+            data.wheel_choices
+          )
+            ?
+          data.wheel_choices
+            :
+          [];
+
+
+      /*
+       * Do not redraw the wheel while
+       * it is actively spinning.
+       */
+      if (
+        !this.spinning()
+      ) {
+
+        this.wheelChoices.set(
+          choices
+        );
+      }
+
+
+      if (
+        this.wheelSpun()
+      ) {
+
+        this.stopAutoRefresh();
+      }
+
+    }
+    catch (
+      error
+    ) {
+
+      console.error(
+        error
+      );
+
+
+      if (!silent) {
+
+        this.error.set(
+          'Unable to connect to the Spin the Wheel service.'
+        );
+      }
+
+    }
+    finally {
+
+      if (!silent) {
+
+        this.loading.set(
+          false
+        );
+      }
+    }
+  }
+
+
+  /*
+   * =====================================================
+   * SPIN
+   * =====================================================
+   */
+
+  async spin():
+    Promise<void> {
+
+    if (
+      this.spinning()
+      ||
+      this.wheelSpun()
+      ||
+      !this.eligible()
+    ) {
+
+      return;
+    }
+
+
+    if (
+      this.wheelChoiceCount()
+      <=
+      0
+    ) {
+
+      this.error.set(
+        'No active prizes are currently available.'
+      );
+
+
+      return;
+    }
+
+
+    this.stopAutoRefresh();
+
+
+    this.spinning.set(
+      true
+    );
+
+
+    this.error.set(
+      null
+    );
+
+
+    this.result.set(
+      null
+    );
+
+
+    try {
+
+      const response =
+        await fetch(
+          `${API_BASE}/spin`,
+          {
+            method:
+              'POST',
+
+            headers: {
+              'Content-Type':
+                'application/json',
+
+              Accept:
+                'application/json'
+            },
+
+            body:
+              JSON.stringify(
+                {
+                  code:
+                    this.code()
+                }
+              )
+          }
+        );
+
+
+      let data:
+        SpinStartResponse;
+
+
+      try {
+
+        data =
+          await response.json();
+
+      }
+      catch {
+
+        data =
+          {};
+      }
+
+
+      if (!response.ok) {
+
+        this.error.set(
+          data.message
+          ||
+          'Spin failed.'
+        );
+
+
+        return;
+      }
+
+
+      /*
+       * Backend says this code already spun.
+       *
+       * Never permit a second spin.
+       */
+      if (
+        data.already_spun
+      ) {
+
+        await this.loadStatus(
+          true
+        );
+
+
+        return;
+      }
+
+
+      /*
+       * FIX:
+       *
+       * Laravel returns:
+       *
+       * choice_count
+       *
+       * NOT:
+       *
+       * wheel_choice_count
+       */
+      const expectedCount =
+        Number(
+          data.choice_count
+          ||
+          this.wheelChoiceCount()
+        );
+
+
+      /*
+       * Admin may change prizes immediately
+       * before the participant presses Spin.
+       *
+       * Reload labels when backend count differs.
+       */
+      if (
+        expectedCount > 0
+        &&
+        expectedCount !==
+          this.wheelChoiceCount()
+      ) {
+
+        await this.loadStatus(
+          true
+        );
+      }
+
+
+      const winningSlot =
+        Number(
+          data.winning_slot
+          ||
+          1
+        );
+
+
+      this.animateToSlot(
+        winningSlot
+      );
+
+
+      const revealDelay =
+        Number(
+          data.reveal_after_ms
+          ||
+          4200
+        );
+
+
+      await this.delay(
+        revealDelay
+      );
+
+
+      /*
+       * Reload from backend after animation.
+       *
+       * Backend remains the source of truth.
+       */
+      const statusResponse =
+        await fetch(
+          `${API_BASE}/spin/status?code=${encodeURIComponent(
+            this.code()
+          )}`,
+          {
+            headers: {
+              Accept:
+                'application/json'
+            }
+          }
+        );
+
+
+      let statusData:
+        SpinStatusResponse;
+
+
+      try {
+
+        statusData =
+          await statusResponse.json();
+
+      }
+      catch {
+
+        statusData =
+          {};
+      }
+
+
+      if (
+        !statusResponse.ok
+      ) {
+
+        this.error.set(
+          statusData.message
+          ||
+          'Unable to reveal the spin result.'
+        );
+
+
+        return;
+      }
+
+
+      this.wheelSpun.set(
+        true
+      );
+
+
+      this.result.set(
+        statusData.result
+        ||
+        null
+      );
+
+
+      this.stopAutoRefresh();
+
+    }
+    catch (
+      error
+    ) {
+
+      console.error(
+        error
+      );
+
+
+      this.error.set(
+        'Network error while spinning.'
+      );
+
+    }
+    finally {
+
+      this.spinning.set(
+        false
+      );
+
+
+      if (
+        !this.wheelSpun()
+      ) {
+
+        this.startAutoRefresh();
+      }
+    }
+  }
+
+
+  backToBingo():
+    void {
+
+    this.stopAutoRefresh();
+
+
+    void this.router.navigate(
+      [
+        '/bingo'
+      ]
+    );
+  }
+
+
+  /*
+   * =====================================================
+   * WHEEL LABEL POSITIONS
+   * =====================================================
+   */
+
+  choiceLeft(
+    slot:
+      number
+  ):
+    number {
+
+    const count =
+      this.wheelChoiceCount();
+
+
+    if (
+      count <= 0
+    ) {
+
+      return 50;
+    }
+
+
+    const sliceAngle =
+      360
+      /
+      count;
+
+
+    const middleAngle =
+      (
+        slot - 1
+      )
+      *
+      sliceAngle
+      +
+      sliceAngle / 2;
+
+
+    const radians =
+      (
+        middleAngle
+        *
+        Math.PI
+      )
+      /
+      180;
+
+
+    return (
+      50
+      +
+      34
+      *
+      Math.sin(
+        radians
+      )
+    );
+  }
+
+
+  choiceTop(
+    slot:
+      number
+  ):
+    number {
+
+    const count =
+      this.wheelChoiceCount();
+
+
+    if (
+      count <= 0
+    ) {
+
+      return 50;
+    }
+
+
+    const sliceAngle =
+      360
+      /
+      count;
+
+
+    const middleAngle =
+      (
+        slot - 1
+      )
+      *
+      sliceAngle
+      +
+      sliceAngle / 2;
+
+
+    const radians =
+      (
+        middleAngle
+        *
+        Math.PI
+      )
+      /
+      180;
+
+
+    return (
+      50
+      -
+      34
+      *
+      Math.cos(
+        radians
+      )
+    );
+  }
+
+
+  /*
+   * =====================================================
+   * WHEEL DESIGN
+   * =====================================================
+   */
+
+  private buildWheelGradient():
+    string {
+
+    const count =
+      this.wheelChoiceCount();
+
+
+    if (
+      count <= 0
+    ) {
+
+      return '#ead8bd';
+    }
+
+
+    const sliceAngle =
+      360
+      /
+      count;
+
+
+    const stops:
+      string[] =
+        [];
+
+
+    for (
+      let index = 0;
+      index < count;
+      index++
+    ) {
+
+      const start =
+        index
+        *
+        sliceAngle;
+
+
+      const end =
+        (
+          index + 1
+        )
+        *
+        sliceAngle;
+
+
+      const color =
+        this.segmentColors[
+          index
+          %
+          this.segmentColors.length
+        ];
+
+
+      stops.push(
+        `${color} ${start}deg ${end}deg`
+      );
+    }
+
+
+    return `conic-gradient(from 0deg, ${stops.join(', ')})`;
+  }
+
+
+  /*
+   * =====================================================
+   * WHEEL ANIMATION
+   * =====================================================
+   */
+
+  private animateToSlot(
+    slot:
+      number
+  ):
+    void {
+
+    const count =
+      this.wheelChoiceCount();
+
+
+    if (
+      count <= 0
+    ) {
+
+      return;
+    }
+
+
+    const safeSlot =
+      Math.min(
+        Math.max(
+          slot,
+          1
+        ),
+        count
+      );
+
+
+    const sliceAngle =
+      360
+      /
+      count;
+
+
+    const middleAngle =
+      (
+        safeSlot - 1
+      )
+      *
+      sliceAngle
+      +
+      sliceAngle / 2;
+
+
+    /*
+     * Pointer remains at top.
+     *
+     * Rotate selected slice to pointer.
+     */
+    const desiredRotation =
+      (
+        (
+          360
+          -
+          middleAngle
+        )
+        %
+        360
+        +
+        360
+      )
+      %
+      360;
+
+
+    const currentRotation =
+      this.rotation();
+
+
+    const currentNormalized =
+      (
+        (
+          currentRotation
+          %
+          360
+        )
+        +
+        360
+      )
+      %
+      360;
+
+
+    const finalAdjustment =
+      (
+        desiredRotation
+        -
+        currentNormalized
+        +
+        360
+      )
+      %
+      360;
+
+
+    const extraTurns =
+      7
+      +
+      Math.floor(
+        Math.random()
+        *
+        3
+      );
+
+
+    this.rotation.set(
+      currentRotation
+      +
+      extraTurns
+      *
+      360
+      +
+      finalAdjustment
+    );
+  }
+
+
+  /*
+   * =====================================================
+   * AUTO REFRESH
+   * =====================================================
+   */
+
+  private startAutoRefresh():
+    void {
+
+    if (
+      this.refreshTimer !==
+      null
+    ) {
+
+      return;
+    }
+
+
+    this.refreshTimer =
+      setInterval(
+        () => {
+
+          if (
+            !this.spinning()
+            &&
+            !this.wheelSpun()
+          ) {
+
+            void this.loadStatus(
+              true
+            );
+          }
+
+        },
+        3000
+      );
+  }
+
+
+  private stopAutoRefresh():
+    void {
+
+    if (
+      this.refreshTimer ===
+      null
+    ) {
+
+      return;
+    }
+
+
+    clearInterval(
+      this.refreshTimer
+    );
+
+
+    this.refreshTimer =
+      null;
+  }
+
+
+  private delay(
+    milliseconds:
+      number
+  ):
+    Promise<void> {
+
+    return new Promise(
+      resolve => {
+
+        setTimeout(
+          resolve,
+          milliseconds
+        );
+      }
+    );
+  }
+}

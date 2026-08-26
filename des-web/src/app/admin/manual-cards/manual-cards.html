@@ -1,0 +1,806 @@
+<div class="view-header">
+
+  <div>
+
+    <span class="eyebrow">
+      PLAN B / OFFLINE FALLBACK
+    </span>
+
+    <h1>
+      Manual Card
+    </h1>
+
+    <p class="subtitle">
+
+      Register and track physical fallback cards
+      used when the participant follows the manual
+      RSTW event workflow.
+
+    </p>
+
+  </div>
+
+
+  <button
+    class="btn-primary"
+    type="button"
+    (click)="requestAdd()"
+  >
+    + Add Manual Card
+  </button>
+
+</div>
+
+
+@if (
+  successMessage()
+) {
+
+  <div class="alert success">
+    {{ successMessage() }}
+  </div>
+
+}
+
+
+@if (
+  errorMessage()
+) {
+
+  <div class="alert danger">
+    {{ errorMessage() }}
+  </div>
+
+}
+
+
+<div class="info-card">
+
+  <strong>
+    Shared Authorization QR
+  </strong>
+
+  <span>
+
+    Add, Edit, and Delete use the same
+    single Authorization QR available under
+    Settings → Authorization QR.
+
+    Manual physical fallback cards are treated
+    as completed physical records.
+
+  </span>
+
+</div>
+
+
+<div class="card table-card">
+
+  @if (
+    isLoading()
+  ) {
+
+    <div class="state-box">
+      Loading Manual Cards…
+    </div>
+
+  }
+
+
+  @else if (
+    cards().length
+    ===
+    0
+  ) {
+
+    <div
+      class="
+        state-box
+        empty
+      "
+    >
+
+      <strong>
+        No Manual Cards yet.
+      </strong>
+
+      <span>
+
+        Use “Add Manual Card” when the event
+        needs the physical Plan B workflow.
+
+      </span>
+
+    </div>
+
+  }
+
+
+  @else {
+
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+
+          <tr>
+
+            <th>
+              QR / Participant ID
+            </th>
+
+            <th>
+              Card No.
+            </th>
+
+            <th>
+              Event Day
+            </th>
+
+            <th>
+              Booth Progress
+            </th>
+
+            <th>
+              Evaluation Progress
+            </th>
+
+            <th>
+              Prize
+            </th>
+
+            <th>
+              Status
+            </th>
+
+            <th>
+              Registered
+            </th>
+
+            <th>
+              Admin
+            </th>
+
+            <th>
+              Action
+            </th>
+
+          </tr>
+
+        </thead>
+
+
+        <tbody>
+
+          @for (
+            card
+            of
+            cards();
+
+            track card.id
+          ) {
+
+            <tr>
+
+              <td>
+
+                <span class="code-pill">
+
+                  {{
+                    card
+                      .participant
+                      ?.participant_code
+                    ||
+                    '—'
+                  }}
+
+                </span>
+
+              </td>
+
+
+              <td>
+
+                <strong>
+                  {{ card.card_number }}
+                </strong>
+
+              </td>
+
+
+              <!-- ONLY DAY NUMBER -->
+              <td>
+
+                @if (
+                  card.event_day
+                ) {
+
+                  <span class="day-label">
+
+                    Day
+                    {{
+                      card
+                        .event_day
+                        .day_number
+                    }}
+
+                  </span>
+
+                }
+
+                @else {
+
+                  —
+
+                }
+
+              </td>
+
+
+              <!-- PHYSICAL FALLBACK COMPLETION -->
+              <td>
+
+                <span
+                  class="status-pill"
+
+                  [class.complete]="
+                    card
+                      .booth_progress
+                      .is_complete
+                  "
+                >
+
+                  {{
+                    card
+                      .booth_progress
+                      .label
+                  }}
+
+                </span>
+
+              </td>
+
+
+              <td>
+
+                <span
+                  class="status-pill"
+
+                  [class.complete]="
+                    card
+                      .evaluation_progress
+                      .completed
+                  "
+                >
+
+                  {{
+                    card
+                      .evaluation_progress
+                      .label
+                  }}
+
+                </span>
+
+              </td>
+
+
+              <!-- NEW PRIZE -->
+              <td>
+
+                <strong>
+                  {{
+                    card.prize
+                    ||
+                    '—'
+                  }}
+                </strong>
+
+              </td>
+
+
+              <!-- NEW STATUS -->
+              <td>
+
+                <span
+                  class="status-pill"
+
+                  [class.complete]="
+                    card.prize_status
+                    ===
+                    'CLAIMED'
+                  "
+                >
+
+                  {{
+                    card.prize_status
+                    ===
+                    'CLAIMED'
+
+                      ?
+                      'Claimed'
+
+                      :
+                      'Unclaimed'
+                  }}
+
+                </span>
+
+              </td>
+
+
+              <td>
+                {{
+                  formatDateTime(
+                    card.registered_at
+                  )
+                }}
+              </td>
+
+
+              <td>
+
+                <strong>
+
+                  {{
+                    card.admin?.name
+                    ||
+                    'Historical Admin'
+                  }}
+
+                </strong>
+
+
+                @if (
+                  card.admin
+                  &&
+                  !card.admin.active
+                ) {
+
+                  <small>
+                    Inactive
+                  </small>
+
+                }
+
+              </td>
+
+
+              <td>
+
+                <button
+                  class="btn-link"
+                  type="button"
+
+                  (click)="
+                    requestEdit(
+                      card
+                    )
+                  "
+                >
+                  Edit
+                </button>
+
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  }
+
+</div>
+
+
+<!-- =========================================
+     AUTHORIZATION SCANNER
+========================================= -->
+
+@if (
+  scannerRequest();
+  as request
+) {
+
+  <app-authorization-scanner
+
+    [action]="
+      request.action
+    "
+
+    [targetId]="
+      request.targetId
+    "
+
+    [title]="
+      request.title
+    "
+
+    [description]="
+      request.description
+    "
+
+    (authorized)="
+      onAuthorized(
+        $event
+      )
+    "
+
+    (closed)="
+      onScannerClosed()
+    "
+
+  />
+
+}
+
+
+<!-- =========================================
+     ADD / EDIT MODAL
+========================================= -->
+
+@if (
+  showForm()
+) {
+
+  <div
+    class="modal-backdrop"
+    (click)="closeForm()"
+  >
+
+    <section
+      class="form-modal"
+      (click)="
+        $event.stopPropagation()
+      "
+    >
+
+      <div class="modal-header">
+
+        <div>
+
+          <span class="eyebrow">
+            AUTHORIZED
+          </span>
+
+          <h2>
+
+            {{
+              formMode()
+              ===
+              'add'
+
+                ?
+                'Add New Manual Card'
+
+                :
+                'Edit Manual Card'
+            }}
+
+          </h2>
+
+        </div>
+
+
+        <button
+          class="icon-close"
+          type="button"
+          (click)="closeForm()"
+        >
+          ×
+        </button>
+
+      </div>
+
+
+      <div class="form-grid">
+
+
+        <!-- CARD NUMBER -->
+        <label>
+
+          <span>
+            Card Number *
+          </span>
+
+          <input
+            type="text"
+            [(ngModel)]="cardNumber"
+            maxlength="64"
+            placeholder="Card 1"
+          />
+
+        </label>
+
+
+        <!-- EVENT DAY -->
+        <label>
+
+          <span>
+            Event Day *
+          </span>
+
+          <select
+            [(ngModel)]="eventDayId"
+          >
+
+            <option
+              [ngValue]="null"
+            >
+              Select Event Day
+            </option>
+
+
+            @for (
+              day
+              of
+              eventDays();
+
+              track day.id
+            ) {
+
+              <option
+                [ngValue]="
+                  day.id
+                "
+              >
+
+                Day
+                {{ day.day_number }}
+
+              </option>
+
+            }
+
+          </select>
+
+        </label>
+
+
+        <!-- PRIZE -->
+        <label>
+
+          <span>
+            Prize *
+          </span>
+
+          <input
+            type="text"
+            [(ngModel)]="prizeName"
+            maxlength="255"
+            placeholder="Type prize name"
+          />
+
+        </label>
+
+
+        <!-- STATUS -->
+        <label>
+
+          <span>
+            Status *
+          </span>
+
+          <select
+            [(ngModel)]="prizeStatus"
+          >
+
+            <option
+              value="UNCLAIMED"
+            >
+              Unclaimed
+            </option>
+
+            <option
+              value="CLAIMED"
+            >
+              Claimed
+            </option>
+
+          </select>
+
+        </label>
+
+
+        <!-- ADMIN -->
+        <label class="full">
+
+          <span>
+            Admin *
+          </span>
+
+          <select
+            [(ngModel)]="adminId"
+          >
+
+            <option
+              [ngValue]="null"
+            >
+              Select Admin
+            </option>
+
+
+            @for (
+              admin
+              of
+              admins();
+
+              track admin.id
+            ) {
+
+              <option
+                [ngValue]="
+                  admin.id
+                "
+              >
+
+                {{
+                  admin.name
+                }}
+
+                —
+
+                {{
+                  admin.email
+                }}
+
+              </option>
+
+            }
+
+          </select>
+
+        </label>
+
+      </div>
+
+
+      <!-- AUTOMATIC FIELDS -->
+      <div class="auto-info">
+
+        <div>
+
+          <strong>
+            Booth Progress
+          </strong>
+
+          <span>
+
+            Manual physical fallback records
+            are automatically recorded as
+            complete.
+
+          </span>
+
+        </div>
+
+
+        <div>
+
+          <strong>
+            Evaluation Progress
+          </strong>
+
+          <span>
+
+            Manual physical fallback records
+            are automatically shown as
+            Complete.
+
+          </span>
+
+        </div>
+
+
+        <div>
+
+          <strong>
+            Registered Date & Time
+          </strong>
+
+          <span>
+
+            Generated automatically by the
+            server when the Manual Card is
+            created.
+
+          </span>
+
+        </div>
+
+      </div>
+
+
+      <div class="modal-actions">
+
+        @if (
+          formMode()
+          ===
+          'edit'
+        ) {
+
+          <button
+            class="btn-danger"
+            type="button"
+
+            [disabled]="
+              isSaving()
+            "
+
+            (click)="
+              requestDelete()
+            "
+          >
+            Delete
+          </button>
+
+        }
+
+
+        <div class="right-actions">
+
+          <button
+            class="btn-secondary"
+            type="button"
+
+            [disabled]="
+              isSaving()
+            "
+
+            (click)="
+              closeForm()
+            "
+          >
+            Cancel
+          </button>
+
+
+          <button
+            class="btn-primary"
+            type="button"
+
+            [disabled]="
+              isSaving()
+            "
+
+            (click)="
+              saveForm()
+            "
+          >
+
+            {{
+              isSaving()
+
+                ?
+                'Saving…'
+
+                :
+                (
+                  formMode()
+                  ===
+                  'add'
+
+                    ?
+                    'Add Manual Card'
+
+                    :
+                    'Save Changes'
+                )
+            }}
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </div>
+
+}

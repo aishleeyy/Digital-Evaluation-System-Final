@@ -1,0 +1,652 @@
+<div class="prizes-page">
+
+
+    <header class="page-header">
+
+        <div>
+
+            <span class="page-eyebrow">
+                RSTW 2026
+            </span>
+
+
+            <h1>
+                Prize Management
+            </h1>
+
+
+            <p>
+                Manage prize inventory and
+                server-side weighted probability.
+                Prize selection is securely handled
+                by Laravel.
+            </p>
+
+        </div>
+
+    </header>
+
+
+    @if (
+        loading()
+    ) {
+
+        <section class="panel loading-panel">
+
+            Loading prizes…
+
+        </section>
+
+    }
+
+    @else {
+
+
+        <section class="panel">
+
+
+            <div class="section-head">
+
+                <div>
+
+                    <h2>
+                        Prize Inventory & Probability
+                    </h2>
+
+
+                    <p>
+                        Higher weight means a prize
+                        is more likely to be selected.
+                        High-value prizes should normally
+                        use a lower weight.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            @if (
+                error()
+            ) {
+
+                <div class="message error-message">
+
+                    {{ error() }}
+
+                </div>
+
+            }
+
+
+            @if (
+                success()
+            ) {
+
+                <div class="message success-message">
+
+                    {{ success() }}
+
+                </div>
+
+            }
+
+
+            <div class="table-wrap">
+
+                <table>
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                PRIZE
+                            </th>
+
+                            <th>
+                                TYPE
+                            </th>
+
+                            <th>
+                                TOTAL
+                            </th>
+
+                            <th>
+                                REMAINING
+                            </th>
+
+                            <th>
+                                CLAIMED
+                            </th>
+
+                            <th>
+                                WEIGHT
+                            </th>
+
+                            <th>
+                                CALCULATED %
+                            </th>
+
+                            <th>
+                                STATUS
+                            </th>
+
+                            <th>
+                                ACTIONS
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        @for (
+                            prize of prizes();
+                            track prize.id
+                        ) {
+
+                            <tr>
+
+
+                                <td class="prize-name">
+
+                                    {{
+                                        prize.name
+                                    }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{
+                                        prize.type
+                                            ===
+                                        'thank_you'
+                                            ?
+                                        'NO PRIZE'
+                                            :
+                                        'ACTUAL'
+                                    }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{
+                                        prize.is_unlimited
+                                            ?
+                                        '∞'
+                                            :
+                                        prize.initial_inventory
+                                    }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{
+                                        prize.is_unlimited
+                                            ?
+                                        '∞'
+                                            :
+                                        prize.current_inventory
+                                    }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{
+                                        prize.claimed
+                                    }}
+
+                                </td>
+
+
+                                <td>
+
+                                    {{
+                                        prize.probability_weight
+                                    }}
+
+                                </td>
+
+
+                                <td class="probability">
+
+                                    {{
+                                        prize.probability_percent
+                                            |
+                                        number:
+                                            '1.0-2'
+                                    }}%
+
+                                </td>
+
+
+                                <td>
+
+                                    <span
+                                        class="status-badge"
+
+                                        [class.status-active]="
+                                            prize.is_active
+                                            &&
+                                            prize.available
+                                        "
+
+                                        [class.status-inactive]="
+                                            !prize.is_active
+                                            ||
+                                            !prize.available
+                                        "
+                                    >
+
+                                        @if (
+                                            !prize.is_active
+                                        ) {
+
+                                            INACTIVE
+
+                                        }
+
+                                        @else if (
+                                            !prize.available
+                                        ) {
+
+                                            OUT OF STOCK
+
+                                        }
+
+                                        @else {
+
+                                            ACTIVE
+
+                                        }
+
+                                    </span>
+
+                                </td>
+
+
+                                <td class="actions-cell">
+
+                                    <button
+                                        class="btn-edit"
+
+                                        (click)="
+                                            edit(
+                                                prize
+                                            )
+                                        "
+                                    >
+
+                                        Edit
+
+                                    </button>
+
+
+                                    <button
+                                        class="btn-delete"
+
+                                        (click)="
+                                            remove(
+                                                prize
+                                            )
+                                        "
+                                    >
+
+                                        Delete
+
+                                    </button>
+
+                                </td>
+
+                            </tr>
+
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <section
+            class="panel"
+            id="prize-editor"
+        >
+
+
+            <div class="section-head">
+
+                <div>
+
+                    <h2>
+
+                        {{
+                            editingId()
+                                ?
+                            'Edit Prize'
+                                :
+                            'Add Prize'
+                        }}
+
+                    </h2>
+
+
+                    <p>
+
+                        Prizes are not hardcoded.
+                        You can change them for future
+                        RSTW events without modifying
+                        source code.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-grid">
+
+
+                <label>
+
+                    <span>
+                        Prize Name
+                    </span>
+
+                    <input
+                        type="text"
+
+                        [(ngModel)]="
+                            form.name
+                        "
+
+                        placeholder="
+                            e.g. ₱500,
+                            Ecobag,
+                            Bookmark
+                        "
+                    />
+
+                </label>
+
+
+                <label>
+
+                    <span>
+                        Type
+                    </span>
+
+                    <select
+                        [(ngModel)]="
+                            form.type
+                        "
+                    >
+
+                        <option
+                            value="actual"
+                        >
+                            Actual Prize
+                        </option>
+
+
+                        <option
+                            value="thank_you"
+                        >
+                            No Prize / Thank You
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+                <label class="wide">
+
+                    <span>
+                        Description
+                    </span>
+
+                    <input
+                        type="text"
+
+                        [(ngModel)]="
+                            form.description
+                        "
+
+                        placeholder="
+                            Optional description
+                        "
+                    />
+
+                </label>
+
+
+                <label>
+
+                    <span>
+                        Initial Quantity
+                    </span>
+
+                    <input
+                        type="number"
+
+                        min="0"
+
+                        [(ngModel)]="
+                            form.initial_inventory
+                        "
+                    />
+
+                </label>
+
+
+                <label>
+
+                    <span>
+                        Current Remaining
+                    </span>
+
+                    <input
+                        type="number"
+
+                        min="0"
+
+                        [(ngModel)]="
+                            form.current_inventory
+                        "
+
+                        [disabled]="
+                            form.is_unlimited
+                        "
+                    />
+
+                </label>
+
+
+                <label>
+
+                    <span>
+                        Probability Weight
+                    </span>
+
+                    <input
+                        type="number"
+
+                        min="1"
+
+                        [(ngModel)]="
+                            form.probability_weight
+                        "
+                    />
+
+                </label>
+
+
+                <label>
+
+                    <span>
+                        Display Order
+                    </span>
+
+                    <input
+                        type="number"
+
+                        min="0"
+
+                        [(ngModel)]="
+                            form.sort_order
+                        "
+                    />
+
+                </label>
+
+
+                <label class="checkbox-field">
+
+                    <input
+                        type="checkbox"
+
+                        [(ngModel)]="
+                            form.is_unlimited
+                        "
+                    />
+
+                    <span>
+                        Unlimited inventory
+                    </span>
+
+                </label>
+
+
+                <label class="checkbox-field">
+
+                    <input
+                        type="checkbox"
+
+                        [(ngModel)]="
+                            form.is_active
+                        "
+                    />
+
+                    <span>
+                        Active prize
+                    </span>
+
+                </label>
+
+            </div>
+
+
+            <div class="probability-note">
+
+                <strong>
+                    Example:
+                </strong>
+
+                ₱500 weight
+
+                <strong>
+                    1
+                </strong>
+
+                and No Prize weight
+
+                <strong>
+                    50
+                </strong>
+
+                means No Prize is much more
+                likely to be selected.
+
+                The percentage is calculated
+                automatically from all active
+                and available prizes.
+
+            </div>
+
+
+            @if (
+                error()
+            ) {
+
+                <div class="message error-message">
+
+                    {{ error() }}
+
+                </div>
+
+            }
+
+
+            <div class="form-buttons">
+
+
+                <button
+                    class="btn-primary"
+
+                    [disabled]="
+                        saving()
+                    "
+
+                    (click)="
+                        save()
+                    "
+                >
+
+                    {{
+                        saving()
+                            ?
+                        'SAVING…'
+                            :
+                        (
+                            editingId()
+                                ?
+                            'UPDATE PRIZE'
+                                :
+                            'ADD PRIZE'
+                        )
+                    }}
+
+                </button>
+
+
+                <button
+                    class="btn-secondary"
+
+                    (click)="
+                        reset()
+                    "
+                >
+
+                    {{
+                        editingId()
+                            ?
+                        'CANCEL EDIT'
+                            :
+                        'CLEAR'
+                    }}
+
+                </button>
+
+            </div>
+
+        </section>
+
+    }
+
+</div>

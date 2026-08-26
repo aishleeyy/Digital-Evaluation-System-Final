@@ -1,0 +1,240 @@
+<div
+    class="scanner-backdrop"
+    (click)="closeScanner()"
+>
+
+    <section
+        class="scanner-modal"
+        (click)="$event.stopPropagation()"
+    >
+
+        <div class="scanner-header">
+
+            <div>
+
+                <span class="scanner-eyebrow">
+                    ADMIN AUTHORIZATION
+                </span>
+
+                <h2>
+                    {{ title }}
+                </h2>
+
+                <p>
+                    {{ description }}
+                </p>
+
+            </div>
+
+
+            <button
+                class="scanner-close"
+                type="button"
+                (click)="closeScanner()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <!-- =====================================
+             CAMERA
+        ====================================== -->
+
+        <div class="scanner-camera">
+
+            <div
+                id="admin-authorization-qr-reader"
+            ></div>
+
+
+            @if (
+                !cameraActive()
+                &&
+                !cameraError()
+            ) {
+
+                <div class="camera-message">
+
+                    <span class="camera-icon">
+                        📷
+                    </span>
+
+                    <strong>
+                        Starting camera…
+                    </strong>
+
+                </div>
+
+            }
+
+
+            @if (
+                cameraError()
+            ) {
+
+                <div class="camera-message">
+
+                    <span class="camera-icon">
+                        ⚠
+                    </span>
+
+                    <p>
+                        {{ cameraError() }}
+                    </p>
+
+                    <button
+                        class="btn-secondary"
+                        type="button"
+                        (click)="retryCamera()"
+                    >
+                        Retry Camera
+                    </button>
+
+                </div>
+
+            }
+
+        </div>
+
+
+        <!-- =====================================
+             VERIFYING
+        ====================================== -->
+
+        @if (
+            verifying()
+        ) {
+
+            <div class="scanner-status verifying">
+
+                <strong>
+                    Verifying Authorization QR…
+                </strong>
+
+                <span>
+                    Please wait.
+                </span>
+
+            </div>
+
+        }
+
+
+        @if (
+            errorMessage()
+        ) {
+
+            <div class="scanner-status error">
+
+                <strong>
+                    Authorization Failed
+                </strong>
+
+                <span>
+                    {{ errorMessage() }}
+                </span>
+
+            </div>
+
+        }
+
+
+        @if (
+            successMessage()
+        ) {
+
+            <div class="scanner-status success">
+
+                <strong>
+                    ✓ Authorized
+                </strong>
+
+                <span>
+                    {{ successMessage() }}
+                </span>
+
+            </div>
+
+        }
+
+
+        <!-- =====================================
+             MANUAL FALLBACK
+        ====================================== -->
+
+        <div class="manual-section">
+
+            <span class="manual-title">
+                Manual QR Input
+            </span>
+
+            <p>
+                If the camera cannot be used,
+                paste or type the QR value here.
+            </p>
+
+
+            <div class="manual-row">
+
+                <input
+                    type="text"
+
+                    [ngModel]="manualQrInput()"
+
+                    (ngModelChange)="
+                        manualQrInput.set(
+                            $event
+                        )
+                    "
+
+                    placeholder="Enter Authorization QR value"
+                    autocomplete="off"
+                />
+
+
+                <button
+                    class="btn-primary"
+                    type="button"
+
+                    [disabled]="
+                        verifying()
+                        ||
+                        !manualQrInput().trim()
+                    "
+
+                    (click)="submitManualQr()"
+                >
+
+                    {{
+                        verifying()
+                            ?
+                            'VERIFYING…'
+                            :
+                            'VERIFY'
+                    }}
+
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="scanner-actions">
+
+            <button
+                class="btn-secondary"
+                type="button"
+                [disabled]="verifying()"
+                (click)="closeScanner()"
+            >
+                Cancel
+            </button>
+
+        </div>
+
+    </section>
+
+</div>

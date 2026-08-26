@@ -1,0 +1,629 @@
+<div class="view-header">
+
+  <div>
+
+    <h1>
+      Evaluations
+    </h1>
+
+    <p class="subtitle">
+
+      Review participant feedback and manage
+      flexible evaluation questions.
+
+    </p>
+
+  </div>
+
+</div>
+
+
+@if (
+  loading()
+) {
+
+  <div class="panel empty">
+    Loading evaluation data…
+  </div>
+
+}
+
+
+@else {
+
+  <div class="stats-row">
+
+    <div class="stat">
+
+      <strong>
+        {{ evaluations().length }}
+      </strong>
+
+      <span>
+        Submitted Evaluations
+      </span>
+
+    </div>
+
+
+    <div class="stat">
+
+      <strong>
+        {{ questions().length }}
+      </strong>
+
+      <span>
+        Configured Questions
+      </span>
+
+    </div>
+
+  </div>
+
+
+  <!-- =========================================
+       PARTICIPANT RESPONSES
+  ========================================== -->
+
+  <section class="panel">
+
+    <div class="section-head">
+
+      <div>
+
+        <h2>
+          Participant Responses
+        </h2>
+
+        <p>
+
+          Evaluation responses remain stored
+          for reporting and review.
+
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <div class="table-wrap">
+
+      <table>
+
+        <thead>
+
+          <tr>
+
+            <th>
+              PARTICIPANT
+            </th>
+
+            <th>
+              SUBMITTED
+            </th>
+
+            <th>
+              SPIN
+            </th>
+
+            <th>
+              PRIZE RESULT
+            </th>
+
+            <th>
+            </th>
+
+          </tr>
+
+        </thead>
+
+
+        <tbody>
+
+          @for (
+            row
+            of
+            evaluations();
+
+            track row.id
+          ) {
+
+            <tr>
+
+              <td>
+
+                <strong>
+                  {{ row.participant_code }}
+                </strong>
+
+                <small>
+
+                  {{
+                    row.participant_name
+                    ||
+                    'RSTW Guest'
+                  }}
+
+                </small>
+
+              </td>
+
+
+              <td>
+
+                {{
+                  row.submitted_at
+                    |
+                    date:'medium'
+                }}
+
+              </td>
+
+
+              <td>
+
+                <span
+                  class="badge"
+
+                  [class.ok]="
+                    row.wheel_spun
+                  "
+                >
+
+                  {{
+                    row.wheel_spun
+                      ?
+                      'USED'
+                      :
+                      'PENDING'
+                  }}
+
+                </span>
+
+              </td>
+
+
+              <td>
+
+                {{
+                  row.prize
+                  ||
+                  '—'
+                }}
+
+              </td>
+
+
+              <td>
+
+                <button
+                  class="mini-btn"
+                  type="button"
+
+                  (click)="
+                    view(
+                      row
+                    )
+                  "
+                >
+                  View
+                </button>
+
+              </td>
+
+            </tr>
+
+          }
+
+
+          @empty {
+
+            <tr>
+
+              <td
+                colspan="5"
+                class="empty"
+              >
+                No evaluation responses yet.
+              </td>
+
+            </tr>
+
+          }
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </section>
+
+
+  <!-- RESPONSE DETAIL -->
+  @if (
+    selected();
+    as row
+  ) {
+
+    <section
+      class="
+        panel
+        response-detail
+      "
+    >
+
+      <div class="section-head">
+
+        <div>
+
+          <h2>
+
+            {{
+              row.participant_code
+            }}
+
+            – Evaluation
+
+          </h2>
+
+          <p>
+
+            {{
+              row.submitted_at
+                |
+                date:'medium'
+            }}
+
+          </p>
+
+        </div>
+
+
+        <button
+          class="mini-btn"
+          type="button"
+          (click)="closeView()"
+        >
+          Close
+        </button>
+
+      </div>
+
+
+      @for (
+        answer
+        of
+        row.answers;
+
+        track $index
+      ) {
+
+        <div class="answer-row">
+
+          <strong>
+            {{ answer.question }}
+          </strong>
+
+          <p>
+            {{ answer.answer }}
+          </p>
+
+        </div>
+
+      }
+
+    </section>
+
+  }
+
+
+  <!-- =========================================
+       QUESTION CRUD
+  ========================================== -->
+
+  <section
+    class="panel"
+    id="question-editor"
+  >
+
+    <div class="section-head">
+
+      <div>
+
+        <h2>
+          Evaluation Question CRUD
+        </h2>
+
+        <p>
+
+          Add, edit, deactivate, reorder,
+          or delete questions for future
+          RSTW events.
+
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <div class="editor-grid">
+
+
+      <!-- QUESTION -->
+      <label>
+
+        Question
+
+        <textarea
+          rows="3"
+          [(ngModel)]="form.question"
+        ></textarea>
+
+      </label>
+
+
+      <!-- TYPE -->
+      <label>
+
+        Question Type
+
+        <select
+          [(ngModel)]="form.type"
+        >
+
+          <option value="choice">
+            Single Choice – Select One
+          </option>
+
+          <option value="multi_choice">
+            Multiple Choice – Select Multiple
+          </option>
+
+          <option value="rating">
+            1–5 Rating
+          </option>
+
+          <option value="text">
+            Text
+          </option>
+
+        </select>
+
+      </label>
+
+
+      <!-- OPTIONS -->
+      @if (
+        usesOptions()
+      ) {
+
+        <label class="wide">
+
+          Options
+
+          <small>
+            One option per line
+          </small>
+
+          <textarea
+            rows="8"
+            [(ngModel)]="form.optionsText"
+            placeholder="Option 1&#10;Option 2&#10;Option 3"
+          ></textarea>
+
+        </label>
+
+      }
+
+
+      <!-- ORDER -->
+      <label>
+
+        Display Order
+
+        <input
+          type="number"
+          min="0"
+          [(ngModel)]="form.sort_order"
+        />
+
+      </label>
+
+
+      <!-- REQUIRED -->
+      <label class="check">
+
+        <input
+          type="checkbox"
+          [(ngModel)]="form.required"
+        />
+
+        Required
+
+      </label>
+
+
+      <!-- ACTIVE -->
+      <label class="check">
+
+        <input
+          type="checkbox"
+          [(ngModel)]="form.is_active"
+        />
+
+        Active
+
+      </label>
+
+    </div>
+
+
+    @if (
+      error()
+    ) {
+
+      <div class="error">
+        {{ error() }}
+      </div>
+
+    }
+
+
+    <div class="actions">
+
+      <button
+        class="primary"
+        type="button"
+
+        [disabled]="
+          saving()
+        "
+
+        (click)="
+          saveQuestion()
+        "
+      >
+
+        {{
+          saving()
+
+            ?
+            'SAVING…'
+
+            :
+            (
+              editingId()
+
+                ?
+                'UPDATE QUESTION'
+
+                :
+                'ADD QUESTION'
+            )
+        }}
+
+      </button>
+
+
+      <button
+        class="secondary"
+        type="button"
+        (click)="startAdd()"
+      >
+        Clear
+      </button>
+
+    </div>
+
+
+    <!-- QUESTION LIST -->
+    <div class="question-list">
+
+      @for (
+        question
+        of
+        questions();
+
+        track question.id
+      ) {
+
+        <div
+          class="question-item"
+
+          [class.inactive]="
+            !question.is_active
+          "
+        >
+
+          <span class="order">
+
+            #
+            {{
+              question.sort_order
+            }}
+
+          </span>
+
+
+          <div class="question-copy">
+
+            <strong>
+              {{ question.question }}
+            </strong>
+
+
+            <small>
+
+              {{
+                questionTypeLabel(
+                  question.type
+                )
+              }}
+
+              •
+
+              {{
+                question.required
+                  ?
+                  'Required'
+                  :
+                  'Optional'
+              }}
+
+              •
+
+              {{
+                question.is_active
+                  ?
+                  'Active'
+                  :
+                  'Inactive'
+              }}
+
+            </small>
+
+          </div>
+
+
+          <button
+            class="mini-btn"
+            type="button"
+
+            (click)="
+              edit(
+                question
+              )
+            "
+          >
+            Edit
+          </button>
+
+
+          <button
+            class="
+              mini-btn
+              danger
+            "
+            type="button"
+
+            (click)="
+              deleteQuestion(
+                question
+              )
+            "
+          >
+            Delete
+          </button>
+
+        </div>
+
+      }
+
+    </div>
+
+  </section>
+
+}
