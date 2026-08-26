@@ -292,27 +292,40 @@
       </div>
 
 
-      @for (
-        answer
-        of
-        row.answers;
+      <div class="answers-list">
 
-        track $index
-      ) {
+        @for (
+          answer
+          of
+          row.answers;
 
-        <div class="answer-row">
+          track $index;
+          let answerIndex = $index
+        ) {
 
-          <strong>
-            {{ answer.question }}
-          </strong>
+          <article class="answer-row">
 
-          <p>
-            {{ answer.answer }}
-          </p>
+            <span class="answer-number">
+              {{ answerIndex + 1 }}
+            </span>
 
-        </div>
+            <div class="answer-content">
 
-      }
+              <strong>
+                {{ answer.question }}
+              </strong>
+
+              <p>
+                {{ answer.answer || '—' }}
+              </p>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
 
     </section>
 

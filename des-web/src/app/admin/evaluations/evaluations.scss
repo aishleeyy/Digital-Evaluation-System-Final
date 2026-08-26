@@ -198,7 +198,19 @@
 
 
 .response-detail {
+    height: clamp(430px, 68vh, 650px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     border-left: 5px solid #d99a2b;
+}
+
+.response-detail .section-head {
+    flex: 0 0 auto;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #eee0ce;
 }
 
 
@@ -454,8 +466,12 @@ td small {
 
 .answers-list {
     display: grid;
-
+    flex: 1 1 auto;
+    min-height: 0;
     gap: 10px;
+    padding-right: 6px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
 }
 
 
@@ -478,6 +494,8 @@ td small {
     border-radius: 13px;
 
     background: #fffaf4;
+
+    align-items: start;
 }
 
 
@@ -515,6 +533,10 @@ td small {
     color: #4c3328;
 
     line-height: 1.45;
+
+    font-size: 14px;
+
+    overflow-wrap: anywhere;
 }
 
 
@@ -530,6 +552,42 @@ td small {
     line-height: 1.45;
 
     overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+    .response-detail {
+        height: min(72vh, 620px);
+        padding: 16px;
+    }
+
+    .response-detail .section-head {
+        align-items: flex-start;
+    }
+
+    .response-detail .section-head h2 {
+        font-size: 1.25rem;
+    }
+
+    .answer-row {
+        grid-template-columns: 30px minmax(0, 1fr);
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .answer-number {
+        width: 28px;
+        height: 28px;
+        font-size: 11px;
+    }
+
+    .answer-content strong {
+        font-size: 13px;
+    }
+
+    .answer-content p {
+        margin-top: 5px;
+        font-size: 14px;
+    }
 }
 
 
