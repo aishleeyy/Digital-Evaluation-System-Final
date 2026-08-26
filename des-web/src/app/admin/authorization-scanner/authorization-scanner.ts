@@ -194,6 +194,9 @@ export class AuthorizationScanner
     > | null =
       null;
 
+  private previousBodyOverflow =
+    '';
+
 
   /*
   |--------------------------------------------------------------------------
@@ -203,6 +206,12 @@ export class AuthorizationScanner
 
   ngOnInit():
     void {
+
+    this.previousBodyOverflow =
+      document.body.style.overflow;
+
+    document.body.style.overflow =
+      'hidden';
 
     this.startTimer =
       setTimeout(
@@ -228,6 +237,9 @@ export class AuthorizationScanner
 
     this.destroyed =
       true;
+
+    document.body.style.overflow =
+      this.previousBodyOverflow;
 
 
     if (
@@ -352,7 +364,7 @@ export class AuthorizationScanner
 
 
       this.cameraError.set(
-        'Camera is unavailable. Use HTTPS or localhost and allow camera access, or enter the QR value manually below.'
+        'Camera is unavailable. Use HTTPS or localhost, allow camera access, then try again.'
       );
 
       return;
@@ -476,7 +488,7 @@ export class AuthorizationScanner
       ) {
 
         this.cameraError.set(
-          'Camera permission was denied. Allow camera access in your browser or enter the Authorization QR value manually.'
+          'Camera permission was denied. Allow camera access in your browser, then retry.'
         );
 
       }
@@ -487,14 +499,14 @@ export class AuthorizationScanner
       ) {
 
         this.cameraError.set(
-          'No camera was found on this device. Enter the Authorization QR value manually.'
+          'No camera was found on this device.'
         );
 
       }
       else {
 
         this.cameraError.set(
-          'The camera could not be started. You can retry or enter the Authorization QR value manually.'
+          'The camera could not be started. Please retry.'
         );
       }
     }

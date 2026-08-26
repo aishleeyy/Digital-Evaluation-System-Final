@@ -214,6 +214,30 @@
     border-radius: 13px;
 }
 
+.responses-panel {
+    height: clamp(390px, 52vh, 510px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.responses-panel .section-head {
+    flex: 0 0 auto;
+}
+
+.responses-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+
+.responses-scroll thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
 
 table {
     width: 100%;

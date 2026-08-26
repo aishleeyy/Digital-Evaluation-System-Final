@@ -54,26 +54,6 @@
 }
 
 
-<div class="info-card">
-
-  <strong>
-    Shared Authorization QR
-  </strong>
-
-  <span>
-
-    Add, Edit, and Delete use the same
-    single Authorization QR available under
-    Settings → Authorization QR.
-
-    Manual physical fallback cards are treated
-    as completed physical records.
-
-  </span>
-
-</div>
-
-
 <div class="card table-card">
 
   @if (
@@ -147,11 +127,15 @@
             </th>
 
             <th>
+              Contact No.
+            </th>
+
+            <th>
               Prize
             </th>
 
             <th>
-              Status
+              Prize Released
             </th>
 
             <th>
@@ -184,7 +168,6 @@
             <tr>
 
               <td>
-
                 <span class="code-pill">
 
                   {{
@@ -192,7 +175,7 @@
                       .participant
                       ?.participant_code
                     ||
-                    '—'
+                    '-'
                   }}
 
                 </span>
@@ -231,7 +214,7 @@
 
                 @else {
 
-                  —
+                  -
 
                 }
 
@@ -285,6 +268,11 @@
               </td>
 
 
+              <td>
+                {{ card.contact_number || '-' }}
+              </td>
+
+
               <!-- NEW PRIZE -->
               <td>
 
@@ -292,7 +280,7 @@
                   {{
                     card.prize
                     ||
-                    '—'
+                    '-'
                   }}
                 </strong>
 
@@ -302,8 +290,11 @@
               <!-- NEW STATUS -->
               <td>
 
-                <span
+                <button
                   class="status-pill"
+                  type="button"
+                  [disabled]="card.prize_status === 'CLAIMED'"
+                  (click)="openReleaseConfirmation(card)"
 
                   [class.complete]="
                     card.prize_status
@@ -318,13 +309,13 @@
                     'CLAIMED'
 
                       ?
-                      'Claimed'
+                    'RELEASED'
 
                       :
-                      'Unclaimed'
+                      'PENDING'
                   }}
 
-                </span>
+                </button>
 
               </td>
 
@@ -439,6 +430,24 @@
 
 }
 
+@if (releaseConfirmCard(); as card) {
+  <div class="modal-backdrop" (click)="closeReleaseConfirmation()">
+    <section class="release-modal" (click)="$event.stopPropagation()">
+      <span class="eyebrow">PRIZE RELEASE</span>
+      <h2>Confirm Prize Release</h2>
+      <p>Would you like to confirm that the prize was released?</p>
+      <div class="release-summary">
+        <strong>{{ card.participant?.participant_code || card.card_number }}</strong>
+        <span>{{ card.prize || '—' }}</span>
+      </div>
+      <div class="release-actions">
+        <button class="btn-secondary" type="button" [disabled]="releaseBusy()" (click)="closeReleaseConfirmation()">Cancel</button>
+        <button class="btn-primary" type="button" [disabled]="releaseBusy()" (click)="confirmPrizeRelease()">{{ releaseBusy() ? 'Confirming…' : 'Confirm' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
 
 <!-- =========================================
      ADD / EDIT MODAL
@@ -508,12 +517,15 @@
             Card Number *
           </span>
 
-          <input
-            type="text"
+          <select
             [(ngModel)]="cardNumber"
-            maxlength="64"
-            placeholder="Card 1"
-          />
+          >
+            <option value="">Select a Card</option>
+            <option value="Card 1">Card 1</option>
+            <option value="Card 2">Card 2</option>
+            <option value="Card 3">Card 3</option>
+            <option value="Card 4">Card 4</option>
+          </select>
 
         </label>
 
@@ -579,36 +591,8 @@
         </label>
 
 
-        <!-- STATUS -->
-        <label>
-
-          <span>
-            Status *
-          </span>
-
-          <select
-            [(ngModel)]="prizeStatus"
-          >
-
-            <option
-              value="UNCLAIMED"
-            >
-              Unclaimed
-            </option>
-
-            <option
-              value="CLAIMED"
-            >
-              Claimed
-            </option>
-
-          </select>
-
-        </label>
-
-
         <!-- ADMIN -->
-        <label class="full">
+        <label>
 
           <span>
             Admin *
@@ -657,61 +641,15 @@
 
         </label>
 
-      </div>
-
-
-      <!-- AUTOMATIC FIELDS -->
-      <div class="auto-info">
-
-        <div>
-
-          <strong>
-            Booth Progress
-          </strong>
-
-          <span>
-
-            Manual physical fallback records
-            are automatically recorded as
-            complete.
-
-          </span>
-
-        </div>
-
-
-        <div>
-
-          <strong>
-            Evaluation Progress
-          </strong>
-
-          <span>
-
-            Manual physical fallback records
-            are automatically shown as
-            Complete.
-
-          </span>
-
-        </div>
-
-
-        <div>
-
-          <strong>
-            Registered Date & Time
-          </strong>
-
-          <span>
-
-            Generated automatically by the
-            server when the Manual Card is
-            created.
-
-          </span>
-
-        </div>
+        <label class="full">
+          <span>Contact No. (Optional)</span>
+          <input
+            type="tel"
+            [(ngModel)]="contactNumber"
+            maxlength="32"
+            placeholder="Enter contact number"
+          />
+        </label>
 
       </div>
 

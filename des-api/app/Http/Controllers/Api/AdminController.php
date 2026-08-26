@@ -160,6 +160,20 @@ class AdminController extends Controller
 
         $totalParticipants =
             (clone $participantsQuery)
+                ->where(
+                    function ($query) {
+                        $query
+                            ->where(
+                                function ($digital) {
+                                    $digital
+                                        ->where('is_plan_b', false)
+                                        ->whereDoesntHave('manualCard');
+                                }
+                            )
+                            ->orWhereHas('evaluation');
+                    }
+                )
+                ->distinct('participants.id')
                 ->count();
 
 

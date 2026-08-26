@@ -1124,3 +1124,1405 @@ textarea:focus {
     }
 
 }
+
+/* ============================================================
+   Participant Evaluation — shared Bingo card visual system
+   ============================================================ */
+
+:host,
+.evaluation-page {
+    background:
+        radial-gradient(circle at 15% -10%, rgba(236, 165, 32, 0.25), transparent 55%),
+        radial-gradient(circle at 110% 10%, rgba(20, 76, 141, 0.18), transparent 50%),
+        var(--rstw-cream, #faf6ef);
+    background-attachment: fixed;
+}
+
+/* Guaranteed full-page Evaluation canvas. Kept explicit so legacy component
+   backgrounds above cannot visually replace the RSTW treatment. */
+:host {
+    display: block;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: #faf6ef !important;
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(20, 76, 141, 0.28) 0, rgba(70, 160, 193, 0.13) 22%, transparent 48%),
+        radial-gradient(circle at 100% 0%, rgba(236, 165, 32, 0.3) 0, rgba(236, 142, 76, 0.14) 24%, transparent 50%),
+        radial-gradient(circle at 50% 100%, rgba(156, 36, 36, 0.13) 0, transparent 46%) !important;
+    background-attachment: fixed !important;
+}
+
+.evaluation-page.fullbleed {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: #faf6ef !important;
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(20, 76, 141, 0.28) 0, rgba(70, 160, 193, 0.13) 22%, transparent 48%),
+        radial-gradient(circle at 100% 0%, rgba(236, 165, 32, 0.3) 0, rgba(236, 142, 76, 0.14) 24%, transparent 50%),
+        radial-gradient(circle at 50% 100%, rgba(156, 36, 36, 0.13) 0, transparent 46%) !important;
+    background-attachment: fixed !important;
+}
+
+/* Final RSTW balance: warm-led form accents with blue as support. */
+.panel::before {
+    background: linear-gradient(90deg, #f47b16 0%, #e92b31 52%, #287fac 100%);
+}
+
+.question-card {
+    padding-left: clamp(1rem, 1.7vw, 1.5rem);
+    border: 1px solid #e5ddd2;
+}
+
+.question-card::before {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    height: 3px;
+    background: linear-gradient(90deg, #f47b16, #e92b31 55%, #287fac);
+}
+
+.question-title span,
+.question-title em {
+    color: #9c2424;
+}
+
+.choice-option,
+.rating-option {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffaf5, #fffaf5) padding-box,
+        linear-gradient(#e3d7c8, #e3d7c8) border-box;
+}
+
+.choice-option:hover,
+.rating-option:hover {
+    border-color: transparent;
+    background:
+        linear-gradient(#fff8ef, #fff8ef) padding-box,
+        linear-gradient(105deg, #f47b16, #e92b31 55%, #287fac) border-box;
+}
+
+.choice-option:has(input:checked),
+.rating-option:has(input:checked) {
+    border-color: transparent;
+    background:
+        linear-gradient(105deg, rgba(255, 249, 239, 0.98), rgba(255, 245, 242, 0.98)) padding-box,
+        linear-gradient(105deg, #f47b16 0%, #e92b31 52%, #287fac 100%) border-box;
+    box-shadow: 0 5px 13px rgba(156, 36, 36, 0.09);
+}
+
+.choice-option input,
+.rating-option input,
+.consent-option input {
+    accent-color: #9c2424;
+}
+
+.response-box {
+    overflow: hidden;
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fff, #fff) padding-box,
+        linear-gradient(105deg, #f47b16 0%, #e92b31 52%, #287fac 100%) border-box;
+}
+
+.response-box:focus-within {
+    border-color: transparent;
+    box-shadow: 0 0 0 3px rgba(233, 43, 49, 0.1);
+}
+
+.response-label {
+    padding: 0.7rem 1rem;
+    border-top: 0;
+    border-bottom: 1px solid #eadfd2;
+    border-image: none;
+    background: linear-gradient(90deg, #fff8ec, #fff3f1 62%, #f4f8fb);
+    color: #78351f;
+}
+
+.response-box textarea {
+    display: block;
+    width: 100%;
+    min-height: 140px;
+    margin: 0;
+    padding: 1rem;
+    text-align: left !important;
+    vertical-align: top;
+    line-height: 1.5;
+}
+
+.response-box textarea::placeholder {
+    color: #9b8c80;
+    font-style: normal;
+    text-align: left;
+}
+
+.field-group input:focus,
+.field-group select:focus {
+    border-color: #e85f20;
+    box-shadow: 0 0 0 3px rgba(232, 95, 32, 0.12);
+}
+
+.intro-box {
+    border-left-color: #e85f20;
+    background: linear-gradient(90deg, rgba(244, 123, 22, 0.1), rgba(233, 43, 49, 0.055), rgba(40, 127, 172, 0.055));
+    color: #5f4a3d;
+}
+
+.section-heading h2,
+.completion-panel h2 {
+    color: #641b1d;
+}
+
+/* Requested question treatment: warm paper with a vertical RSTW side rule. */
+.question-card {
+    padding-left: clamp(1.15rem, 2vw, 1.8rem);
+    border: 1px solid #e5d7c4;
+    background: linear-gradient(135deg, #fffdf8, #fbf3e7);
+}
+
+.question-card::before {
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    width: 5px;
+    height: auto;
+    background: linear-gradient(180deg, #d82f32 0%, #f07a1b 50%, #287fac 100%);
+}
+
+.choice-option,
+.rating-option {
+    background:
+        linear-gradient(#fcf5e9, #fcf5e9) padding-box,
+        linear-gradient(#dfd0bc, #dfd0bc) border-box;
+}
+
+.choice-option:hover,
+.rating-option:hover {
+    background:
+        linear-gradient(#fff7e9, #fff7e9) padding-box,
+        linear-gradient(105deg, #d82f32, #f07a1b 52%, #287fac) border-box;
+}
+
+.choice-option:has(input:checked),
+.rating-option:has(input:checked) {
+    background:
+        linear-gradient(#fff6e8, #fff6e8) padding-box,
+        linear-gradient(105deg, #d82f32 0%, #f07a1b 52%, #287fac 100%) border-box;
+}
+
+.response-label {
+    background: #f8eedf;
+}
+
+.response-box textarea {
+    background: #fffaf2;
+}
+
+.evaluation-page {
+    padding: clamp(1rem, 2.4vw, 2.5rem);
+}
+
+.rstw-eval-header {
+    width: min(100%, 1100px);
+    margin-inline: auto;
+    padding-top: clamp(0.5rem, 1.5vw, 1.2rem);
+}
+
+.eval-brand-lockup {
+    width: fit-content;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.5rem, 1vw, 0.85rem);
+    margin-inline: auto;
+}
+
+.eval-dost-logo {
+    width: clamp(54px, 5.5vw, 78px);
+    height: auto;
+    object-fit: contain;
+}
+
+.eval-brand-lockup > div {
+    display: grid;
+    justify-items: center;
+    line-height: 1;
+}
+
+.eval-brand-lockup strong {
+    color: #050505;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(0.9rem, 2.2vw, 1.9rem);
+    font-weight: 950;
+    letter-spacing: -0.04em;
+}
+
+.eval-brand-lockup span {
+    margin-top: 0.2rem;
+    color: #111;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(0.65rem, 1.2vw, 1rem);
+    font-weight: 800;
+}
+
+.eval-brand-lockup span b:nth-child(1) { color: #761719; }
+.eval-brand-lockup span b:nth-child(2) { color: #2657a0; }
+.eval-brand-lockup span b:nth-child(3) { color: #e32734; }
+
+.eval-rstw-logo {
+    display: block;
+    width: min(72vw, 420px);
+    height: clamp(74px, 9vw, 110px);
+    margin: 0.45rem auto 0;
+    object-fit: cover;
+    object-position: center;
+}
+
+.rstw-eval-header h1 {
+    margin: 0.2rem 0 0;
+    color: #8f260a;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(2rem, 4vw, 3.8rem);
+    font-weight: 950;
+    letter-spacing: 0.035em;
+    text-align: center;
+}
+
+.rstw-eval-header p {
+    margin-top: 0.45rem;
+    color: #3e3834;
+    text-align: center;
+}
+
+.evaluation-content {
+    width: min(100%, 1050px);
+}
+
+.panel {
+    position: relative;
+    overflow: visible;
+    border: 3px solid transparent;
+    border-radius: 3px;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.92), rgba(248, 246, 237, 0.94)) padding-box,
+        linear-gradient(135deg, #f47b16 3%, #e92b31 48%, #287fac 88%) border-box;
+    box-shadow: 0 14px 32px rgba(68, 57, 37, 0.13);
+}
+
+.panel::before,
+.panel::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 13px;
+    background-size: 16px 16px;
+    background-repeat: repeat-x;
+    pointer-events: none;
+}
+
+.panel::before {
+    top: -13px;
+    background-image: radial-gradient(circle at 8px 13px, #f2efe4 0 7px, transparent 7.5px);
+}
+
+.panel::after {
+    bottom: -13px;
+    background-image: radial-gradient(circle at 8px 0, #f2efe4 0 7px, transparent 7.5px);
+    filter: drop-shadow(0 3px 2px rgba(68, 57, 37, 0.12));
+}
+
+.privacy-card,
+.personal-info-card,
+.question-card {
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.88), rgba(249, 246, 237, 0.9)) padding-box,
+        linear-gradient(135deg, rgba(244, 123, 22, 0.8), rgba(233, 43, 49, 0.78), rgba(40, 127, 172, 0.82)) border-box;
+}
+
+.privacy-card {
+    border-left-width: 6px;
+}
+
+.participant-strip,
+.btn-primary {
+    background: linear-gradient(105deg, #8f260a, #d94425 48%, #26579f);
+}
+
+.required-mark {
+    margin-left: 0.2rem;
+    color: #c51f2d;
+}
+
+.field-help {
+    color: #79695e;
+    font-size: 0.72rem;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.field-group input,
+.field-group select {
+    border: 1px solid rgba(40, 127, 172, 0.35);
+    background: rgba(255, 255, 255, 0.86);
+}
+
+.field-group input:focus,
+.field-group select:focus {
+    border-color: #287fac;
+    box-shadow: 0 0 0 3px rgba(40, 127, 172, 0.14);
+}
+
+.response-box {
+    overflow: hidden;
+    border: 1px solid rgba(40, 127, 172, 0.42);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.82);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.response-box:focus-within {
+    border-color: #287fac;
+    box-shadow: 0 0 0 3px rgba(40, 127, 172, 0.14);
+}
+
+.response-label {
+    display: block;
+    padding: 0.65rem 0.9rem 0.5rem;
+    color: #8f260a;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.13em;
+}
+
+.response-box textarea {
+    min-height: 130px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding-top: 0.35rem;
+    line-height: 1.55;
+}
+
+.response-box textarea:focus {
+    box-shadow: none;
+}
+
+.response-box textarea::placeholder {
+    color: #97887d;
+    font-style: italic;
+}
+
+@media (max-width: 600px) {
+    .evaluation-page {
+        padding: 0.75rem 0.55rem 1.5rem;
+    }
+
+    .eval-brand-lockup {
+        gap: 0.4rem;
+    }
+
+    .eval-dost-logo {
+        width: 48px;
+    }
+
+    .eval-brand-lockup > div {
+        justify-items: center;
+        text-align: center;
+    }
+
+    .eval-brand-lockup strong {
+        max-width: 23ch;
+        font-size: clamp(0.72rem, 3.8vw, 1rem);
+        white-space: normal;
+    }
+
+    .eval-brand-lockup span {
+        font-size: clamp(0.48rem, 2.4vw, 0.64rem);
+    }
+
+    .eval-rstw-logo {
+        width: min(90vw, 360px);
+        height: clamp(68px, 21vw, 90px);
+    }
+
+    .rstw-eval-header h1 {
+        font-size: clamp(1.55rem, 8vw, 2.25rem);
+    }
+
+    .panel {
+        padding: 0.85rem;
+    }
+
+    .question-card,
+    .privacy-card,
+    .personal-info-card {
+        padding: 0.9rem;
+    }
+}
+
+/* Stronger RSTW identity within the formal evaluation layout. */
+.evaluation-page {
+    background:
+        radial-gradient(circle at 8% 0%, rgba(244, 123, 22, 0.13), transparent 32%),
+        radial-gradient(circle at 96% 3%, rgba(40, 127, 172, 0.14), transparent 34%),
+        linear-gradient(180deg, rgba(233, 43, 49, 0.035), transparent 360px),
+        #f7f5f1;
+}
+
+.eval-event-label {
+    border-color: transparent;
+    background:
+        linear-gradient(#fff, #fff) padding-box,
+        linear-gradient(100deg, #f47b16, #e92b31, #287fac) border-box;
+    border-width: 2px;
+    color: #8f260a;
+}
+
+.rstw-eval-header h1 {
+    background: linear-gradient(100deg, #e85f20 5%, #c92b2f 42%, #26519c 78%, #287fac 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.panel {
+    border-top: 0;
+}
+
+.panel::before {
+    display: block;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: 100%;
+    height: 6px;
+    background: linear-gradient(90deg, #f47b16, #e92b31 48%, #26519c 76%, #46a0c1);
+}
+
+.participant-strip {
+    background: linear-gradient(105deg, #8f260a, #c52d2e 48%, #26519c);
+}
+
+.section-kicker {
+    background: linear-gradient(90deg, #df5f20, #c52d2e, #26519c);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.question-card::before {
+    background: linear-gradient(180deg, #f47b16, #e92b31 50%, #287fac);
+}
+
+.intro-box {
+    border-left-color: #e95b20;
+    background: linear-gradient(90deg, rgba(244, 123, 22, 0.09), rgba(40, 127, 172, 0.07));
+}
+
+.field-group input:focus,
+.field-group select:focus,
+.response-box:focus-within {
+    border-color: #287fac;
+    box-shadow:
+        0 0 0 3px rgba(40, 127, 172, 0.12),
+        inset 3px 0 0 #f47b16;
+}
+
+.choice-option:has(input:checked),
+.rating-option:has(input:checked) {
+    border-color: #d9472b;
+    background: linear-gradient(110deg, rgba(244, 123, 22, 0.11), rgba(233, 43, 49, 0.08), rgba(40, 127, 172, 0.1));
+    box-shadow: 0 0 0 2px rgba(40, 127, 172, 0.08);
+}
+
+.choice-option input,
+.rating-option input,
+.consent-option input {
+    accent-color: #d83a2e;
+}
+
+.response-label {
+    border-top: 3px solid transparent;
+    border-image: linear-gradient(90deg, #f47b16, #e92b31, #287fac) 1;
+}
+
+.btn-primary {
+    background: linear-gradient(105deg, #e05c20, #c52d2e 48%, #26519c 82%, #287fac);
+    box-shadow: 0 8px 18px rgba(38, 81, 156, 0.2);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: linear-gradient(105deg, #cf4d17, #ad2228 48%, #1f4586 82%, #24749e);
+}
+
+.success-badge {
+    border-color: #287fac;
+    background: linear-gradient(100deg, rgba(244, 123, 22, 0.12), rgba(40, 127, 172, 0.12));
+    color: #17603c;
+}
+
+/* Same cream canvas as Welcome/Bingo, arranged uniquely for Evaluation. */
+:host,
+.evaluation-page {
+    background:
+        radial-gradient(ellipse at -5% 8%, rgba(20, 76, 141, 0.18), transparent 48%),
+        radial-gradient(ellipse at 105% 3%, rgba(236, 165, 32, 0.2), transparent 46%),
+        radial-gradient(ellipse at 50% 112%, rgba(156, 36, 36, 0.075), transparent 45%),
+        linear-gradient(145deg, rgba(70, 160, 193, 0.035), transparent 42%),
+        var(--rstw-cream, #faf6ef);
+    background-attachment: fixed;
+}
+
+/* ============================================================
+   Formal evaluation treatment
+   ============================================================ */
+
+:host,
+.evaluation-page {
+    background:
+        linear-gradient(180deg, rgba(38, 81, 156, 0.055), transparent 340px),
+        #f4f6f8;
+    background-attachment: fixed;
+}
+
+.evaluation-page {
+    padding: clamp(1rem, 2.2vw, 2.25rem) clamp(0.75rem, 2vw, 2rem) 3rem;
+}
+
+.rstw-eval-header {
+    width: min(100%, 980px);
+    padding: 0.4rem 1rem clamp(1.25rem, 2vw, 1.8rem);
+}
+
+.eval-brand-lockup {
+    gap: 0.65rem;
+}
+
+.eval-dost-logo {
+    width: clamp(48px, 4.6vw, 64px);
+}
+
+.eval-brand-lockup strong {
+    font-size: clamp(0.88rem, 1.9vw, 1.55rem);
+    letter-spacing: -0.025em;
+}
+
+.eval-brand-lockup span {
+    font-size: clamp(0.58rem, 1vw, 0.82rem);
+}
+
+.eval-event-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 28px;
+    margin-top: 1.1rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid rgba(38, 81, 156, 0.22);
+    border-radius: 999px;
+    background: #fff;
+    color: #26519c;
+    font-size: clamp(0.62rem, 0.8vw, 0.72rem);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+}
+
+.rstw-eval-header h1 {
+    margin-top: 0.65rem;
+    color: #202b3b;
+    font-size: clamp(2rem, 3.5vw, 3.2rem);
+    letter-spacing: -0.025em;
+}
+
+.rstw-eval-header p {
+    width: min(100%, 700px);
+    color: #5f6875;
+    font-size: clamp(0.88rem, 1vw, 1rem);
+}
+
+.evaluation-content {
+    width: min(100%, 980px);
+}
+
+.panel {
+    overflow: hidden;
+    border: 1px solid #dfe4ea;
+    border-top: 5px solid #26519c;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 12px 34px rgba(32, 43, 59, 0.08);
+}
+
+.panel::before,
+.panel::after {
+    display: none;
+}
+
+.privacy-card,
+.personal-info-card,
+.question-card {
+    border: 1px solid #e0e5eb;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: none;
+}
+
+.privacy-card {
+    border-left: 4px solid #8f2529;
+    background: #fbfaf7;
+}
+
+.participant-strip {
+    border-radius: 9px;
+    background: #263b58;
+    box-shadow: none;
+}
+
+.section-kicker {
+    color: #26519c;
+}
+
+.section-heading h2,
+.completion-panel h2 {
+    color: #263b58;
+}
+
+.section-heading p {
+    color: #66707c;
+}
+
+.intro-box {
+    border-left-color: #26519c;
+    background: #eef4fa;
+    color: #3f5268;
+}
+
+.question-card {
+    position: relative;
+    padding-left: clamp(1.1rem, 2vw, 1.75rem);
+}
+
+.question-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    background: linear-gradient(#26519c, #46a0c1);
+}
+
+.question-title {
+    color: #26313f;
+}
+
+.choice-option,
+.rating-option {
+    border-color: #dfe4ea;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.choice-option:hover,
+.rating-option:hover {
+    border-color: #5386bf;
+    background: #f1f6fb;
+}
+
+.choice-option:has(input:checked),
+.rating-option:has(input:checked) {
+    border-color: #26519c;
+    background: #eaf1fa;
+    box-shadow: 0 0 0 2px rgba(38, 81, 156, 0.08);
+}
+
+.choice-option input,
+.rating-option input,
+.consent-option input {
+    accent-color: #26519c;
+}
+
+.field-group input,
+.field-group select,
+.response-box {
+    border-color: #cfd7e1;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.response-label {
+    border-bottom: 1px solid #e4e8ed;
+    background: #f7f9fb;
+    color: #46566a;
+}
+
+.btn-primary {
+    border-radius: 9px;
+    background: #26519c;
+    box-shadow: 0 7px 16px rgba(38, 81, 156, 0.2);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: #1f4586;
+}
+
+@media (max-width: 600px) {
+    .evaluation-page {
+        padding-inline: 0.6rem;
+    }
+
+    .rstw-eval-header {
+        padding-inline: 0.3rem;
+    }
+
+    .eval-brand-lockup {
+        align-items: center;
+    }
+
+    .eval-brand-lockup > div {
+        justify-items: center;
+        text-align: center;
+    }
+
+    .eval-brand-lockup strong {
+        max-width: 24ch;
+    }
+
+    .eval-event-label {
+        margin-top: 0.85rem;
+    }
+
+    .panel {
+        padding: 0.9rem;
+        border-radius: 11px;
+    }
+}
+
+/* ============================================================
+   FINAL EVALUATION THEME
+   This block intentionally follows all legacy styles.
+   ============================================================ */
+
+:host,
+.evaluation-page.fullbleed {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background-color: #faf6ef;
+    background-image:
+        radial-gradient(circle at 0% 0%, rgba(20, 76, 141, 0.23), transparent 45%),
+        radial-gradient(circle at 100% 0%, rgba(236, 165, 32, 0.25), transparent 46%),
+        radial-gradient(circle at 50% 100%, rgba(156, 36, 36, 0.1), transparent 45%);
+    background-attachment: fixed;
+}
+
+.form-panel .question-card {
+    position: relative;
+    overflow: hidden;
+    padding-left: clamp(1.25rem, 2vw, 1.8rem);
+    border: 1px solid #dce2e8;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: none;
+}
+
+.form-panel .question-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    display: block;
+    width: 5px;
+    height: auto;
+    background: linear-gradient(180deg, #d62d32 0%, #f0781c 49%, #287fac 100%);
+}
+
+.form-panel .choice-option,
+.form-panel .rating-option {
+    border: 2px solid #dfe4ea;
+    border-radius: 11px;
+    background: #f7f8fa;
+    box-shadow: none;
+}
+
+.form-panel .choice-option:hover,
+.form-panel .rating-option:hover {
+    border-color: #e2a26a;
+    background: #fbf7f1;
+}
+
+.form-panel .choice-option:has(input:checked),
+.form-panel .rating-option:has(input:checked) {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#f4f6f8, #f4f6f8) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 50%, #287fac 100%) border-box;
+    box-shadow: 0 3px 10px rgba(77, 54, 37, 0.08);
+}
+
+.form-panel .choice-option input,
+.form-panel .rating-option input,
+.form-panel .consent-option input {
+    accent-color: #9c2424;
+}
+
+.form-panel .privacy-card {
+    border: 1px solid #e0e4e8;
+    border-left: 5px solid #8f2529;
+    border-radius: 12px;
+    background: #fffdf9;
+}
+
+.form-panel .consent-option {
+    border: 1px solid #e8c78d;
+    background: #fffdf9;
+}
+
+.form-panel .response-box {
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background:
+        linear-gradient(#fff, #fff) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 50%, #287fac 100%) border-box;
+}
+
+.form-panel .response-label {
+    display: block;
+    padding: 0.7rem 1rem;
+    border: 0;
+    border-bottom: 1px solid #e6ddd2;
+    background: #f8f4ed;
+    color: #554d45;
+}
+
+.form-panel .response-box textarea {
+    display: block;
+    width: 100%;
+    min-height: 140px;
+    margin: 0;
+    padding: 1rem;
+    border: 0;
+    background: #fff;
+    text-align: left;
+    line-height: 1.5;
+}
+
+.form-panel .response-box textarea::placeholder {
+    color: #978b81;
+    font-style: normal;
+    text-align: left;
+}
+
+.form-panel .response-box:focus-within {
+    box-shadow: 0 0 0 3px rgba(214, 45, 50, 0.09);
+}
+
+/* Question cards match the formal Data Privacy treatment. */
+.form-panel .question-card {
+    border: 1px solid #e0e4e8;
+    background: #fffdf9;
+}
+
+.form-panel .question-card::before {
+    width: 5px;
+    background: #8f2529;
+}
+
+/* Unified formal card language based on the Data Privacy example. */
+.form-panel .privacy-card,
+.form-panel .personal-info-card,
+.form-panel .question-card,
+.form-panel .intro-box {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid #dfe3e8;
+    border-left: 6px solid #8f2529;
+    border-radius: 14px;
+    background: #fffdf9;
+    box-shadow: none;
+}
+
+/* Cascade lock for the stationary shared transition canvas. */
+:host,
+.evaluation-page.fullbleed {
+    background: transparent !important;
+}
+
+.evaluation-page.fullbleed {
+    view-transition-name: page-content;
+}
+
+/* Final responsive header and unanswered-choice lock. */
+.rstw-eval-header .eval-brand-lockup {
+    width: min(100%, 760px);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: clamp(54px, 6.5vw, 76px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(0.55rem, 1.2vw, 0.9rem);
+}
+
+.rstw-eval-header .eval-dost-logo { width: 100%; max-width: 76px; justify-self: end; }
+.rstw-eval-header .eval-brand-lockup > div { width: 100%; justify-items: center; text-align: center; }
+.rstw-eval-header .eval-brand-lockup strong,
+.rstw-eval-header .eval-brand-lockup span { width: 100%; text-align: center; }
+
+.form-panel .choice-option.no-option,
+.form-panel .choice-option.no-option:hover {
+    border: 1px solid #dfd4c7;
+    background: #fffdfa;
+}
+
+.form-panel .choice-option.no-option:has(input:checked) {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+}
+
+@media (max-width: 600px) {
+    .rstw-eval-header .eval-brand-lockup {
+        grid-template-columns: clamp(46px, 14vw, 62px) minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+    .rstw-eval-header .eval-brand-lockup strong { font-size: clamp(0.7rem, 3.7vw, 1rem); line-height: 1; }
+    .rstw-eval-header .eval-brand-lockup span { font-size: clamp(0.48rem, 2.5vw, 0.68rem); line-height: 1.05; }
+}
+
+/* Keep the DOST logo and title centered as a single responsive lockup. */
+.rstw-eval-header .eval-brand-lockup {
+    width: min(100%, 760px);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: clamp(54px, 6.5vw, 76px) minmax(0, 1fr);
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.55rem, 1.2vw, 0.9rem);
+}
+
+.rstw-eval-header .eval-dost-logo {
+    width: 100%;
+    max-width: 76px;
+    justify-self: end;
+}
+
+.rstw-eval-header .eval-brand-lockup > div {
+    width: 100%;
+    justify-items: center;
+    text-align: center;
+}
+
+.rstw-eval-header .eval-brand-lockup strong,
+.rstw-eval-header .eval-brand-lockup span {
+    width: 100%;
+    text-align: center;
+}
+
+/* Unanswered choices stay neutral. The RSTW gradient appears only when checked. */
+.form-panel .choice-option.no-option,
+.form-panel .choice-option.no-option:hover {
+    border: 1px solid #dfd4c7;
+    background: #fffdfa;
+    color: #26313f;
+}
+
+.form-panel .choice-option.no-option:has(input:checked) {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+}
+
+@media (max-width: 600px) {
+    .rstw-eval-header .eval-brand-lockup {
+        grid-template-columns: clamp(46px, 14vw, 62px) minmax(0, 1fr);
+        gap: 0.5rem;
+    }
+
+    .rstw-eval-header .eval-brand-lockup strong {
+        font-size: clamp(0.7rem, 3.7vw, 1rem);
+        line-height: 1;
+    }
+
+    .rstw-eval-header .eval-brand-lockup span {
+        font-size: clamp(0.48rem, 2.5vw, 0.68rem);
+        line-height: 1.05;
+    }
+}
+
+/* The shared app canvas stays still while only page content slides. */
+:host,
+.evaluation-page.fullbleed {
+    background: transparent !important;
+}
+
+.evaluation-page.fullbleed {
+    view-transition-name: page-content;
+}
+
+/* Compact completion state using the same formal RSTW visual language as
+   the evaluation form. */
+.completion-panel {
+    width: min(100%, 760px);
+    min-height: 0;
+    margin-inline: auto;
+    padding: clamp(1.4rem, 3vw, 2.4rem);
+    justify-content: flex-start;
+    border: 2px solid transparent;
+    border-radius: 14px;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+    box-shadow: 0 10px 24px rgba(70, 48, 39, 0.1);
+}
+
+.completion-panel .success-badge {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+    color: #263b58;
+}
+
+.completion-panel h2 {
+    margin: 1.25rem 0 0.35rem;
+    color: #68191e;
+}
+
+.completion-panel .participant-code {
+    margin: 0;
+    color: #604f45;
+}
+
+.completion-panel .participant-code strong {
+    background: linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+
+.completion-panel .next-step-card {
+    margin: 1.5rem auto 0;
+    padding: 1.15rem 1.25rem;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background:
+        linear-gradient(#fffaf2, #fffaf2) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+    box-shadow: none;
+}
+
+.completion-panel .next-step-card strong {
+    color: #68191e;
+}
+
+.completion-panel .next-step-card p {
+    color: #604f45;
+}
+
+.completion-panel .proceed-button {
+    margin-top: 1rem;
+    border: 1px solid #c6a15a;
+    background: linear-gradient(105deg, #761a20 0%, #67171c 72%, #263b58 100%);
+    box-shadow: 0 5px 12px rgba(55, 31, 31, 0.16);
+    color: #fffdf7;
+}
+
+.completion-panel .proceed-button:hover:not(:disabled) {
+    border-color: #d4b46f;
+    background: linear-gradient(105deg, #68151b 0%, #581318 72%, #20334d 100%);
+}
+
+@media (max-width: 600px) {
+    .completion-panel {
+        padding: 1.25rem 1rem;
+    }
+
+    .completion-panel h2 {
+        margin-top: 1rem;
+    }
+
+    .completion-panel .next-step-card {
+        margin-top: 1.15rem;
+        padding: 1rem;
+    }
+}
+
+.form-panel .participant-strip span {
+    font-weight: 900;
+}
+
+.form-panel .submit-button {
+    border: 1px solid #c6a15a;
+    background: linear-gradient(105deg, #761a20 0%, #67171c 72%, #263b58 100%);
+    box-shadow:
+        0 5px 12px rgba(55, 31, 31, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #fffdf7;
+    font-weight: 900;
+    letter-spacing: 0.075em;
+}
+
+.form-panel .submit-button:hover:not(:disabled) {
+    border-color: #d4b46f;
+    background: linear-gradient(105deg, #68151b 0%, #581318 72%, #20334d 100%);
+}
+
+.form-panel .submit-button:disabled {
+    border-color: #c8c0b5;
+    background: #aaa6a0;
+    box-shadow: none;
+}
+
+.form-panel .field-group input {
+    direction: ltr;
+    text-align: start;
+}
+
+.form-panel .field-group input::placeholder {
+    direction: ltr;
+    text-align: start;
+}
+
+/* Answers containing the standalone word "No" keep the requested flat,
+   hollow treatment in every interaction state. */
+.form-panel .choice-option.no-option,
+.form-panel .choice-option.no-option:hover,
+.form-panel .choice-option.no-option:has(input:checked) {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+    box-shadow: none;
+    color: #26313f;
+    transform: none;
+}
+
+.form-panel .choice-option.no-option input {
+    accent-color: #8f2529;
+}
+
+/* Hollow participant identity banner with RSTW gradient details. */
+.form-panel .participant-strip {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+    box-shadow: none;
+    color: #26313f;
+}
+
+.form-panel .participant-strip strong {
+    background: linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+
+.form-panel .personal-info-card,
+.form-panel .intro-box {
+    padding: clamp(1rem, 2vw, 1.6rem);
+}
+
+.form-panel .question-card::before {
+    display: none;
+}
+
+.form-panel .intro-box {
+    color: #684f41;
+}
+
+.form-panel .field-group input,
+.form-panel .field-group select,
+.form-panel .consent-option,
+.form-panel .choice-option,
+.form-panel .rating-option,
+.form-panel .response-box {
+    border: 1px solid #dfd4c7;
+    border-radius: 11px;
+    background: #fffdfa;
+    box-shadow: none;
+}
+
+.form-panel .choice-option:hover,
+.form-panel .rating-option:hover {
+    border-color: #b66a58;
+    background: #fff8f2;
+    transform: none;
+}
+
+.form-panel .choice-option:has(input:checked),
+.form-panel .rating-option:has(input:checked) {
+    border: 2px solid #8f2529;
+    background: #fbefeb;
+    box-shadow: none;
+}
+
+.form-panel .choice-option input,
+.form-panel .rating-option input,
+.form-panel .consent-option input {
+    accent-color: #8f2529;
+}
+
+.form-panel .field-group input:focus,
+.form-panel .field-group select:focus,
+.form-panel .response-box:focus-within {
+    border-color: #8f2529;
+    box-shadow: 0 0 0 3px rgba(143, 37, 41, 0.09);
+}
+
+.form-panel .response-label {
+    border-bottom: 1px solid #e5dbd0;
+    background: #f8f1e8;
+    color: #684f41;
+}
+
+.form-panel .response-box textarea {
+    background: #fffdfa;
+    direction: ltr;
+    text-align: start;
+}
+
+.form-panel .response-box textarea::placeholder {
+    direction: ltr;
+    text-align: start;
+}
+
+.form-panel .section-kicker {
+    background: none;
+    color: #294e91;
+    -webkit-text-fill-color: currentColor;
+}
+
+.form-panel .section-heading h2 {
+    color: #263b58;
+}
+
+/* Hollow selected state: white center with only an RSTW gradient outline. */
+.form-panel .choice-option:has(input:checked),
+.form-panel .rating-option:has(input:checked) {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+    box-shadow: none;
+}
+
+/* Final unanswered-choice correction. */
+.form-panel .choice-option.no-option,
+.form-panel .choice-option.no-option:hover {
+    border: 1px solid #dfd4c7;
+    background: #fffdfa;
+}
+
+.form-panel .choice-option.no-option:has(input:checked) {
+    border: 2px solid transparent;
+    background:
+        linear-gradient(#fffdfa, #fffdfa) padding-box,
+        linear-gradient(105deg, #d62d32 0%, #f0781c 52%, #287fac 100%) border-box;
+}
+
+.rstw-eval-header .eval-brand-lockup {
+    width: min(100%, 760px);
+    margin-inline: auto;
+    display: grid;
+    grid-template-columns: clamp(54px, 6.5vw, 76px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(0.55rem, 1.2vw, 0.9rem);
+}
+.rstw-eval-header .eval-dost-logo { width: 100%; max-width: 76px; justify-self: end; }
+.rstw-eval-header .eval-brand-lockup > div { width: 100%; justify-items: center; text-align: center; }
+.rstw-eval-header .eval-brand-lockup strong,
+.rstw-eval-header .eval-brand-lockup span { width: 100%; text-align: center; }
+
+@media (max-width: 600px) {
+    .rstw-eval-header .eval-brand-lockup { grid-template-columns: clamp(46px, 14vw, 62px) minmax(0, 1fr); gap: 0.5rem; }
+    .rstw-eval-header .eval-brand-lockup strong { font-size: clamp(0.7rem, 3.7vw, 1rem); line-height: 1; }
+    .rstw-eval-header .eval-brand-lockup span { font-size: clamp(0.48rem, 2.5vw, 0.68rem); line-height: 1.05; }
+}
+
+/* Final compact header/completion alignment. */
+.rstw-eval-header .eval-brand-lockup {
+    width: fit-content;
+    max-width: 100%;
+    grid-template-columns: clamp(58px, 5.5vw, 76px) auto;
+    gap: clamp(0.65rem, 1vw, 0.9rem);
+}
+
+.rstw-eval-header .eval-brand-lockup > div {
+    width: auto;
+    justify-items: center;
+}
+
+.rstw-eval-header .eval-brand-lockup strong {
+    width: auto;
+    white-space: nowrap;
+}
+
+.completion-panel {
+    width: min(calc(100% - 1rem), 720px) !important;
+    min-height: 0 !important;
+    padding: clamp(1.25rem, 2.5vw, 2rem) !important;
+    text-align: center;
+}
+
+.completion-panel .success-badge {
+    margin-inline: auto;
+}
+
+.completion-panel h2 {
+    margin-top: 1rem;
+    font-size: clamp(1.75rem, 4vw, 2.7rem);
+}
+
+.completion-panel .next-step-card {
+    width: min(100%, 600px);
+    margin-top: 1.15rem;
+    text-align: left;
+}
+
+.completion-panel .proceed-button {
+    display: block;
+    width: min(100%, 600px);
+    min-height: 52px;
+    margin: 0.9rem auto 0;
+}
+
+@media (max-width: 600px) {
+    .rstw-eval-header .eval-brand-lockup {
+        width: 100%;
+        grid-template-columns: clamp(46px, 14vw, 60px) minmax(0, 1fr);
+    }
+
+    .rstw-eval-header .eval-brand-lockup > div {
+        width: 100%;
+    }
+
+    .rstw-eval-header .eval-brand-lockup strong {
+        width: 100%;
+        white-space: normal;
+    }
+}
+
+/* This must remain last: the app shell owns the stationary cream canvas. */
+:host,
+.evaluation-page.fullbleed {
+    background: transparent !important;
+}
+
+.evaluation-page.fullbleed {
+    view-transition-name: page-content;
+}

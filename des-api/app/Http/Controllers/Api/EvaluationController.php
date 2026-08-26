@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Evaluation;
 use App\Models\EvaluationAnswer;
 use App\Models\EvaluationQuestion;
+use App\Models\ManualCard;
 use App\Models\GameSession;
 use App\Models\Participant;
 use App\Services\BoothProgressService;
@@ -19,9 +20,9 @@ class EvaluationController extends Controller
 {
     private const AFFILIATIONS = [
         'Government',
-        'Private',
-        'Academe',
-        'Organization/Association',
+        'Private Sector',
+        'Academia',
+        'Non-Profit / NGO',
         'Individual',
         'Other',
     ];
@@ -87,9 +88,7 @@ class EvaluationController extends Controller
 
             'bingo_complete' =>
                 (bool)
-                $progress[
-                    'is_complete'
-                ],
+                ($progress['is_complete'] || $participant->is_plan_b),
 
             'evaluation_completed' =>
                 (bool)
@@ -129,10 +128,23 @@ class EvaluationController extends Controller
                     $participant
                 );
 
+        $manualCardReady =
+            ManualCard::query()
+                ->where('participant_id', $participant->id)
+                ->where('booth_completed', true)
+                ->exists();
+
+        $planBReady =
+            (bool) $participant->is_plan_b;
+
         if (
             !$progress[
                 'is_complete'
             ]
+            &&
+            !$manualCardReady
+            &&
+            !$planBReady
         ) {
             return response()->json([
                 'message' =>
@@ -210,10 +222,15 @@ class EvaluationController extends Controller
                     $participant
                 );
 
+        $planBReady =
+            (bool) $participant->is_plan_b;
+
         if (
             !$progress[
                 'is_complete'
             ]
+            &&
+            !$planBReady
         ) {
             return response()->json([
                 'message' =>
@@ -267,7 +284,7 @@ class EvaluationController extends Controller
                  * Personal Information
                  */
                 'personal_information' => [
-                    'nullable',
+                    'required',
                     'array',
                 ],
 
@@ -278,7 +295,7 @@ class EvaluationController extends Controller
                 ],
 
                 'personal_information.affiliation' => [
-                    'nullable',
+                    'required',
                     'string',
 
                     Rule::in(
@@ -287,9 +304,9 @@ class EvaluationController extends Controller
                 ],
 
                 'personal_information.contact_number' => [
-                    'nullable',
+                    'required',
                     'string',
-                    'max:50',
+                    'regex:/^\d{11}$/',
                 ],
 
                 /*
@@ -612,6 +629,10 @@ class EvaluationController extends Controller
                         $participant,
                         $evaluation
                     );
+
+                    ManualCard::query()
+                        ->where('participant_id', $participant->id)
+                        ->update(['evaluation_completed' => true]);
 
                     return $evaluation
                         ->fresh([

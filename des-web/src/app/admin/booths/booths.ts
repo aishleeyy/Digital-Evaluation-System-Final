@@ -178,6 +178,21 @@ export class Booths implements OnInit {
     );
 
 
+  cropSourceUrl =
+    signal<string | null>(
+      null
+    );
+
+
+  cropX = signal<number>(50);
+
+
+  cropY = signal<number>(50);
+
+
+  cropZoom = signal<number>(1);
+
+
   selectedLogoFile:
     File | null =
       null;
@@ -370,6 +385,9 @@ export class Booths implements OnInit {
     );
 
 
+    this.resetCropControls();
+
+
     this.selectedLogoFile =
       null;
 
@@ -462,6 +480,9 @@ export class Booths implements OnInit {
     );
 
 
+    this.resetCropControls();
+
+
     this.selectedLogoFile =
       null;
 
@@ -493,6 +514,9 @@ export class Booths implements OnInit {
 
     this.selectedLogoFile =
       null;
+
+
+    this.resetCropControls();
 
 
     this.removeExistingLogo.set(
@@ -669,6 +693,16 @@ export class Booths implements OnInit {
             reader.result
           );
 
+
+          this.cropSourceUrl.set(
+            reader.result
+          );
+
+
+          this.cropX.set(50);
+          this.cropY.set(50);
+          this.cropZoom.set(1);
+
         }
         else {
 
@@ -699,6 +733,155 @@ export class Booths implements OnInit {
   }
 
 
+  async applyImageCrop():
+    Promise<void> {
+
+    const source = this.cropSourceUrl();
+
+
+    if (!source) {
+      return;
+    }
+
+
+    try {
+
+      const image = new Image();
+
+
+      image.src = source;
+
+
+      await image.decode();
+
+
+      const baseSize = Math.min(
+        image.naturalWidth,
+        image.naturalHeight
+      );
+
+
+      const sourceSize =
+        baseSize / this.cropZoom();
+
+
+      const sourceX =
+        (image.naturalWidth - sourceSize)
+        * (this.cropX() / 100);
+
+
+      const sourceY =
+        (image.naturalHeight - sourceSize)
+        * (this.cropY() / 100);
+
+
+      const canvas =
+        document.createElement('canvas');
+
+
+      canvas.width = 800;
+      canvas.height = 800;
+
+
+      const context =
+        canvas.getContext('2d');
+
+
+      if (!context) {
+        throw new Error('Canvas is unavailable.');
+      }
+
+
+      context.drawImage(
+        image,
+        sourceX,
+        sourceY,
+        sourceSize,
+        sourceSize,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+
+
+      const blob = await new Promise<Blob | null>(
+        resolve => canvas.toBlob(
+          resolve,
+          'image/webp',
+          0.92
+        )
+      );
+
+
+      if (!blob) {
+        throw new Error('Unable to create cropped image.');
+      }
+
+
+      const originalName =
+        this.selectedLogoFile?.name
+        ||
+        'booth-image';
+
+
+      const croppedFile = new File(
+        [blob],
+        `${originalName.replace(/\.[^.]+$/, '')}-cropped.webp`,
+        {
+          type: 'image/webp'
+        }
+      );
+
+
+      this.selectedLogoFile =
+        croppedFile;
+
+
+      const croppedPreviewUrl =
+        URL.createObjectURL(blob);
+
+
+      this.previewLogoUrl.set(
+        croppedPreviewUrl
+      );
+
+
+      this.cropSourceUrl.set(
+        croppedPreviewUrl
+      );
+
+
+      this.cropX.set(50);
+      this.cropY.set(50);
+      this.cropZoom.set(1);
+
+    }
+    catch (error) {
+
+      console.error(
+        'Unable to crop booth image:',
+        error
+      );
+
+
+      alert(
+        'Unable to crop this image. Please try another JPG, PNG, or WEBP file.'
+      );
+    }
+  }
+
+
+  private resetCropControls():
+    void {
+
+    this.cropSourceUrl.set(null);
+    this.cropX.set(50);
+    this.cropY.set(50);
+    this.cropZoom.set(1);
+  }
+
+
   /*
   |--------------------------------------------------------------------------
   | REMOVE CUSTOM IMAGE
@@ -710,6 +893,9 @@ export class Booths implements OnInit {
 
     this.selectedLogoFile =
       null;
+
+
+    this.resetCropControls();
 
 
     this.previewLogoUrl.set(

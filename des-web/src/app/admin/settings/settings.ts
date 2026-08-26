@@ -879,10 +879,6 @@ export class Settings implements OnInit {
     this.adminAuthorizationToken =
       ticket;
 
-    this.showAdminForm.set(
-      true
-    );
-
     this.adminPassword =
       '';
 
@@ -929,6 +925,10 @@ export class Settings implements OnInit {
       this.adminEmail =
         admin.email;
     }
+
+    this.showAdminForm.set(
+      true
+    );
   }
 
   closeAdminForm():

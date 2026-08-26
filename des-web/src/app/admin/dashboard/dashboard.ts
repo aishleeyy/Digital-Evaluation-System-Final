@@ -10,7 +10,16 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
     styleUrls: ['./dashboard.scss']
 })
 export class AdminDashboard {
+    pageEntering = true;
+
     constructor(private router: Router) { }
+
+    onRouteActivated(): void {
+        this.pageEntering = false;
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => this.pageEntering = true);
+        });
+    }
 
     logout(): void {
         localStorage.removeItem('admin_token');

@@ -107,6 +107,9 @@ interface ManualCardRow {
   prize:
     string | null;
 
+  contact_number:
+    string | null;
+
 
   prize_status:
     ManualPrizeStatus;
@@ -273,6 +276,12 @@ export class ManualCards
       false
     );
 
+  releaseConfirmCard =
+    signal<ManualCardRow | null>(null);
+
+  releaseBusy =
+    signal(false);
+
 
   formMode =
     signal<
@@ -311,6 +320,9 @@ export class ManualCards
    * Manual Card is the physical fallback.
    */
   prizeName =
+    '';
+
+  contactNumber =
     '';
 
 
@@ -783,21 +795,21 @@ export class ManualCards
 
 
       this.cardNumber =
-        this.nextCardNumber();
+        '';
 
 
       this.eventDayId =
-        this.defaultEventDayId();
+        null;
 
 
       this.adminId =
-        this.admins()[0]
-          ?.id
-        ??
         null;
 
 
       this.prizeName =
+        '';
+
+      this.contactNumber =
         '';
 
 
@@ -860,6 +872,11 @@ export class ManualCards
         ||
         '';
 
+      this.contactNumber =
+        card.contact_number
+        ||
+        '';
+
 
       this.prizeStatus =
         card.prize_status
@@ -900,9 +917,43 @@ export class ManualCards
     this.prizeName =
       '';
 
+    this.contactNumber =
+      '';
+
 
     this.prizeStatus =
       'UNCLAIMED';
+  }
+
+  openReleaseConfirmation(card: ManualCardRow): void {
+    if (card.prize_status === 'CLAIMED') return;
+    this.releaseConfirmCard.set(card);
+  }
+
+  closeReleaseConfirmation(): void {
+    if (!this.releaseBusy()) this.releaseConfirmCard.set(null);
+  }
+
+  async confirmPrizeRelease(): Promise<void> {
+    const card = this.releaseConfirmCard();
+    if (!card || this.releaseBusy()) return;
+    this.releaseBusy.set(true);
+    this.clearMessages();
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/admin/manual-cards/${card.id}/release-prize`,
+        { method: 'PATCH', headers: this.authHeaders(true) }
+      );
+      if (!response.ok) throw new Error(await this.readError(response));
+      this.releaseConfirmCard.set(null);
+      await this.loadAll();
+      this.successMessage.set('Prize release confirmed. This status is now permanently locked.');
+    } catch (error) {
+      this.errorMessage.set(error instanceof Error ? error.message : 'Unable to confirm prize release.');
+    } finally {
+      this.releaseBusy.set(false);
+    }
   }
 
 
@@ -936,7 +987,7 @@ export class ManualCards
     ) {
 
       this.errorMessage.set(
-        'Card Number, Event Day, Prize, Status, and Admin are required.'
+        'Card Number, Event Day, Prize, and Admin are required.'
       );
 
 
@@ -1051,6 +1102,11 @@ export class ManualCards
                   this
                     .prizeName
                     .trim(),
+
+                contact_number:
+                  this.contactNumber.trim()
+                  ||
+                  null,
 
                 prize_status:
                   this.prizeStatus

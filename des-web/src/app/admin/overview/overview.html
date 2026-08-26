@@ -11,6 +11,17 @@
             and prize data
         </p>
 
+        <div class="live-status" aria-live="polite">
+            <span class="live-dot"></span>
+            <strong>LIVE</strong>
+            <span>
+                Refreshes every 5 seconds
+                @if (lastUpdated()) {
+                    · Updated {{ lastUpdated() }}
+                }
+            </span>
+        </div>
+
     </div>
 
 

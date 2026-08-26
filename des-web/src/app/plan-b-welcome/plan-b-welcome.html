@@ -1,0 +1,27 @@
+<main class="plan-b-page fullbleed">
+  <section class="welcome-card">
+    <header class="dost-lockup">
+      <img src="DOST.svg.webp" alt="Department of Science and Technology logo" />
+      <div>
+        <h1>DEPARTMENT OF SCIENCE AND TECHNOLOGY</h1>
+        <p><b>Science,</b> <strong>Technology,</strong> &amp; <em>Digital Innovation</em></p>
+        <small>Driving Food Security, Sustainable Energy, &amp; National Resilience</small>
+      </div>
+    </header>
+
+    <img class="rstw-logo" src="RSTW.png" alt="RSTW 2026" />
+
+    <h2>Participant Evaluation</h2>
+    <p class="intro">
+      Finished your physical booth card? Start the evaluation, then spin the wheel for your prize chance.
+    </p>
+
+    @if (error()) {
+      <div class="error-message">{{ error() }}</div>
+    }
+
+    <button type="button" [disabled]="loading()" (click)="startEvaluation()">
+      {{ loading() ? 'STARTING…' : 'START EVALUATION' }}
+    </button>
+  </section>
+</main>

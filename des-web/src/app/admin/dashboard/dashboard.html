@@ -25,8 +25,8 @@
 
     <!-- Main View Container -->
     <main class="admin-content">
-        <div class="admin-view-container">
-            <router-outlet></router-outlet>
+        <div class="admin-view-container" [class.page-entering]="pageEntering">
+            <router-outlet (activate)="onRouteActivated()"></router-outlet>
         </div>
     </main>
 </div>

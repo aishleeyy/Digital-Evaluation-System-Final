@@ -614,6 +614,28 @@
                                     previewLogoUrl()
                                 "
 
+                                [style.object-position]="
+                                    cropX()
+                                    +
+                                    '% '
+                                    +
+                                    cropY()
+                                    +
+                                    '%'
+                                "
+
+                                [style.transform]="
+                                    cropSourceUrl()
+                                        ?
+                                    'scale('
+                                    +
+                                    cropZoom()
+                                    +
+                                    ')'
+                                        :
+                                    'none'
+                                "
+
                                 alt="
                                     Custom Booth
                                     Image Preview
@@ -705,6 +727,64 @@
                         </span>
 
                     </div>
+
+                    @if (
+                        cropSourceUrl()
+                    ) {
+
+                    <div class="crop-editor">
+
+                        <strong>Edit circular photo crop</strong>
+
+                        <label>
+                            Horizontal position
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                [ngModel]="cropX()"
+                                (ngModelChange)="cropX.set(+$event)"
+                            />
+                        </label>
+
+                        <label>
+                            Vertical position
+                            <input
+                                type="range"
+                                min="0"
+                                max="100"
+                                [ngModel]="cropY()"
+                                (ngModelChange)="cropY.set(+$event)"
+                            />
+                        </label>
+
+                        <label>
+                            Zoom
+                            <input
+                                type="range"
+                                min="1"
+                                max="3"
+                                step="0.05"
+                                [ngModel]="cropZoom()"
+                                (ngModelChange)="cropZoom.set(+$event)"
+                            />
+                        </label>
+
+                        <button
+                            type="button"
+                            class="btn-apply-crop"
+                            (click)="applyImageCrop()"
+                        >
+                            Apply Square Crop
+                        </button>
+
+                        <small>
+                            The saved square image will fill the fixed circle on participant Bingo cards.
+                        </small>
+
+                    </div>
+
+                    }
 
                 </div>
 

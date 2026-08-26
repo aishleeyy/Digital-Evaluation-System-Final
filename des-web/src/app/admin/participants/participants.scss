@@ -587,7 +587,7 @@ PRIZE CLAIM SCANNER
 
 
 .prize-scanner-modal {
-    width: min(100%, 620px);
+    width: min(100%, 520px);
 
     max-height: calc(100dvh - 40px);
 
@@ -695,7 +695,8 @@ PRIZE CLAIM SCANNER
 .prize-scanner-reader {
     width: 100%;
 
-    min-height: 300px;
+    min-height: 270px;
+    aspect-ratio: 4 / 3;
 
     overflow: hidden;
 
@@ -712,6 +713,8 @@ PRIZE CLAIM SCANNER
 
 .prize-scanner-reader video {
     border-radius: 14px;
+    object-fit: cover;
+    transform: scaleX(-1);
 }
 
 
@@ -885,17 +888,17 @@ PRIZE RELEASE TABLE BUTTON
 
     justify-content: center;
 
-    min-width: 92px;
+    min-width: 74px;
 
-    min-height: 30px;
+    min-height: 26px;
 
     padding:
-        6px
-        10px;
+        4px
+        8px;
 
     border-radius: 999px;
 
-    font-size: 11px;
+    font-size: 10px;
 
     font-weight: 900;
 

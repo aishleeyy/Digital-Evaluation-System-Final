@@ -77,9 +77,9 @@
 
 /* Req #14: Booth Requirement Mode */
 .mode-toggle {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
     margin-bottom: 1.25rem;
 }
 
@@ -94,6 +94,14 @@
     background: var(--rstw-cream-alt);
     cursor: pointer;
     font-family: var(--font-body);
+    min-height: 112px;
+
+    > div {
+        display: flex;
+        min-width: 0;
+        height: 100%;
+        flex-direction: column;
+    }
 
     .mode-radio {
         margin-top: 3px;
@@ -114,6 +122,7 @@
         margin: 2px 0 0;
         font-size: 0.8rem;
         color: var(--rstw-ink-muted);
+        line-height: 1.45;
     }
 
     &.active {
@@ -124,6 +133,16 @@
             border-color: var(--rstw-maroon-start);
             background: radial-gradient(circle, var(--rstw-maroon-start) 0 45%, transparent 50%);
         }
+    }
+}
+
+@media (max-width: 720px) {
+    .mode-toggle {
+        grid-template-columns: 1fr;
+    }
+
+    .mode-option {
+        min-height: 0;
     }
 }
 
@@ -498,6 +517,26 @@
     background: #fffdf8;
     box-shadow: 0 24px 70px rgba(43, 18, 12, 0.28);
     font-family: var(--font-body);
+}
+
+.admin-account-modal {
+    width: min(560px, 100%);
+    border-top: 4px solid var(--rstw-maroon-start);
+}
+
+.authorized-eyebrow {
+    color: #237447;
+}
+
+.admin-form-intro {
+    margin: 7px 0 0;
+    color: var(--rstw-ink-muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.admin-form-error {
+    margin-top: 14px;
 }
 
 .admin-form-header {

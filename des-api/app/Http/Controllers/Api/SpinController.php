@@ -676,6 +676,10 @@ class SpinController extends Controller
             'prize_name' =>
                 $prize->name,
 
+            'claim_qr_value' =>
+                'RSTW-PRIZE:'
+                . $session->prize_code,
+
             'message' =>
                 "Congratulations! You won {$prize->name}!",
         ];

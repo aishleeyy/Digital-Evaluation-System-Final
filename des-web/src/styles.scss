@@ -52,47 +52,47 @@ body {
     overflow-x: hidden;
 }
 
-/* Smooth participant-page navigation. Browsers without the View Transition
-   API simply keep the normal instant Angular navigation. */
-::view-transition-old(root) {
-    animation: rstw-page-out 260ms cubic-bezier(0.4, 0, 1, 1) both;
+/* Smooth navigation for every route, including participant and admin pages.
+   Browsers without the View Transition API keep normal Angular navigation. */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
 }
 
-::view-transition-new(root) {
-    animation: rstw-page-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+::view-transition-old(page-content) {
+    animation: rstw-page-out 560ms cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+::view-transition-new(page-content) {
+    animation: rstw-page-in 560ms cubic-bezier(0.65, 0, 0.35, 1) both;
 }
 
 @keyframes rstw-page-out {
     from {
-        opacity: 1;
-        transform: scale(1);
-        filter: blur(0);
+        transform: translateX(0);
     }
 
     to {
-        opacity: 0;
-        transform: scale(0.985);
-        filter: blur(2px);
+        transform: translateX(100%);
     }
 }
 
 @keyframes rstw-page-in {
     from {
-        opacity: 0;
-        transform: translateY(18px) scale(0.99);
-        filter: blur(3px);
+        transform: translateX(-100%);
     }
 
     to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0);
+        transform: translateX(0);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-old(root),
-    ::view-transition-new(root) {
+    ::view-transition-new(root),
+    ::view-transition-old(page-content),
+    ::view-transition-new(page-content) {
         animation-duration: 1ms;
     }
 }

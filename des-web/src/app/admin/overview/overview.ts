@@ -1,5 +1,6 @@
 import {
   Component,
+  OnDestroy,
   OnInit,
   signal
 } from '@angular/core';
@@ -74,7 +75,11 @@ type ReportFormat =
   ]
 })
 export class Overview
-  implements OnInit {
+  implements OnInit, OnDestroy {
+
+  private refreshTimer:
+    ReturnType<typeof setInterval> | null =
+      null;
 
   /*
   |--------------------------------------------------------------------------
@@ -104,6 +109,10 @@ export class Overview
 
   evaluationsCount =
     signal<number>(0);
+
+
+  lastUpdated =
+    signal<string>('');
 
 
   /*
@@ -188,6 +197,22 @@ export class Overview
   ngOnInit(): void {
 
     void this.bootstrap();
+
+    this.refreshTimer = setInterval(
+      () => {
+        void this.fetchOverviewMetrics(true);
+      },
+      5000
+    );
+  }
+
+
+  ngOnDestroy(): void {
+
+    if (this.refreshTimer) {
+      clearInterval(this.refreshTimer);
+      this.refreshTimer = null;
+    }
   }
 
 
@@ -328,12 +353,16 @@ export class Overview
   |--------------------------------------------------------------------------
   */
 
-  async fetchOverviewMetrics():
+  async fetchOverviewMetrics(
+    silent = false
+  ):
     Promise<void> {
 
-    this.loading.set(
-      true
-    );
+    if (!silent) {
+      this.loading.set(
+        true
+      );
+    }
 
 
     try {
@@ -499,6 +528,18 @@ export class Overview
       );
 
 
+      this.lastUpdated.set(
+        new Date().toLocaleTimeString(
+          [],
+          {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          }
+        )
+      );
+
+
       /*
       |--------------------------------------------------------------------------
       | Game Integration
@@ -535,9 +576,11 @@ export class Overview
 
     } finally {
 
-      this.loading.set(
-        false
-      );
+      if (!silent) {
+        this.loading.set(
+          false
+        );
+      }
     }
   }
 

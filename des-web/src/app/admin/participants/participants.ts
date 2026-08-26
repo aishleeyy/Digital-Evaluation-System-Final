@@ -89,6 +89,9 @@ interface ParticipantListRow {
   registered_event_day_id:
     number | null;
 
+  participation_mode?:
+    'digital' | 'plan_b';
+
   completed:
     number;
 
@@ -485,6 +488,10 @@ export class Participants
   private handlingPrizeScan =
     false;
 
+  private participantRefreshTimer:
+    ReturnType<typeof setInterval> | null =
+      null;
+
 
   /*
   |--------------------------------------------------------------------------
@@ -527,11 +534,21 @@ export class Participants
     void this.fetchEventDays();
 
     void this.fetchParticipantsList();
+
+    this.participantRefreshTimer =
+      setInterval(
+        () => void this.fetchParticipantsList(true),
+        5000
+      );
   }
 
 
   ngOnDestroy():
     void {
+
+    if (this.participantRefreshTimer) {
+      clearInterval(this.participantRefreshTimer);
+    }
 
     void this.stopPrizeClaimCamera();
   }
@@ -704,12 +721,14 @@ export class Participants
   |--------------------------------------------------------------------------
   */
 
-  async fetchParticipantsList():
+  async fetchParticipantsList(
+    silent = false
+  ):
     Promise<void> {
 
-    this.loadingList.set(
-      true
-    );
+    if (!silent) {
+      this.loadingList.set(true);
+    }
 
 
     try {
@@ -847,9 +866,9 @@ export class Participants
     }
     finally {
 
-      this.loadingList.set(
-        false
-      );
+      if (!silent) {
+        this.loadingList.set(false);
+      }
     }
   }
 
@@ -1660,6 +1679,11 @@ export class Participants
 
         await this.checkParticipant();
       }
+
+      setTimeout(
+        () => void this.closePrizeClaimScanner(),
+        650
+      );
 
     }
     catch (

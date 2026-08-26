@@ -191,6 +191,11 @@ Route::middleware(
                 ]
             );
 
+            Route::patch(
+                '/admin/manual-cards/{manualCard}/release-prize',
+                [ManualCardController::class, 'releasePrize']
+            );
+
 
             Route::post(
                 '/admin/events/{event}/activate',
@@ -764,6 +769,11 @@ Route::post(
         ParticipantController::class,
         'register',
     ]
+);
+
+Route::post(
+    '/participants/plan-b/register',
+    [ParticipantController::class, 'registerPlanB']
 );
 
 

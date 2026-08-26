@@ -1,14 +1,19 @@
 <div class="evaluation-page fullbleed">
 
   <header class="rstw-eval-header">
+    <div class="eval-brand-lockup">
+      <img class="eval-dost-logo" src="DOST.svg.webp" alt="DOST logo" />
+      <div>
+        <strong>DEPARTMENT OF SCIENCE AND TECHNOLOGY</strong>
+        <span><b>Science,</b> <b>Technology,</b> &amp; <b>Digital Innovation</b></span>
+      </div>
+    </div>
 
-    <span class="eyebrow">
-      DOST CENTRAL LUZON • RSTW 2026
+    <span class="eval-event-label">
+      RSTW 2026 • PARTICIPANT FEEDBACK
     </span>
 
-    <h1>
-      EVENT EVALUATION
-    </h1>
+    <h1>EVENT EVALUATION</h1>
 
     <p>
       Help us improve future Regional Science,
@@ -309,7 +314,7 @@
 
             <p>
               Please provide the information below.
-              Name is optional.
+              Name is optional. Affiliation and contact number are required.
             </p>
 
           </div>
@@ -344,9 +349,7 @@
 
                 maxlength="255"
 
-                placeholder="
-                  Enter your name
-                "
+                placeholder="Enter your name"
               />
 
             </label>
@@ -357,10 +360,13 @@
 
               <span>
                 Affiliation
+                <strong class="required-mark">*</strong>
               </span>
 
 
               <select
+
+                required
 
                 [ngModel]="
                   affiliation()
@@ -405,27 +411,34 @@
 
               <span>
                 Contact Number
+                <strong class="required-mark">*</strong>
               </span>
 
 
               <input
                 type="tel"
 
+                inputmode="numeric"
+
+                pattern="[0-9]{11}"
+
+                required
+
                 [ngModel]="
                   contactNumber()
                 "
 
                 (ngModelChange)="
-                  contactNumber.set(
+                  updateContactNumber(
                     $event
                   )
                 "
 
-                maxlength="50"
+                minlength="11"
 
-                placeholder="
-                  e.g. 09XXXXXXXXX
-                "
+                maxlength="11"
+
+                placeholder="09XXXXXXXXX"
               />
 
             </label>
@@ -535,7 +548,10 @@
                       track option
                     ) {
 
-                      <label class="choice-option">
+                      <label
+                        class="choice-option"
+                        [class.no-option]="isNoOption(option)"
+                      >
 
                         <input
                           type="checkbox"
@@ -591,7 +607,10 @@
                       track option
                     ) {
 
-                      <label class="choice-option">
+                      <label
+                        class="choice-option"
+                        [class.no-option]="isNoOption(option)"
+                      >
 
                         <input
                           type="radio"
@@ -713,8 +732,10 @@
                 <!-- TEXT -->
                 @else {
 
-                  <textarea
-                    rows="4"
+                  <div class="response-box">
+                    <span class="response-label">YOUR RESPONSE</span>
+                    <textarea
+                      rows="4"
 
                     [ngModel]="
                       answerFor(
@@ -729,10 +750,9 @@
                       )
                     "
 
-                    placeholder="
-                      Type your response here...
-                    "
-                  ></textarea>
+                      placeholder="Share your thoughts or suggestions…"
+                    ></textarea>
+                  </div>
 
                 }
 
@@ -835,7 +855,10 @@
                       track option
                     ) {
 
-                      <label class="choice-option">
+                      <label
+                        class="choice-option"
+                        [class.no-option]="isNoOption(option)"
+                      >
 
                         <input
                           type="checkbox"
@@ -890,7 +913,10 @@
                       track option
                     ) {
 
-                      <label class="choice-option">
+                      <label
+                        class="choice-option"
+                        [class.no-option]="isNoOption(option)"
+                      >
 
                         <input
                           type="radio"
@@ -1010,8 +1036,10 @@
 
                 @else {
 
-                  <textarea
-                    rows="4"
+                  <div class="response-box">
+                    <span class="response-label">YOUR RESPONSE</span>
+                    <textarea
+                      rows="4"
 
                     [ngModel]="
                       answerFor(
@@ -1026,10 +1054,9 @@
                       )
                     "
 
-                    placeholder="
-                      Type your response here...
-                    "
-                  ></textarea>
+                      placeholder="Share your thoughts or suggestions…"
+                    ></textarea>
+                  </div>
 
                 }
 

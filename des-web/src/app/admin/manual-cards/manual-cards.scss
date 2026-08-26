@@ -75,7 +75,7 @@ table {
   th,
   td {
     padding: 14px 13px;
-    text-align: left;
+    text-align: center;
     border-bottom: 1px solid var(--rstw-border);
     vertical-align: middle;
   }
@@ -92,6 +92,7 @@ table {
   td {
     color: var(--rstw-ink);
     font-size: 0.82rem;
+    text-align: center;
   }
 
   tbody tr:hover {
@@ -145,7 +146,41 @@ table {
     background: #e9f7ec;
     color: #236c38;
   }
+
+  border: 1px solid #e2bd6a;
+  cursor: pointer;
+
+  &:disabled {
+    border-color: #b5d8bd;
+    cursor: default;
+  }
 }
+
+.release-modal {
+  width: min(430px, 100%);
+  padding: 26px;
+  border: 1px solid var(--rstw-border);
+  border-radius: 20px;
+  background: #fffdf8;
+  box-shadow: 0 28px 75px rgba(43, 18, 12, .28);
+  font-family: var(--font-body);
+
+  h2 { margin: 6px 0 10px; color: var(--rstw-maroon-end); }
+  p { color: var(--rstw-ink-muted); line-height: 1.5; }
+}
+
+.release-summary {
+  display: grid;
+  gap: 3px;
+  margin: 18px 0;
+  padding: 14px;
+  border: 1px solid var(--rstw-border);
+  border-radius: 12px;
+  background: var(--rstw-cream-alt);
+  strong { color: var(--rstw-maroon-end); }
+}
+
+.release-actions { display: flex; justify-content: flex-end; gap: 9px; }
 
 .state-box {
   display: grid;

@@ -4,6 +4,7 @@ import { Welcome } from './welcome/welcome';
 import { Bingo } from './bingo/bingo';
 import { Evaluation } from './evaluation/evaluation';
 import { Spin } from './spin/spin';
+import { PlanBWelcome } from './plan-b-welcome/plan-b-welcome';
 
 // Admin
 import { adminAuthGuard } from './admin/auth.guard';
@@ -35,6 +36,11 @@ export const routes: Routes = [
     {
         path: 'bingo',
         component: Bingo,
+    },
+
+    {
+        path: 'evaluation/plan-b',
+        component: PlanBWelcome,
     },
 
     {

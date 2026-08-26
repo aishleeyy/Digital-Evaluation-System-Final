@@ -32,6 +32,9 @@ interface SpinResult {
   prize_name:
     string | null;
 
+  claim_qr_value?:
+    string | null;
+
   message:
     string;
 }
@@ -144,6 +147,12 @@ export class Spin
       ''
     );
 
+  planBMode =
+    signal(false);
+
+  leaving =
+    signal(false);
+
 
   loading =
     signal(
@@ -224,6 +233,25 @@ export class Spin
     );
 
 
+  claimQrImageUrl(
+    value:
+      string | null | undefined
+  ):
+    string {
+
+    if (!value) {
+      return '';
+    }
+
+
+    return (
+      'https://api.qrserver.com/v1/create-qr-code/'
+      +
+      `?size=300x300&margin=10&data=${encodeURIComponent(value)}`
+    );
+  }
+
+
   private refreshTimer:
     ReturnType<
       typeof setInterval
@@ -234,18 +262,18 @@ export class Spin
   private readonly segmentColors:
     string[] = [
 
-      '#8b1f26',
-      '#df9822',
-      '#f1cd70',
-      '#9d292e',
-      '#e4ad32',
-      '#f4da8d',
-      '#74171d',
-      '#c87b24',
-      '#edc45f',
-      '#a93438',
-      '#d79a2d',
-      '#f0d89c'
+      '#ff6548',
+      '#f5b04b',
+      '#8fc7ee',
+      '#ef5d6c',
+      '#ffd46a',
+      '#66c9e8',
+      '#ec8e4c',
+      '#a9c9f2',
+      '#f27457',
+      '#ecca75',
+      '#77b9e8',
+      '#f48a62'
 
     ];
 
@@ -264,6 +292,10 @@ export class Spin
 
   async ngOnInit():
     Promise<void> {
+
+    this.planBMode.set(
+      localStorage.getItem('participation_mode') === 'plan_b'
+    );
 
     const code =
       String(
@@ -787,12 +819,25 @@ export class Spin
 
     this.stopAutoRefresh();
 
+    if (this.leaving()) {
+      return;
+    }
 
-    void this.router.navigate(
-      [
-        '/bingo'
-      ]
-    );
+    this.leaving.set(true);
+
+    setTimeout(() => {
+
+      if (this.planBMode()) {
+        localStorage.removeItem('participant_id');
+        localStorage.removeItem('participant_code');
+        localStorage.removeItem('participant_name');
+        localStorage.removeItem('participation_mode');
+        void this.router.navigate(['/evaluation/plan-b']);
+        return;
+      }
+
+      void this.router.navigate(['/bingo']);
+    }, 260);
   }
 
 

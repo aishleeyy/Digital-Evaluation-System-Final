@@ -137,6 +137,12 @@ class ManualCardController extends Controller
                             PRIZE_STATUS_UNCLAIMED,
                     ]),
                 ],
+
+                'contact_number' => [
+                    'nullable',
+                    'string',
+                    'max:32',
+                ],
             ]);
 
         $eventDay =
@@ -167,22 +173,6 @@ class ManualCardController extends Controller
                     'The selected admin is not active.',
             ], 422);
         }
-
-        $request->validate([
-            'card_number' => [
-                Rule::unique(
-                    'manual_cards',
-                    'card_number'
-                )
-                    ->where(
-                        fn ($query) =>
-                            $query->where(
-                                'event_id',
-                                $event->id
-                            )
-                    ),
-            ],
-        ]);
 
         $this
             ->authorizationService
@@ -282,6 +272,11 @@ class ManualCardController extends Controller
                             ManualCard::
                                 PRIZE_STATUS_UNCLAIMED,
 
+                        'contact_number' =>
+                            $data['contact_number']
+                            ??
+                            null,
+
                         /*
                          * A Manual Card is the physical
                          * fallback record, so these are
@@ -291,7 +286,7 @@ class ManualCardController extends Controller
                             true,
 
                         'evaluation_completed' =>
-                            true,
+                            false,
 
                         'registered_at' =>
                             now(),
@@ -358,6 +353,12 @@ class ManualCardController extends Controller
                             PRIZE_STATUS_UNCLAIMED,
                     ]),
                 ],
+
+                'contact_number' => [
+                    'nullable',
+                    'string',
+                    'max:32',
+                ],
             ]);
 
         $eventDay =
@@ -397,25 +398,19 @@ class ManualCardController extends Controller
             ], 422);
         }
 
-        $request->validate([
-            'card_number' => [
-                Rule::unique(
-                    'manual_cards',
-                    'card_number'
-                )
-                    ->where(
-                        fn ($query) =>
-                            $query->where(
-                                'event_id',
-                                $manualCard
-                                    ->event_id
-                            )
-                    )
-                    ->ignore(
-                        $manualCard->id
-                    ),
-            ],
-        ]);
+        if (
+            $manualCard->prize_status
+            ===
+            ManualCard::PRIZE_STATUS_CLAIMED
+            &&
+            ($data['prize_status'] ?? null)
+            ===
+            ManualCard::PRIZE_STATUS_UNCLAIMED
+        ) {
+            return response()->json([
+                'message' => 'A released prize cannot be changed back to Pending.',
+            ], 409);
+        }
 
         $this
             ->authorizationService
@@ -480,11 +475,16 @@ class ManualCardController extends Controller
                         ManualCard::
                             PRIZE_STATUS_UNCLAIMED,
 
+                    'contact_number' =>
+                        $data['contact_number']
+                        ??
+                        null,
+
                     'booth_completed' =>
                         true,
 
                     'evaluation_completed' =>
-                        true,
+                        (bool) $manualCard->evaluation_completed,
                 ]);
 
                 $manualCard
@@ -542,6 +542,31 @@ class ManualCardController extends Controller
         ]);
     }
 
+    public function releasePrize(
+        ManualCard $manualCard
+    ): JsonResponse {
+        if (
+            $manualCard->prize_status
+            ===
+            ManualCard::PRIZE_STATUS_CLAIMED
+        ) {
+            return response()->json([
+                'message' => 'This prize was already released.',
+            ], 409);
+        }
+
+        $manualCard->update([
+            'prize_status' => ManualCard::PRIZE_STATUS_CLAIMED,
+        ]);
+
+        return response()->json([
+            'message' => 'Prize release confirmed.',
+            'manual_card' => $this->payload(
+                $manualCard->fresh()->load(['event', 'eventDay', 'admin', 'participant'])
+            ),
+        ]);
+    }
+
     private function payload(
         ManualCard $card
     ): array {
@@ -587,6 +612,9 @@ class ManualCardController extends Controller
 
             'prize_status' =>
                 $card->prize_status,
+
+            'contact_number' =>
+                $card->contact_number,
 
             'participant' =>
                 $participant

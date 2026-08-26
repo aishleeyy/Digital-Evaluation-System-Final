@@ -627,6 +627,243 @@
 
 }
 
+@if (scannerRequest(); as request) {
+    <app-authorization-scanner
+        [action]="request.action"
+        [targetId]="request.targetId"
+        [title]="request.title"
+        [description]="request.description"
+        (authorized)="onAdminAuthorized($event)"
+        (closed)="onScannerClosed()"
+    />
+}
+
+
+<!-- =============================================
+     ADD / EDIT ADMIN MODAL
+============================================= -->
+
+@if (
+    showAdminForm()
+) {
+
+<div
+    class="admin-form-backdrop"
+
+    (click)="
+        closeAdminForm()
+    "
+>
+
+    <section
+        class="admin-form-modal"
+
+        (click)="
+            $event.stopPropagation()
+        "
+    >
+
+        <div class="admin-form-header">
+
+            <div>
+
+                <span class="form-eyebrow">
+                    AUTHORIZED
+                </span>
+
+                <h2>
+
+                    {{
+                        adminFormMode() === 'add'
+                            ? 'Add Administrator'
+                            : 'Edit Administrator'
+                    }}
+
+                </h2>
+
+            </div>
+
+
+            <button
+                class="modal-close"
+
+                type="button"
+
+                [disabled]="
+                    adminLoading()
+                "
+
+                (click)="
+                    closeAdminForm()
+                "
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="admin-form-fields">
+
+            <label>
+
+                <span>
+                    Name *
+                </span>
+
+
+                <input
+                    type="text"
+
+                    [(ngModel)]="
+                        adminName
+                    "
+
+                    placeholder="
+                        Full name
+                    "
+
+                    autocomplete="off"
+                />
+
+            </label>
+
+
+            <label>
+
+                <span>
+                    Email *
+                </span>
+
+
+                <input
+                    type="email"
+
+                    [(ngModel)]="
+                        adminEmail
+                    "
+
+                    placeholder="
+                        admin@example.com
+                    "
+
+                    autocomplete="off"
+                />
+
+            </label>
+
+
+            <label>
+
+                <span>
+
+                    {{
+                        adminFormMode() === 'add'
+                            ? 'Password *'
+                            : 'New Password (optional)'
+                    }}
+
+                </span>
+
+
+                <input
+                    type="password"
+
+                    [(ngModel)]="
+                        adminPassword
+                    "
+
+                    placeholder="
+                        Min. 8 characters
+                    "
+
+                    autocomplete="new-password"
+
+                    (keyup.enter)="
+                        saveAdmin()
+                    "
+                />
+
+            </label>
+
+        </div>
+
+
+        @if (
+            adminError()
+        ) {
+
+            <div
+                class="
+                    alert
+                    alert-danger
+                "
+
+                style="
+                    margin-top: 12px;
+                "
+            >
+                {{ adminError() }}
+            </div>
+
+        }
+
+
+        <div class="admin-form-actions">
+
+            <button
+                class="btn-secondary"
+
+                type="button"
+
+                [disabled]="
+                    adminLoading()
+                "
+
+                (click)="
+                    closeAdminForm()
+                "
+            >
+                Cancel
+            </button>
+
+
+            <button
+                class="btn-primary"
+
+                type="button"
+
+                [disabled]="
+                    adminLoading()
+                "
+
+                (click)="
+                    saveAdmin()
+                "
+            >
+
+                {{
+                    adminLoading()
+                        ?
+                        'SAVING…'
+                        :
+                        (
+                            adminFormMode() === 'add'
+                                ? 'ADD ADMIN'
+                                : 'SAVE CHANGES'
+                        )
+                }}
+
+            </button>
+
+        </div>
+
+    </section>
+
+</div>
+
+}
+
 
 <div class="settings-section-divider">
 </div>

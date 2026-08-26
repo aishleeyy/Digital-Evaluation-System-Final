@@ -24,11 +24,13 @@
     left: 0;
     flex-shrink: 0;
     background: linear-gradient(180deg, var(--rstw-maroon-end) 0%, #3d0c0d 100%);
-    padding: 32px 20px;
+    padding: 28px 18px;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
     z-index: 100;
+    border-right: 1px solid rgba(244, 170, 35, 0.28);
+    box-shadow: 12px 0 36px rgba(55, 8, 12, 0.12);
 
     .brand {
         font-family: var(--font-display);
@@ -63,21 +65,27 @@
     gap: 6px;
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
+    padding-inline: 2px;
 
     .nav-item {
+        position: relative;
         padding: 12px 18px;
-        border-radius: 12px;
+        border: 1px solid transparent;
+        border-radius: 14px;
         color: rgba(255, 255, 255, 0.72);
         text-decoration: none;
         font-size: 14px;
         font-weight: 600;
-        transition: all 0.2s ease-in-out;
+        transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
         display: flex;
         align-items: center;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
         &:hover {
             background: rgba(255, 255, 255, 0.08);
             color: #fff;
+            border-color: rgba(255, 190, 61, 0.22);
         }
 
         &.active {
@@ -86,6 +94,7 @@
             font-weight: 700;
             box-shadow: 0 4px 14px rgba(236, 165, 32, 0.35);
         }
+
     }
 }
 
@@ -131,4 +140,46 @@
     max-width: 1180px;
     box-sizing: border-box;
     padding-bottom: 48px;
+}
+
+.admin-view-container.page-entering {
+    /* Do not retain the final transform: a transformed ancestor traps fixed
+       scanner/modal overlays inside the scrolling dashboard content. */
+    animation: dashboard-page-in 380ms cubic-bezier(.2, .8, .2, 1);
+}
+
+:host ::ng-deep .admin-view-container table {
+    font-family: var(--font-body) !important;
+    font-size: 0.78rem !important;
+    font-variant-numeric: tabular-nums;
+}
+
+:host ::ng-deep .admin-view-container table th,
+:host ::ng-deep .admin-view-container table td {
+    text-align: center !important;
+    vertical-align: middle !important;
+    font-family: inherit !important;
+    font-size: inherit !important;
+    line-height: 1.3;
+}
+
+:host ::ng-deep .admin-view-container table th {
+    font-size: 0.7rem !important;
+    font-weight: 850 !important;
+    letter-spacing: 0.035em;
+}
+
+:host ::ng-deep .admin-view-container table td button,
+:host ::ng-deep .admin-view-container table td span,
+:host ::ng-deep .admin-view-container table td strong {
+    font-family: inherit !important;
+}
+
+@keyframes dashboard-page-in {
+    from { opacity: 0; transform: translateX(18px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-view-container { animation: none; }
 }

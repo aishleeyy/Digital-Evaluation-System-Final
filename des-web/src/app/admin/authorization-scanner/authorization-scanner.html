@@ -160,69 +160,11 @@
         }
 
 
-        <!-- =====================================
-             MANUAL FALLBACK
-        ====================================== -->
-
-        <div class="manual-section">
-
-            <span class="manual-title">
-                Manual QR Input
-            </span>
-
-            <p>
-                If the camera cannot be used,
-                paste or type the QR value here.
-            </p>
-
-
-            <div class="manual-row">
-
-                <input
-                    type="text"
-
-                    [ngModel]="manualQrInput()"
-
-                    (ngModelChange)="
-                        manualQrInput.set(
-                            $event
-                        )
-                    "
-
-                    placeholder="Enter Authorization QR value"
-                    autocomplete="off"
-                />
-
-
-                <button
-                    class="btn-primary"
-                    type="button"
-
-                    [disabled]="
-                        verifying()
-                        ||
-                        !manualQrInput().trim()
-                    "
-
-                    (click)="submitManualQr()"
-                >
-
-                    {{
-                        verifying()
-                            ?
-                            'VERIFYING…'
-                            :
-                            'VERIFY'
-                    }}
-
-                </button>
-
-            </div>
-
-        </div>
-
-
         <div class="scanner-actions">
+
+            <span class="scanner-hint">
+                Hold the Authorization QR inside the frame
+            </span>
 
             <button
                 class="btn-secondary"

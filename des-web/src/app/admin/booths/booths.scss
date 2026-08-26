@@ -593,6 +593,58 @@
     font-size: 0.6875rem;
 }
 
+.logo-mode-preview.custom-mode {
+    flex-wrap: wrap;
+}
+
+.crop-editor {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem 0.9rem;
+    padding: 0.85rem;
+    border: 1px solid #e5d5bd;
+    border-radius: 8px;
+    background: #faf7f0;
+}
+
+.crop-editor > strong,
+.crop-editor > small {
+    grid-column: 1 / -1;
+}
+
+.crop-editor label {
+    display: grid;
+    gap: 0.25rem;
+    color: #725e50;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+.crop-editor input[type='range'] {
+    width: 100%;
+    accent-color: #26519c;
+}
+
+.btn-apply-crop {
+    grid-column: 1 / -1;
+    width: fit-content;
+    padding: 0.5rem 0.8rem;
+    border: 0;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #26519c, #46a0c1);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+@media (max-width: 620px) {
+    .crop-editor {
+        grid-template-columns: 1fr;
+    }
+}
+
 
 .modal-actions {
     display: flex;

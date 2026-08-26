@@ -27,6 +27,31 @@ class ParticipantController extends Controller
     ) {
     }
 
+    public function registerPlanB(Request $request): JsonResponse
+    {
+        $event = Event::query()
+            ->where('status', 'active')
+            ->first()
+            ?? Event::query()->firstOrFail();
+
+        $currentDay = $this->eventDayService->resolveCurrentDay($event);
+
+        $participant = Participant::create([
+            'event_id' => $event->id,
+            'registered_event_day_id' => $currentDay?->id,
+            'participant_code' => $this->participantCodeService->generateFor($event),
+            'is_plan_b' => true,
+            'name' => null,
+        ]);
+
+        return response()->json([
+            'participant_id' => $participant->id,
+            'participant_code' => $participant->participant_code,
+            'event_id' => $event->id,
+            'participation_mode' => 'plan_b',
+        ], 201);
+    }
+
     /**
      * Main participant entry point.
      *
@@ -826,6 +851,19 @@ class ParticipantController extends Controller
                     'evaluation',
                     'gameSession.prize',
                 ]
+            )
+            ->where(
+                function ($visible) {
+                    $visible
+                        ->where(
+                            function ($digital) {
+                                $digital
+                                    ->where('is_plan_b', false)
+                                    ->whereDoesntHave('manualCard');
+                            }
+                        )
+                        ->orWhereHas('evaluation');
+                }
             );
 
         if (
@@ -910,11 +948,20 @@ class ParticipantController extends Controller
                                 $participant
                                     ->registered_event_day_id,
 
+                            'participation_mode' =>
+                                $participant->is_plan_b
+                                    ? 'plan_b'
+                                    : 'digital',
+
                             'completed' =>
-                                $completed,
+                                $participant->is_plan_b
+                                    ? 10
+                                    : $completed,
 
                             'total' =>
-                                $total,
+                                $participant->is_plan_b
+                                    ? 10
+                                    : $total,
 
                             'has_evaluation' =>
                                 (bool)

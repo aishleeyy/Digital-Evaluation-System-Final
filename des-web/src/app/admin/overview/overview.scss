@@ -38,6 +38,42 @@
     }
 }
 
+.live-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 8px;
+    color: #647067;
+    font-family: var(--font-body);
+    font-size: 11px;
+}
+
+.live-status strong {
+    color: #1d6a3f;
+    letter-spacing: 0.08em;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2e9b5f;
+    box-shadow: 0 0 0 4px rgba(46, 155, 95, 0.13);
+    animation: live-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+    50% {
+        box-shadow: 0 0 0 7px rgba(46, 155, 95, 0.03);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-dot {
+        animation: none;
+    }
+}
+
 
 .header-actions {
     display: flex;

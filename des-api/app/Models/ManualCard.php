@@ -24,6 +24,7 @@ class ManualCard extends Model
         'card_number',
         'prize_name',
         'prize_status',
+        'contact_number',
         'booth_completed',
         'evaluation_completed',
         'registered_at',

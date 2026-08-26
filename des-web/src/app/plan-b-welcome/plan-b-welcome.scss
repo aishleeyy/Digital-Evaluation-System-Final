@@ -1,0 +1,64 @@
+:host { display: block; width: 100%; min-height: 100dvh; color: #111; }
+
+.plan-b-page {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  overflow-y: auto;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 4vw, 3rem);
+  background:
+    radial-gradient(circle at 0 0, rgba(40, 127, 172, .12), transparent 36%),
+    radial-gradient(circle at 100% 0, rgba(240, 120, 28, .14), transparent 34%),
+    #fbf5ea;
+  font-family: var(--font-body);
+}
+
+.welcome-card {
+  width: min(100%, 820px);
+  padding: clamp(1.4rem, 4vw, 3.2rem);
+  border: 1px solid #e3d3bc;
+  border-radius: 28px;
+  background: rgba(255, 253, 248, .96);
+  box-shadow: 0 24px 70px rgba(69, 35, 24, .13);
+  text-align: center;
+}
+
+.dost-lockup {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: clamp(64px, 8vw, 88px) auto;
+  align-items: center;
+  gap: clamp(.6rem, 1.5vw, 1rem);
+}
+
+.dost-lockup img { width: 100%; }
+.dost-lockup div { width: auto; min-width: 0; text-align: center; }
+.dost-lockup h1 { margin: 0; color: #080808; font-family: var(--font-display); font-size: clamp(.9rem, 2.5vw, 1.65rem); line-height: 1; white-space: nowrap; }
+.dost-lockup p { margin: .28rem 0 .12rem; font-weight: 850; font-size: clamp(.62rem, 1.4vw, .9rem); }
+.dost-lockup p b { color: #761719; }
+.dost-lockup p strong { color: #2657a0; }
+.dost-lockup p em { color: #e32734; font-style: normal; }
+.dost-lockup small { display: block; font-weight: 750; font-size: clamp(.5rem, 1.1vw, .72rem); }
+
+.rstw-logo { display: block; width: min(84%, 470px); height: clamp(90px, 15vw, 140px); margin: .8rem auto .2rem; object-fit: cover; object-position: center; }
+.welcome-card h2 { margin: .45rem 0 .3rem; color: #74191e; font-family: var(--font-display); font-size: clamp(2rem, 5vw, 3.5rem); }
+.dost-lockup small,
+.intro { color: #111; }
+.intro { width: min(100%, 600px); margin: 0 auto 1.5rem; font-size: clamp(.9rem, 1.8vw, 1.08rem); line-height: 1.55; }
+.welcome-card button { min-width: min(100%, 310px); min-height: 54px; padding: .9rem 1.5rem; border: 0; border-radius: 14px; background: linear-gradient(110deg, #781a20, #a52327 58%, #263b58); color: #fff; font: 850 .92rem var(--font-body); letter-spacing: .06em; cursor: pointer; }
+.welcome-card button:disabled { opacity: .6; cursor: wait; }
+.error-message { margin: 0 auto 1rem; padding: .75rem 1rem; border-radius: 10px; background: #fff0f0; color: #9b2024; font-weight: 700; }
+
+@media (max-width: 520px) {
+  .welcome-card { border-radius: 20px; }
+  .dost-lockup { width: 100%; grid-template-columns: 52px minmax(0, 1fr); gap: .45rem; }
+  .dost-lockup div { width: 100%; }
+  .dost-lockup h1 { font-size: clamp(.7rem, 3.7vw, .95rem); }
+  .dost-lockup h1 { white-space: normal; }
+  .rstw-logo { width: 100%; }
+}

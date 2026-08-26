@@ -1,19 +1,29 @@
-<div class="spin-page fullbleed">
+<div class="spin-page fullbleed" [class.is-leaving]="leaving()">
 
     <header class="wheel-header">
 
-        <span class="eyebrow">
-            DOST CENTRAL LUZON • RSTW 2026
-        </span>
+        <img
+            class="promo-rstw-logo"
+            src="RSTW.png"
+            alt="Regional Science, Technology and Innovation Week"
+        />
 
         <h1>
-            WHEEL OF PRIZES
+            <span>SPIN TO</span>
+            <strong>WIN</strong>
         </h1>
 
-        <p>
-            Complete the evaluation,
-            then spin once for a chance to win.
+        <p class="promo-copy">
+            SPIN THE WHEEL FOR A CHANCE TO WIN
         </p>
+
+        <span class="eyebrow">
+            WHAT WOULD YOU GET?
+        </span>
+
+        <strong class="promo-prize">
+            ₱500
+        </strong>
 
     </header>
 
@@ -57,31 +67,6 @@
     @else {
 
         <main class="wheel-main">
-
-            <!--
-                Participant code only.
-
-                Prize count intentionally hidden
-                from participant view.
-            -->
-            <div class="participant-row">
-
-                <div class="participant-pill">
-
-                    PARTICIPANT
-
-                    <strong>
-                        {{
-                            participantCode()
-                            ||
-                            '---'
-                        }}
-                    </strong>
-
-                </div>
-
-            </div>
-
 
             @if (
                 wheelChoiceCount()
@@ -188,72 +173,77 @@
                     </div>
 
 
-                    @if (
-                        wheelSpun()
-                        &&
-                        result();
-                        as spinResult
-                    ) {
+                    <div
+                        class="wheel-stand"
+                        aria-hidden="true"
+                    ></div>
 
-                        <div
-                            class="result-overlay"
-
-                            [class.result-winner]="
-                                spinResult.won_prize
-                            "
-
-                            [class.result-no-prize]="
-                                !spinResult.won_prize
-                            "
-                        >
-
-                            @if (
-                                spinResult.won_prize
-                            ) {
-
-                                <div class="result-icon">
-                                    🎉
-                                </div>
-
-                                <span class="result-kicker">
-                                    CONGRATULATIONS!
-                                </span>
-
-                                <span class="result-label">
-                                    YOU WON
-                                </span>
-
-                                <strong class="result-prize">
-                                    {{
-                                        spinResult.prize_name
-                                    }}
-                                </strong>
-
-                            }
-
-                            @else {
-
-                                <div class="result-icon">
-                                    ⭐
-                                </div>
-
-                                <span class="result-kicker">
-                                    THANK YOU!
-                                </span>
-
-                                <strong class="result-message">
-                                    {{
-                                        spinResult.message
-                                    }}
-                                </strong>
-
-                            }
-
-                        </div>
-
-                    }
 
                 </section>
+
+
+                @if (
+                    wheelSpun()
+                    &&
+                    result();
+                    as spinResult
+                ) {
+
+                    <div
+                        class="result-overlay"
+                        [class.result-winner]="spinResult.won_prize"
+                        [class.result-no-prize]="!spinResult.won_prize"
+                    >
+
+                        @if (spinResult.won_prize) {
+
+                            <div class="result-icon">🎉</div>
+                            <span class="result-kicker">CONGRATULATIONS!</span>
+                            <span class="result-label">YOU WON</span>
+
+                            <strong class="result-prize">
+                                {{ spinResult.prize_name }}
+                            </strong>
+
+                            @if (spinResult.claim_qr_value) {
+
+                                <div class="result-claim-qr">
+
+                                    <img
+                                        [src]="claimQrImageUrl(spinResult.claim_qr_value)"
+                                        alt="Prize verification QR"
+                                    />
+
+                                    <span>SHOW THIS QR TO EVENT STAFF</span>
+
+                                </div>
+
+                            }
+
+                        }
+
+                        @else {
+
+                            <div class="result-icon">⭐</div>
+                            <span class="result-kicker">THANK YOU!</span>
+
+                            <strong class="result-message">
+                                {{ spinResult.message }}
+                            </strong>
+
+                        }
+
+                        <button
+                            class="back-bingo-button result-next-button"
+                            type="button"
+                            (click)="backToBingo()"
+                        >
+                            {{ planBMode() ? 'NEXT PARTICIPANT' : '← BACK TO BINGO CARD' }}
+                        </button>
+
+                    </div>
+
+                }
 
 
                 @if (
@@ -316,88 +306,6 @@
 
             }
 
-
-            @if (
-                wheelSpun()
-                &&
-                result();
-                as spinResult
-            ) {
-
-                <section
-                    class="after-spin-panel"
-
-                    [class.no-prize]="
-                        !spinResult.won_prize
-                    "
-                >
-
-                    @if (
-                        spinResult.won_prize
-                    ) {
-
-                        <div class="after-spin-icon">
-                            🎁
-                        </div>
-
-                        <h2>
-                            Prize Result Confirmed
-                        </h2>
-
-                        <p>
-
-                            You won
-
-                            <strong>
-                                {{
-                                    spinResult.prize_name
-                                }}
-                            </strong>.
-
-                            Return to your Bingo Card
-                            to display your Prize Claim QR.
-
-                        </p>
-
-                    }
-
-                    @else {
-
-                        <div class="after-spin-icon">
-                            ⭐
-                        </div>
-
-                        <h2>
-                            Thank You for Participating!
-                        </h2>
-
-                        <p>
-                            Your Spin the Wheel attempt
-                            has been completed.
-                        </p>
-
-                    }
-
-
-                    <button
-                        class="back-bingo-button"
-
-                        (click)="
-                            backToBingo()
-                        "
-                    >
-
-                        <span class="back-arrow">
-                            ←
-                        </span>
-
-                        BACK TO BINGO CARD
-
-                    </button>
-
-                </section>
-
-            }
 
         </main>
 

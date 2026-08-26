@@ -219,9 +219,9 @@ export class Evaluation
   affiliationOptions =
     signal<string[]>([
       'Government',
-      'Private',
-      'Academe',
-      'Organization/Association',
+      'Private Sector',
+      'Academia',
+      'Non-Profit / NGO',
       'Individual',
       'Other'
     ]);
@@ -649,6 +649,14 @@ export class Evaluation
           ||
           ''
         )
+          .replace(
+            /\D/g,
+            ''
+          )
+          .slice(
+            0,
+            11
+          )
       );
 
     }
@@ -747,6 +755,18 @@ export class Evaluation
 
       :
       '';
+  }
+
+
+  isNoOption(
+    option:
+      string
+  ):
+    boolean {
+
+    return /\bno\b/i.test(
+      option
+    );
   }
 
 
@@ -912,6 +932,25 @@ export class Evaluation
 
   /*
   |--------------------------------------------------------------------------
+  | CONTACT NUMBER
+  |--------------------------------------------------------------------------
+  */
+
+  updateContactNumber(
+    value: string
+  ):
+    void {
+
+    this.contactNumber.set(
+      String(value || '')
+        .replace(/\D/g, '')
+        .slice(0, 11)
+    );
+  }
+
+
+  /*
+  |--------------------------------------------------------------------------
   | SUBMIT
   |--------------------------------------------------------------------------
   */
@@ -922,6 +961,28 @@ export class Evaluation
     if (
       this.submitting()
     ) {
+
+      return;
+    }
+
+
+    if (!this.affiliation()) {
+
+      this.error.set(
+        'Please select your affiliation.'
+      );
+
+
+      return;
+    }
+
+
+    if (!/^\d{11}$/.test(this.contactNumber())) {
+
+      this.error.set(
+        'Contact number is required and must contain exactly 11 digits.'
+      );
+
 
       return;
     }
@@ -1213,6 +1274,15 @@ export class Evaluation
 
   async backToBingo():
     Promise<void> {
+
+    if (
+      localStorage.getItem('participation_mode')
+      ===
+      'plan_b'
+    ) {
+      await this.router.navigate(['/evaluation/plan-b']);
+      return;
+    }
 
     await this.router.navigate([
       '/bingo'

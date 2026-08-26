@@ -123,7 +123,7 @@ class AdminManagementController extends Controller
         $admin->update(['is_admin' => false]);
 
         return response()->json([
-            'message' => 'Admin deactivated successfully. Historical Manual Card records were preserved.',
+            'message' => 'Admin removed successfully. Historical Manual Card records were preserved.',
         ]);
     }
 

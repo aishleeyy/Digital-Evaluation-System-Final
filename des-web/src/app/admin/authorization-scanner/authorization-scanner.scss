@@ -26,19 +26,22 @@
         );
 
     backdrop-filter: blur(5px);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    touch-action: none;
 }
 
 .scanner-modal {
     width: min(
         100%,
-        570px
+        460px
     );
 
     max-height: calc(
         100dvh - 40px
     );
 
-    overflow-y: auto;
+    overflow: hidden;
 
     background: #fffaf2;
 
@@ -47,7 +50,7 @@
         solid
         #e6cfaa;
 
-    border-radius: 20px;
+    border-radius: 18px;
 
     box-shadow:
         0
@@ -60,7 +63,7 @@
             0.30
         );
 
-    padding: 24px;
+    padding: 22px;
 }
 
 .scanner-header {
@@ -125,32 +128,53 @@
     position: relative;
 
     width: 100%;
-    min-height: 300px;
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+    height: auto;
+    max-height: 42dvh;
 
     overflow: hidden;
 
     border:
-        3px
+        2px
         solid
         #8b1f26;
 
-    border-radius: 16px;
+    border-radius: 14px;
 
     background: #161616;
 }
 
-#admin-authorization-qr-reader {
+:host ::ng-deep #admin-authorization-qr-reader {
     width: 100%;
+    height: 100%;
 }
 
-#admin-authorization-qr-reader video {
+:host ::ng-deep #admin-authorization-qr-reader video {
     width: 100% !important;
-
+    height: 100% !important;
     object-fit: cover;
+    transform: scaleX(-1);
+}
+
+:host ::ng-deep #admin-authorization-qr-reader img,
+:host ::ng-deep #admin-authorization-qr-reader__dashboard,
+:host ::ng-deep #admin-authorization-qr-reader__header_message {
+    display: none !important;
+}
+
+:host ::ng-deep #admin-authorization-qr-reader__scan_region {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+}
+
+:host ::ng-deep #admin-authorization-qr-reader__scan_region video {
+    border-radius: 12px;
 }
 
 .camera-message {
-    min-height: 300px;
+    min-height: 100%;
 
     display: flex;
     flex-direction: column;
@@ -355,9 +379,16 @@
 
 .scanner-actions {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
+    justify-content: space-between;
 
     margin-top: 18px;
+}
+
+.scanner-hint {
+    color: #786456;
+    font-size: 11px;
+    line-height: 1.35;
 }
 
 @media (
@@ -377,6 +408,10 @@
             );
 
         padding: 17px;
+    }
+
+    .scanner-camera {
+        max-height: 39dvh;
     }
 
     .manual-row {
