@@ -1259,9 +1259,1560 @@
 
 }
 
+/* ============================================================
+   Participant Bingo — DOST / RSTW 2026 reference layout
+   Kept at the end intentionally so it is the single visible skin
+   over the legacy Bingo styles above.
+   ============================================================ */
+
+:host {
+    --bingo-blue: #287fac;
+    --bingo-deep-blue: #214f94;
+    --bingo-red: #e32734;
+    --bingo-maroon: #812205;
+    --bingo-orange: #f27a17;
+    --bingo-gold: #f5ad55;
+    background: #fff;
+}
+
+.bingo-page.fullbleed {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: clamp(0.65rem, 1.4vw, 1.25rem) clamp(0.75rem, 2.4vw, 2.5rem) 2rem;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.9)),
+        radial-gradient(circle at 15% 30%, rgba(40, 127, 172, 0.14) 0 5%, transparent 5.4%),
+        radial-gradient(circle at 82% 20%, rgba(242, 122, 23, 0.12) 0 6%, transparent 6.4%),
+        #fff;
+    color: #111;
+}
+
+.bingo-header {
+    width: min(100%, 1500px);
+    max-width: none;
+    margin: 0 auto clamp(0.8rem, 1.8vh, 1.25rem);
+}
+
+.dost-masthead {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.75rem, 1.6vw, 1.4rem);
+}
+
+.dost-mark {
+    width: clamp(54px, 7vw, 92px);
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    object-fit: cover;
+}
+
+.dost-brand-copy {
+    display: grid;
+    justify-items: center;
+    color: #050505;
+    line-height: 1.05;
+}
+
+.dost-brand-copy > strong {
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(1.05rem, 3vw, 2.65rem);
+    font-weight: 950;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+}
+
+.dost-theme-line {
+    margin-top: 0.38rem;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(0.78rem, 1.65vw, 1.55rem);
+    font-weight: 800;
+}
+
+.dost-theme-line b:nth-child(1) { color: #761719; }
+.dost-theme-line b:nth-child(2) { color: #2657a0; }
+.dost-theme-line b:nth-child(3) { color: var(--bingo-red); }
+
+.dost-mission-line {
+    margin-top: 0.22rem;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(0.62rem, 1.35vw, 1.22rem);
+    font-weight: 850;
+    white-space: nowrap;
+}
+
+.event-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1rem, 3vw, 3rem);
+    margin-top: clamp(0.65rem, 1.6vh, 1.2rem);
+}
+
+.rstw-wordmark {
+    display: flex;
+    align-items: baseline;
+    flex: 0 0 auto;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(1.8rem, 5.1vw, 4.8rem);
+    font-weight: 950;
+    letter-spacing: -0.085em;
+    line-height: 0.9;
+}
+
+.rstw-wordmark span {
+    background: linear-gradient(115deg, #efb266 5%, #d53a25 37%, #205397 67%, #46a8c8 92%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.rstw-wordmark strong {
+    margin-left: 0.16em;
+    background: linear-gradient(105deg, #1c4a97 8%, #ce2d20 48%, #f3aa56 74%, #244a95 96%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.challenge-heading {
+    min-width: 0;
+    text-align: left;
+}
+
+.challenge-heading > span {
+    display: block;
+    margin-bottom: 0.15rem;
+    color: var(--bingo-maroon);
+    font-size: clamp(0.58rem, 0.9vw, 0.78rem);
+    font-weight: 900;
+    letter-spacing: 0.16em;
+}
+
+.bingo-header .challenge-heading h1 {
+    margin: 0;
+    color: var(--bingo-blue);
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(1.25rem, 2.7vw, 2.6rem);
+    font-weight: 950;
+    letter-spacing: -0.045em;
+    line-height: 1.02;
+    text-shadow: 0 3px 0 rgba(129, 34, 5, 0.22);
+}
+
+.bingo-header .challenge-heading p {
+    margin: 0.45rem 0 0;
+    color: #383838;
+    font-size: clamp(0.7rem, 1vw, 0.9rem);
+}
+
+.bingo-main {
+    width: min(100%, 1500px);
+}
+
+.progress-card {
+    width: min(100%, 920px);
+    margin-bottom: clamp(0.9rem, 1.8vh, 1.35rem);
+    padding: 0.8rem 1.15rem;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(33, 79, 148, 0.1);
+}
+
+.progress-track {
+    background: #e8edf2;
+}
+
+.progress-fill {
+    background: linear-gradient(90deg, var(--bingo-blue), var(--bingo-orange), var(--bingo-red));
+}
+
+.bingo-main .bingo-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: clamp(0.7rem, 1.45vw, 1.4rem);
+    align-items: start;
+}
+
+.bingo-main .bingo-cell,
+.bingo-main .bingo-cell.completed,
+.bingo-main .bingo-cell.wildcard.completed {
+    min-height: 0;
+    padding: 0.25rem 0.35rem 0.6rem;
+    gap: 0.35rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.bingo-main .bingo-cell:hover {
+    transform: translateY(-3px);
+}
+
+.stamp-wrap {
+    position: relative;
+    width: min(100%, 148px);
+    height: auto;
+    aspect-ratio: 1;
+    margin: 0 auto 0.18rem;
+    padding: 7px;
+    overflow: visible;
+    border: 5px solid var(--bingo-orange);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 5px 12px rgba(0, 0, 0, 0.12);
+}
+
+.bingo-cell:nth-child(4n + 2) .stamp-wrap { border-color: var(--bingo-red); }
+.bingo-cell:nth-child(4n + 3) .stamp-wrap { border-color: var(--bingo-blue); }
+.bingo-cell:nth-child(4n) .stamp-wrap { border-color: #ef6957; }
+
+.booth-logo,
+.default-booth-logo {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    object-fit: contain;
+}
+
+.default-booth-logo {
+    color: var(--bingo-deep-blue);
+    font-size: clamp(0.72rem, 1.4vw, 1.1rem);
+}
+
+.completed-stamp {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: clamp(30px, 3.2vw, 42px);
+    height: clamp(30px, 3.2vw, 42px);
+    display: grid;
+    place-items: center;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: #23934d;
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+    font-size: clamp(1rem, 1.8vw, 1.45rem);
+}
+
+.bingo-main .booth-name {
+    width: min(100%, 190px);
+    min-height: 2.1em;
+    margin: 0 auto;
+    padding: 0.32rem 0.75rem;
+    border-radius: 999px;
+    background: var(--bingo-maroon);
+    color: #fff;
+    font-size: clamp(0.63rem, 1vw, 0.82rem);
+    font-weight: 850;
+    line-height: 1.05;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+}
+
+.bingo-main .booth-zone {
+    color: #5b5b5b;
+    font-size: 0.62rem;
+    font-weight: 750;
+}
+
+.bingo-main .booth-zone.any-zone {
+    color: var(--bingo-orange);
+}
+
+/* html5-qrcode inserts the video dynamically, so the deep selector is
+   required to override any browser/library selfie mirroring. */
+:host ::ng-deep #qr-reader video {
+    transform: none !important;
+    scale: 1 !important;
+}
+
+:host ::ng-deep #qr-reader {
+    border: 0 !important;
+}
+
+@media (max-width: 760px) {
+    .bingo-page.fullbleed {
+        padding-inline: 0.7rem;
+    }
+
+    .dost-masthead {
+        align-items: flex-start;
+    }
+
+    .dost-brand-copy {
+        justify-items: start;
+        text-align: left;
+    }
+
+    .dost-brand-copy > strong,
+    .dost-mission-line {
+        white-space: normal;
+    }
+
+    .dost-theme-line {
+        line-height: 1.2;
+    }
+
+    .event-title-row {
+        gap: 0.75rem;
+    }
+
+    .rstw-wordmark {
+        font-size: clamp(1.5rem, 10vw, 3rem);
+    }
+
+    .challenge-heading > span {
+        display: none;
+    }
+
+    .bingo-main .bingo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.8rem 0.5rem;
+    }
+
+    .stamp-wrap {
+        width: min(100%, 120px);
+    }
+}
+
+/* Official artwork, fixed logo geometry, ticket edges, and stamp finish. */
+.dost-masthead {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    gap: clamp(0.45rem, 1vw, 0.8rem);
+}
+
+.dost-mark {
+    width: clamp(62px, 6vw, 88px);
+}
+
+.dost-brand-copy {
+    gap: 0;
+    justify-items: center;
+    text-align: center;
+}
+
+.dost-brand-copy > strong,
+.dost-theme-line,
+.dost-mission-line {
+    margin-block: 0;
+}
+
+.rstw-logo {
+    display: block;
+    width: min(74vw, 520px);
+    height: auto;
+    margin-inline: auto;
+    object-fit: contain;
+}
+
+.bingo-main .bingo-cell,
+.bingo-main .bingo-cell.completed,
+.bingo-main .bingo-cell.wildcard.completed {
+    overflow: visible;
+    border: 3px solid transparent;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.8), rgba(248, 246, 237, 0.86)) padding-box,
+        linear-gradient(135deg, #f47b16 3%, #e92b31 45%, #287fac 82%, #f4a84f 100%) border-box;
+    isolation: isolate;
+}
+
+.bingo-main .bingo-cell::before {
+    inset: 8px;
+    border-color: rgba(40, 127, 172, 0.2);
+}
+
+.bingo-main .bingo-cell::after {
+    inset: auto 8px -13px;
+    z-index: -1;
+    height: 17px;
+    opacity: 1;
+    border: 0;
+    background:
+        radial-gradient(circle at 8px 17px, transparent 6px, #eeeade 6.5px) 0 0 / 16px 17px repeat-x;
+    filter: drop-shadow(0 4px 3px rgba(52, 50, 40, 0.12));
+}
+
+.stamp-wrap {
+    width: clamp(96px, 9vw, 142px);
+    height: clamp(96px, 9vw, 142px);
+    flex: 0 0 auto;
+    aspect-ratio: 1;
+    overflow: hidden;
+}
+
+.booth-logo,
+.default-booth-logo {
+    min-width: 100%;
+    min-height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.bingo-cell.completed .booth-logo,
+.bingo-cell.completed .default-booth-logo {
+    opacity: 0.3;
+}
+
+.completed-stamp {
+    border-color: #075a36;
+    background: rgba(248, 246, 235, 0.18);
+    color: #075a36;
+    text-shadow: 0 0 0.5px #043f25;
+}
+
+/* Mirror only the participant's camera preview. QR decoding still receives
+   the original camera frames from html5-qrcode. */
+:host ::ng-deep #qr-reader video {
+    transform: scaleX(-1) !important;
+    scale: 1 !important;
+}
+
+@media (max-width: 760px) {
+    .dost-masthead {
+        align-items: center;
+    }
+
+    .dost-brand-copy {
+        justify-items: start;
+        text-align: left;
+    }
+
+    .dost-brand-copy > strong {
+        font-size: clamp(0.95rem, 4.7vw, 1.45rem);
+        line-height: 0.98;
+    }
+
+    .dost-theme-line {
+        font-size: clamp(0.63rem, 3vw, 0.9rem);
+    }
+
+    .dost-mission-line {
+        font-size: clamp(0.52rem, 2.35vw, 0.72rem);
+        line-height: 1.12;
+    }
+
+    .rstw-logo {
+        width: min(88vw, 430px);
+    }
+
+    .bingo-main .bingo-grid {
+        gap: 1.25rem 0.7rem;
+    }
+
+    .stamp-wrap {
+        width: clamp(82px, 27vw, 118px);
+        height: clamp(82px, 27vw, 118px);
+    }
+}
+
+@media (max-width: 390px) {
+    .dost-mark {
+        width: 54px;
+    }
+
+    .bingo-main .bingo-cell {
+        padding: 0.45rem;
+    }
+
+    .stamp-wrap {
+        width: clamp(72px, 25vw, 96px);
+        height: clamp(72px, 25vw, 96px);
+    }
+
+    .bingo-main .booth-zone {
+        font-size: 0.54rem;
+    }
+}
+
+@media (max-width: 390px) {
+    .bingo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dost-mark {
+        width: 48px;
+    }
+
+    .event-title-row {
+        align-items: flex-start;
+    }
+
+    .bingo-header .challenge-heading h1 {
+        font-size: 1.02rem;
+    }
+
+    .bingo-header .challenge-heading p {
+        display: none;
+    }
+}
+
 
 @media (max-width: 390px) {
     .bingo-main .bingo-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Final requested composition: Welcome-page canvas + paper stamp cards. */
+.bingo-page.fullbleed {
+    padding-top: clamp(2rem, 5vh, 4.25rem);
+    background:
+        radial-gradient(circle at 15% -10%, rgba(236, 165, 32, 0.25), transparent 55%),
+        radial-gradient(circle at 110% 10%, rgba(20, 76, 141, 0.18), transparent 50%),
+        var(--rstw-cream, #faf6ef);
+}
+
+.dost-masthead {
+    align-items: center;
+}
+
+.dost-mark {
+    align-self: center;
+    object-fit: contain;
+}
+
+.event-title-row {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.8rem, 1.6vh, 1.2rem);
+    margin-top: clamp(1rem, 2.5vh, 1.8rem);
+    text-align: center;
+}
+
+.rstw-wordmark {
+    justify-content: center;
+    font-size: clamp(3rem, 8vw, 6.4rem);
+}
+
+.challenge-heading {
+    text-align: center;
+}
+
+.bingo-header .challenge-heading h1 {
+    color: var(--bingo-maroon);
+    font-size: clamp(1.65rem, 3.2vw, 3rem);
+    font-weight: 950;
+    letter-spacing: 0.045em;
+    line-height: 1.05;
+    text-shadow: none;
+}
+
+.bingo-header .challenge-heading .challenge-instruction,
+.bingo-header .challenge-heading .challenge-welcome {
+    color: #313131;
+    font-family: var(--font-body, Arial, sans-serif);
+    font-size: clamp(0.82rem, 1.25vw, 1.05rem);
+    font-weight: 400;
+    line-height: 1.4;
+}
+
+.bingo-header .challenge-heading .challenge-instruction {
+    margin-top: 0.55rem;
+}
+
+.bingo-header .challenge-heading .challenge-welcome {
+    margin-top: 0.12rem;
+}
+
+.bingo-header .challenge-heading .challenge-welcome strong {
+    color: var(--bingo-deep-blue);
+    font-weight: 800;
+}
+
+.bingo-main .bingo-grid {
+    width: min(100%, 1320px);
+    margin-inline: auto;
+    gap: clamp(0.7rem, 1.5vw, 1.25rem);
+}
+
+.bingo-main .bingo-cell,
+.bingo-main .bingo-cell.completed,
+.bingo-main .bingo-cell.wildcard.completed {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    min-height: 0;
+    justify-content: center;
+    padding: clamp(0.65rem, 1.2vw, 1rem);
+    overflow: hidden;
+    border: 2px solid #317c6b;
+    border-radius: 2px;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.7), rgba(255, 255, 255, 0.7)),
+        repeating-linear-gradient(0deg, #f2f0e7 0 2px, #ebe8dc 2px 3px);
+    box-shadow:
+        0 8px 18px rgba(52, 50, 40, 0.1),
+        inset 0 0 24px rgba(128, 116, 86, 0.05);
+}
+
+.bingo-main .bingo-cell::before,
+.bingo-main .bingo-cell::after {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.bingo-main .bingo-cell::before {
+    inset: 7px;
+    border: 1px solid rgba(49, 124, 107, 0.3);
+}
+
+.bingo-main .bingo-cell::after {
+    inset: 0;
+    opacity: 0.25;
+    background: radial-gradient(circle at 20% 15%, #fff 0 1px, transparent 1.5px);
+    background-size: 9px 9px;
+}
+
+.bingo-cell > * {
+    position: relative;
+    z-index: 1;
+}
+
+.stamp-wrap {
+    width: min(72%, 142px);
+    margin-bottom: 0.45rem;
+    padding: 6px;
+    border-width: 5px;
+    box-shadow: 0 5px 10px rgba(49, 44, 34, 0.13);
+}
+
+.booth-logo {
+    object-fit: contain;
+    object-position: center;
+    padding: 3px;
+}
+
+.bingo-main .booth-name {
+    width: min(92%, 190px);
+    min-height: 2.15em;
+    flex: 0 0 auto;
+    z-index: 3;
+}
+
+.bingo-main .booth-zone {
+    z-index: 3;
+}
+
+.completed-stamp {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    z-index: 4;
+    width: 74%;
+    height: 74%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.05em;
+    padding: 0.4rem;
+    transform: translate(-50%, -50%) rotate(-13deg);
+    border: clamp(4px, 0.55vw, 7px) double rgba(20, 113, 82, 0.88);
+    border-radius: 50%;
+    background: rgba(249, 246, 235, 0.58);
+    color: rgba(20, 113, 82, 0.92);
+    box-shadow: none;
+    font-family: Georgia, 'Times New Roman', serif;
+    line-height: 1;
+    text-shadow: 0 0 1px rgba(20, 113, 82, 0.2);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+}
+
+.completed-stamp::before,
+.completed-stamp::after {
+    content: '';
+    position: absolute;
+    inset: 7%;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    opacity: 0.7;
+}
+
+.completed-stamp::after {
+    inset: 15%;
+    border-width: 1px;
+    border-style: dashed;
+}
+
+.stamp-check {
+    font-family: Arial, sans-serif;
+    font-size: clamp(1.8rem, 4vw, 3.7rem);
+    font-weight: 900;
+}
+
+.completed-stamp strong {
+    font-size: clamp(0.58rem, 1vw, 0.9rem);
+    letter-spacing: 0.08em;
+}
+
+.completed-stamp small {
+    font-size: clamp(0.42rem, 0.7vw, 0.65rem);
+    letter-spacing: 0.04em;
+}
+
+@media (max-width: 760px) {
+    .bingo-page.fullbleed {
+        padding-top: clamp(1.25rem, 4vh, 2rem);
+    }
+
+    .event-title-row {
+        align-items: center;
+    }
+
+    .rstw-wordmark {
+        font-size: clamp(2.8rem, 16vw, 4.6rem);
+    }
+
+    .bingo-header .challenge-heading h1 {
+        font-size: clamp(1.3rem, 6vw, 1.9rem);
+    }
+
+    .bingo-header .challenge-heading p {
+        display: block;
+    }
+
+    .bingo-main .bingo-cell {
+        padding: 0.55rem;
+    }
+
+    .stamp-wrap {
+        width: min(68%, 112px);
+        border-width: 4px;
+    }
+
+    .bingo-main .booth-name {
+        font-size: 0.62rem;
+    }
+}
+
+/* Final overrides for the supplied RSTW artwork and ticket-card treatment. */
+.dost-masthead {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    align-items: center;
+    gap: clamp(0.45rem, 1vw, 0.8rem);
+}
+
+.dost-mark {
+    width: clamp(62px, 6vw, 88px);
+    align-self: center;
+}
+
+.dost-brand-copy {
+    gap: 0;
+    justify-items: center;
+    text-align: center;
+}
+
+.dost-brand-copy > strong,
+.dost-theme-line,
+.dost-mission-line {
+    margin-block: 0;
+}
+
+.rstw-logo {
+    display: block;
+    width: min(74vw, 520px);
+    height: auto;
+    margin-inline: auto;
+    object-fit: contain;
+}
+
+.bingo-main .bingo-cell,
+.bingo-main .bingo-cell.completed,
+.bingo-main .bingo-cell.wildcard.completed {
+    overflow: visible;
+    border: 3px solid transparent;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.82), rgba(248, 246, 237, 0.9)) padding-box,
+        linear-gradient(135deg, #f47b16 3%, #e92b31 45%, #287fac 82%, #f4a84f 100%) border-box;
+    isolation: isolate;
+}
+
+.bingo-main .bingo-cell::before {
+    inset: 8px;
+    border-color: rgba(40, 127, 172, 0.2);
+}
+
+.bingo-main .bingo-cell::after {
+    inset: auto 8px -13px;
+    z-index: -1;
+    height: 17px;
+    opacity: 1;
+    border: 0;
+    background: radial-gradient(circle at 8px 17px, transparent 6px, #eeeade 6.5px) 0 0 / 16px 17px repeat-x;
+    filter: drop-shadow(0 4px 3px rgba(52, 50, 40, 0.12));
+}
+
+.stamp-wrap {
+    width: clamp(96px, 9vw, 142px);
+    height: clamp(96px, 9vw, 142px);
+    flex: 0 0 auto;
+    aspect-ratio: 1;
+    overflow: hidden;
+}
+
+.booth-logo,
+.default-booth-logo {
+    width: 100%;
+    height: 100%;
+    min-width: 100%;
+    min-height: 100%;
+    padding: 0;
+    object-fit: cover;
+    object-position: center;
+}
+
+.bingo-cell.completed .booth-logo,
+.bingo-cell.completed .default-booth-logo {
+    opacity: 0.3;
+}
+
+.completed-stamp {
+    border-color: #075a36;
+    background: rgba(248, 246, 235, 0.18);
+    color: #075a36;
+    text-shadow: 0 0 0.5px #043f25;
+}
+
+:host ::ng-deep #qr-reader video {
+    transform: scaleX(-1) !important;
+    scale: 1 !important;
+}
+
+@media (max-width: 760px) {
+    .dost-brand-copy {
+        justify-items: start;
+        text-align: left;
+    }
+
+    .dost-brand-copy > strong {
+        font-size: clamp(0.95rem, 4.7vw, 1.45rem);
+        line-height: 0.98;
+    }
+
+    .dost-theme-line {
+        font-size: clamp(0.63rem, 3vw, 0.9rem);
+    }
+
+    .dost-mission-line {
+        font-size: clamp(0.52rem, 2.35vw, 0.72rem);
+        line-height: 1.12;
+    }
+
+    .rstw-logo {
+        width: min(88vw, 430px);
+    }
+
+    .bingo-main .bingo-grid {
+        gap: 1.25rem 0.7rem;
+    }
+
+    .stamp-wrap {
+        width: clamp(82px, 27vw, 118px);
+        height: clamp(82px, 27vw, 118px);
+    }
+}
+
+@media (max-width: 390px) {
+    .dost-mark {
+        width: 54px;
+    }
+
+    .bingo-main .bingo-cell {
+        padding: 0.45rem;
+    }
+
+    .stamp-wrap {
+        width: clamp(72px, 25vw, 96px);
+        height: clamp(72px, 25vw, 96px);
+    }
+}
+
+/* ============================================================
+   Reference correction: one perforated Bingo sheet containing
+   individual gradient-bordered booth squares.
+   ============================================================ */
+
+.bingo-header {
+    margin-bottom: clamp(0.65rem, 1.3vh, 1rem);
+}
+
+.dost-masthead {
+    gap: clamp(0.4rem, 0.85vw, 0.7rem);
+}
+
+.dost-brand-copy {
+    line-height: 0.98;
+}
+
+.dost-theme-line {
+    margin-top: 0.18rem;
+}
+
+.dost-mission-line {
+    margin-top: 0.12rem;
+}
+
+.event-title-row {
+    gap: clamp(0.15rem, 0.6vh, 0.4rem);
+    margin-top: clamp(0.45rem, 1vh, 0.75rem);
+}
+
+.rstw-logo {
+    width: min(74vw, 520px);
+    height: clamp(88px, 10vw, 132px);
+    object-fit: cover;
+    object-position: center;
+}
+
+.challenge-heading,
+.bingo-header .challenge-heading h1,
+.bingo-header .challenge-heading .challenge-instruction,
+.bingo-header .challenge-heading .challenge-welcome {
+    width: 100%;
+    text-align: center;
+}
+
+.bingo-header .challenge-heading .challenge-instruction {
+    margin-top: 0.35rem;
+}
+
+.bingo-header .challenge-heading .challenge-welcome {
+    margin-top: 0.05rem;
+}
+
+.progress-card {
+    margin-bottom: clamp(1.2rem, 2.4vh, 1.8rem);
+}
+
+.bingo-main .bingo-grid {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(0.7rem, 1.35vw, 1.2rem);
+    gap: clamp(0.7rem, 1.3vw, 1.15rem);
+    border: 0;
+    background:
+        linear-gradient(rgba(250, 248, 240, 0.9), rgba(244, 241, 231, 0.92)),
+        repeating-linear-gradient(0deg, #f2f0e7 0 2px, #ebe8dc 2px 3px);
+    box-shadow: 0 10px 24px rgba(68, 57, 37, 0.13);
+}
+
+.bingo-main .bingo-grid::before,
+.bingo-main .bingo-grid::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    z-index: 0;
+    width: 100%;
+    height: 13px;
+    background-size: 16px 16px;
+    background-repeat: repeat-x;
+    pointer-events: none;
+}
+
+.bingo-main .bingo-grid::before {
+    top: -12px;
+    background-image: radial-gradient(circle at 8px 13px, #f2efe4 0 7px, transparent 7.5px);
+    filter: drop-shadow(0 -2px 1px rgba(68, 57, 37, 0.06));
+}
+
+.bingo-main .bingo-grid::after {
+    bottom: -12px;
+    background-image: radial-gradient(circle at 8px 0, #f2efe4 0 7px, transparent 7.5px);
+    filter: drop-shadow(0 3px 2px rgba(68, 57, 37, 0.12));
+}
+
+.bingo-main .bingo-cell,
+.bingo-main .bingo-cell.completed,
+.bingo-main .bingo-cell.wildcard.completed {
+    z-index: 1;
+    overflow: hidden;
+    border-width: 2px;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.68), rgba(248, 246, 237, 0.76)) padding-box,
+        linear-gradient(135deg, #f47b16 3%, #e92b31 48%, #287fac 88%) border-box;
+    box-shadow: 0 4px 10px rgba(56, 48, 35, 0.08);
+}
+
+.bingo-main .bingo-cell::after {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    .bingo-page.fullbleed {
+        padding-top: 0.9rem;
+    }
+
+    .bingo-header {
+        margin-bottom: 0.7rem;
+    }
+
+    .dost-masthead {
+        width: min(100%, 560px);
+        gap: 0.42rem;
+    }
+
+    .dost-mark {
+        width: clamp(48px, 14vw, 70px);
+    }
+
+    .dost-brand-copy {
+        justify-items: center;
+        text-align: center;
+    }
+
+    .dost-brand-copy > strong {
+        max-width: 23ch;
+        font-size: clamp(0.86rem, 4.1vw, 1.3rem);
+        line-height: 0.94;
+        white-space: normal;
+    }
+
+    .dost-theme-line {
+        font-size: clamp(0.56rem, 2.65vw, 0.82rem);
+        line-height: 1;
+    }
+
+    .dost-mission-line {
+        max-width: 47ch;
+        font-size: clamp(0.43rem, 2.05vw, 0.64rem);
+        line-height: 1.05;
+        text-align: center;
+    }
+
+    .event-title-row {
+        margin-top: 0.25rem;
+        gap: 0.05rem;
+    }
+
+    .rstw-logo {
+        width: min(91vw, 470px);
+        height: clamp(82px, 24vw, 118px);
+    }
+
+    .bingo-header .challenge-heading h1 {
+        font-size: clamp(1.15rem, 5.6vw, 1.75rem);
+        line-height: 1;
+    }
+
+    .bingo-header .challenge-heading .challenge-instruction,
+    .bingo-header .challenge-heading .challenge-welcome {
+        font-size: clamp(0.66rem, 3vw, 0.88rem);
+        line-height: 1.25;
+    }
+
+    .progress-card {
+        margin-bottom: 1.25rem;
+    }
+
+    .bingo-main .bingo-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 0.65rem;
+        gap: 0.75rem 0.65rem;
+    }
+}
+
+@media (max-width: 390px) {
+    .bingo-page.fullbleed {
+        padding-inline: 0.5rem;
+    }
+
+    .dost-mark {
+        width: 46px;
+    }
+
+    .dost-brand-copy > strong {
+        font-size: clamp(0.75rem, 4vw, 1rem);
+    }
+
+    .dost-theme-line {
+        font-size: clamp(0.48rem, 2.55vw, 0.66rem);
+    }
+
+    .dost-mission-line {
+        font-size: clamp(0.38rem, 1.92vw, 0.52rem);
+    }
+
+    .rstw-logo {
+        width: 94vw;
+        height: clamp(72px, 23vw, 94px);
+    }
+
+    .bingo-main .bingo-grid {
+        padding: 0.5rem;
+        gap: 0.65rem 0.5rem;
+    }
+}
+
+/* Ten-booth version of the reference's 3 × 3 paper grid. */
+@media (min-width: 761px) {
+    .bingo-main .bingo-grid {
+        width: min(100%, 900px);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .bingo-main .bingo-cell:last-child:nth-child(3n + 1) {
+        grid-column: 2;
+    }
+}
+
+@media (max-width: 760px) {
+    .bingo-main .bingo-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 0.45rem;
+        gap: 0.65rem 0.38rem;
+    }
+
+    .bingo-main .bingo-cell:last-child:nth-child(3n + 1) {
+        grid-column: 2;
+    }
+
+    .bingo-main .bingo-cell {
+        padding: 0.35rem 0.2rem;
+    }
+
+    .stamp-wrap {
+        width: clamp(54px, 18vw, 82px);
+        height: clamp(54px, 18vw, 82px);
+        padding: 3px;
+        border-width: 3px;
+    }
+
+    .bingo-main .booth-name {
+        width: 94%;
+        min-height: 2em;
+        padding: 0.22rem 0.28rem;
+        font-size: clamp(0.42rem, 1.8vw, 0.58rem);
+        line-height: 1;
+    }
+
+    .bingo-main .booth-zone {
+        font-size: clamp(0.38rem, 1.55vw, 0.5rem);
+        line-height: 1;
+    }
+
+    .completed-stamp {
+        width: 78%;
+        height: 78%;
+    }
+
+    .stamp-check {
+        font-size: clamp(1.15rem, 5vw, 1.7rem);
+    }
+
+    .completed-stamp strong {
+        font-size: clamp(0.36rem, 1.4vw, 0.5rem);
+    }
+
+    .completed-stamp small {
+        font-size: clamp(0.3rem, 1.1vw, 0.4rem);
+    }
+}
+
+/* Readable three-column phone cards without circle/label overlap. */
+@media (max-width: 760px) {
+    .bingo-main .bingo-grid {
+        align-items: stretch;
+        gap: 0.8rem 0.4rem;
+    }
+
+    .bingo-main .bingo-cell,
+    .bingo-main .bingo-cell.completed,
+    .bingo-main .bingo-cell.wildcard.completed {
+        aspect-ratio: auto;
+        min-height: clamp(142px, 39vw, 178px);
+        justify-content: flex-start;
+        gap: 0.3rem;
+        padding: 0.55rem 0.22rem 0.48rem;
+        overflow: hidden;
+    }
+
+    .stamp-wrap {
+        width: clamp(58px, 17vw, 76px);
+        height: clamp(58px, 17vw, 76px);
+        margin: 0 auto 0.15rem;
+        padding: 3px;
+        border-width: 3px;
+    }
+
+    .bingo-main .booth-name {
+        width: 94%;
+        min-height: 2.65em;
+        margin-top: auto;
+        padding: 0.3rem 0.22rem;
+        font-size: clamp(0.58rem, 2.25vw, 0.68rem);
+        line-height: 1.12;
+        overflow-wrap: anywhere;
+    }
+
+    .bingo-main .booth-zone {
+        min-height: 1em;
+        font-size: clamp(0.5rem, 1.9vw, 0.6rem);
+        line-height: 1.1;
+    }
+
+    .completed-stamp {
+        width: 76%;
+        height: 76%;
+    }
+
+    .stamp-check {
+        font-size: clamp(1.1rem, 4.6vw, 1.55rem);
+    }
+
+    .completed-stamp strong {
+        font-size: clamp(0.42rem, 1.5vw, 0.52rem);
+    }
+
+    .completed-stamp small {
+        font-size: clamp(0.34rem, 1.2vw, 0.42rem);
+    }
+}
+
+@media (max-width: 360px) {
+    .bingo-main .bingo-grid {
+        padding-inline: 0.35rem;
+        gap-inline: 0.3rem;
+    }
+
+    .bingo-main .bingo-cell {
+        min-height: 140px;
+        padding-inline: 0.16rem;
+    }
+
+    .stamp-wrap {
+        width: 56px;
+        height: 56px;
+    }
+
+    .bingo-main .booth-name {
+        font-size: 0.56rem;
+    }
+}
+
+/* Keep the original square cards; scale only their mobile contents. */
+@media (max-width: 760px) {
+    .bingo-main .bingo-cell,
+    .bingo-main .bingo-cell.completed,
+    .bingo-main .bingo-cell.wildcard.completed {
+        aspect-ratio: 1 / 1;
+        min-height: 0;
+        justify-content: center;
+        gap: 0.18rem;
+        padding: 0.28rem 0.16rem;
+    }
+
+    .stamp-wrap {
+        width: clamp(46px, 14vw, 64px);
+        height: clamp(46px, 14vw, 64px);
+        margin: 0 auto 0.08rem;
+        padding: 2px;
+        border-width: 3px;
+    }
+
+    .bingo-main .booth-name {
+        width: 94%;
+        min-height: 2.15em;
+        margin-top: 0;
+        padding: 0.2rem 0.18rem;
+        font-size: clamp(0.46rem, 1.8vw, 0.58rem);
+        line-height: 1.02;
+        overflow-wrap: anywhere;
+    }
+
+    .bingo-main .booth-zone {
+        min-height: 0;
+        font-size: clamp(0.4rem, 1.5vw, 0.5rem);
+        line-height: 1;
+    }
+
+    .completed-stamp {
+        width: 78%;
+        height: 78%;
+    }
+
+    .stamp-check {
+        font-size: clamp(0.9rem, 3.8vw, 1.3rem);
+    }
+
+    .completed-stamp strong {
+        font-size: clamp(0.34rem, 1.25vw, 0.44rem);
+    }
+
+    .completed-stamp small {
+        font-size: clamp(0.27rem, 1vw, 0.36rem);
+    }
+}
+
+@media (max-width: 360px) {
+    .stamp-wrap {
+        width: 44px;
+        height: 44px;
+    }
+
+    .bingo-main .booth-name {
+        font-size: 0.45rem;
+    }
+}
+
+/* Keep the Bingo canvas edge-to-edge on desktop and throughout scrolling. */
+:host {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+        radial-gradient(circle at 15% -10%, rgba(236, 165, 32, 0.25), transparent 55%),
+        radial-gradient(circle at 110% 10%, rgba(20, 76, 141, 0.18), transparent 50%),
+        var(--rstw-cream, #faf6ef);
+}
+
+.bingo-page.fullbleed {
+    width: 100%;
+    max-width: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background:
+        radial-gradient(circle at 15% -10%, rgba(236, 165, 32, 0.25), transparent 55%),
+        radial-gradient(circle at 110% 10%, rgba(20, 76, 141, 0.18), transparent 50%),
+        var(--rstw-cream, #faf6ef);
+    background-attachment: fixed;
+}
+
+/* Branded participant loading state. */
+.loading-state.bingo-loading {
+    width: min(92vw, 520px);
+    min-height: 330px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: clamp(1.5rem, 6vh, 4rem) auto;
+    padding: 2rem clamp(1.2rem, 4vw, 2.5rem);
+    overflow: hidden;
+    border: 2px solid transparent;
+    border-radius: 24px;
+    background:
+        linear-gradient(rgba(255, 255, 255, 0.93), rgba(250, 246, 237, 0.94)) padding-box,
+        linear-gradient(135deg, #f47b16, #e92b31 48%, #287fac) border-box;
+    box-shadow: 0 20px 50px rgba(65, 45, 31, 0.14);
+    text-align: center;
+    animation: loadingPanelReveal 240ms ease-out both;
+}
+
+.loading-emblem {
+    position: relative;
+    width: 190px;
+    height: 120px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 1rem;
+}
+
+.loading-emblem img {
+    position: relative;
+    z-index: 2;
+    width: 165px;
+    height: 72px;
+    object-fit: cover;
+    object-position: center;
+    will-change: transform, opacity;
+    animation:
+        loadingLogoReveal 220ms cubic-bezier(0.2, 0.9, 0.25, 1.2) both,
+        loadingLogoFloat 1.35s 220ms ease-in-out infinite;
+}
+
+.loading-orbit {
+    position: absolute;
+    inset: 4px 38px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+}
+
+.loading-orbit::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #f47b16;
+    box-shadow: 0 0 14px rgba(244, 123, 22, 0.65);
+}
+
+.orbit-one {
+    border-top-color: rgba(233, 43, 49, 0.55);
+    border-bottom-color: rgba(40, 127, 172, 0.42);
+    animation: loadingOrbit 2.1s linear infinite;
+}
+
+.orbit-two {
+    inset: 15px 25px;
+    border-left-color: rgba(244, 123, 22, 0.45);
+    border-right-color: rgba(40, 127, 172, 0.5);
+    animation: loadingOrbit 2.8s linear infinite reverse;
+}
+
+.orbit-two::after {
+    top: auto;
+    right: 3px;
+    bottom: 2px;
+    left: auto;
+    width: 8px;
+    height: 8px;
+    background: #287fac;
+    box-shadow: 0 0 12px rgba(40, 127, 172, 0.65);
+}
+
+.bingo-loading > strong {
+    color: #8f260a;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(1.15rem, 3vw, 1.55rem);
+    font-weight: 900;
+}
+
+.bingo-loading > p {
+    margin: 0.4rem 0 1.25rem;
+    color: #66584e;
+    font-size: clamp(0.78rem, 2vw, 0.92rem);
+}
+
+.loading-progress {
+    width: min(100%, 330px);
+    height: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #e8edf2;
+}
+
+.loading-progress span {
+    display: block;
+    width: 45%;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #287fac, #f47b16, #e92b31);
+    animation: loadingShimmer 1.35s ease-in-out infinite;
+}
+
+.loading-dots {
+    display: flex;
+    gap: 0.38rem;
+    margin-top: 1rem;
+}
+
+.loading-dots i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #287fac;
+    animation: loadingDot 1.1s ease-in-out infinite;
+}
+
+.loading-dots i:nth-child(2) {
+    background: #f47b16;
+    animation-delay: 0.14s;
+}
+
+.loading-dots i:nth-child(3) {
+    background: #e92b31;
+    animation-delay: 0.28s;
+}
+
+@keyframes loadingOrbit {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes loadingPanelReveal {
+    from { opacity: 0; transform: translateY(8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes loadingLogoReveal {
+    from { opacity: 0; transform: scale(0.72); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes loadingLogoFloat {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-4px) scale(1.025); }
+}
+
+@keyframes loadingShimmer {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(245%); }
+}
+
+@keyframes loadingDot {
+    0%, 70%, 100% { transform: translateY(0); opacity: 0.45; }
+    35% { transform: translateY(-6px); opacity: 1; }
+}
+
+/* Once loading finishes, reveal the complete card as one smooth pop and
+   cascade its booth cells by a few milliseconds. */
+.bingo-grid {
+    animation: bingoReadyPop 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.bingo-grid .bingo-cell {
+    animation: bingoCellReady 360ms cubic-bezier(0.2, 0.85, 0.25, 1.15) backwards;
+}
+
+.bingo-grid .bingo-cell:nth-child(2) { animation-delay: 25ms; }
+.bingo-grid .bingo-cell:nth-child(3) { animation-delay: 50ms; }
+.bingo-grid .bingo-cell:nth-child(4) { animation-delay: 75ms; }
+.bingo-grid .bingo-cell:nth-child(5) { animation-delay: 100ms; }
+.bingo-grid .bingo-cell:nth-child(6) { animation-delay: 125ms; }
+.bingo-grid .bingo-cell:nth-child(7) { animation-delay: 150ms; }
+.bingo-grid .bingo-cell:nth-child(8) { animation-delay: 175ms; }
+.bingo-grid .bingo-cell:nth-child(9) { animation-delay: 200ms; }
+.bingo-grid .bingo-cell:nth-child(10) { animation-delay: 225ms; }
+
+@keyframes bingoReadyPop {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes bingoCellReady {
+    from { opacity: 0; transform: translateY(8px) scale(0.9); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+    .loading-state.bingo-loading {
+        min-height: 285px;
+        margin-top: 1.25rem;
+        border-radius: 20px;
+    }
+
+    .loading-emblem {
+        transform: scale(0.88);
+        margin-bottom: 0.4rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-emblem img,
+    .loading-orbit,
+    .loading-progress span,
+    .loading-dots i {
+        animation: none;
+    }
+
+    .bingo-grid,
+    .bingo-grid .bingo-cell {
+        animation: none;
+    }
+
+    .loading-progress span {
+        width: 70%;
     }
 }

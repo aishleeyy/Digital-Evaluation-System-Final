@@ -34,39 +34,44 @@
     ================================================== -->
 
     <header class="bingo-header">
+        <div class="dost-masthead">
+            <img
+                class="dost-mark"
+                src="DOST.svg.webp"
+                alt="DOST logo"
+            />
 
-        <div class="header-badges">
-
-            <span class="rstw-badge">
-                DOST CENTRAL LUZON • RSTW 2026
-            </span>
-
-            <span class="theme-badge">
-                Syensya, Teknolohiya at Inobasyon
-            </span>
-
+            <div class="dost-brand-copy">
+                <strong>DEPARTMENT OF SCIENCE AND TECHNOLOGY</strong>
+                <span class="dost-theme-line">
+                    <b>Science,</b>
+                    <b>Technology,</b>
+                    <b>&amp; Digital Innovation</b>
+                </span>
+                <span class="dost-mission-line">
+                    Driving Food Security, Sustainable Energy, &amp; National Resilience
+                </span>
+            </div>
         </div>
 
+        <div class="event-title-row">
+            <img
+                class="rstw-logo"
+                src="RSTW.png"
+                alt="RSTW 2026"
+            />
 
-        <h1>
-            DIGITAL BINGO CHALLENGE
-        </h1>
-
-
-        <p>
-
-            Welcome,
-
-            <strong>
-                {{ participantName() }}
-            </strong>
-
-            !
-
-            Tap a booth below and scan
-            its official QR code.
-
-        </p>
+            <div class="challenge-heading">
+                <h1>DIGITAL BINGO CHALLENGE</h1>
+                <p class="challenge-instruction">
+                    Visit the Booths and Complete the Challenge!
+                </p>
+                <p class="challenge-welcome">
+                    Welcome, <strong>{{ participantName() }}</strong>!
+                    Tap a booth and scan its official QR code.
+                </p>
+            </div>
+        </div>
 
     </header>
 
@@ -696,10 +701,27 @@
             isLoading()
         ) {
 
-        <section class="loading-state">
+        <section
+            class="loading-state bingo-loading"
+            role="status"
+            aria-live="polite"
+        >
+            <div class="loading-emblem" aria-hidden="true">
+                <span class="loading-orbit orbit-one"></span>
+                <span class="loading-orbit orbit-two"></span>
+                <img src="RSTW.png" alt="" />
+            </div>
 
-            Loading your Bingo card…
+            <strong>Preparing your Bingo card</strong>
+            <p>Gathering your booths and saved stamps…</p>
 
+            <div class="loading-progress" aria-hidden="true">
+                <span></span>
+            </div>
+
+            <div class="loading-dots" aria-hidden="true">
+                <i></i><i></i><i></i>
+            </div>
         </section>
 
         }
@@ -724,7 +746,7 @@
 
 
             @for (
-                booth of booths();
+                booth of displayBooths();
                 track booth.id;
                 let index = $index
             ) {
@@ -755,24 +777,7 @@
 
 
                 <div class="stamp-wrap">
-
-
                     @if (
-                        booth.status
-                        ===
-                        'completed'
-                    ) {
-
-                    <div class="completed-stamp">
-
-                        ✓
-
-                    </div>
-
-                    }
-
-
-                    @else if (
                         booth.use_custom_logo
                         &&
                         booth.logo_url
@@ -811,16 +816,21 @@
 
                     }
 
+                    @if (
+                        booth.status
+                        ===
+                        'completed'
+                    ) {
+
+                    <div class="completed-stamp" aria-label="Booth stamped and completed">
+                        <span class="stamp-check">✓</span>
+                        <strong>STAMPED</strong>
+                        <small>RSTW 2026</small>
+                    </div>
+
+                    }
+
                 </div>
-
-
-                <span class="booth-number">
-
-                    #{{
-                        index + 1
-                    }}
-
-                </span>
 
 
                 <strong class="booth-name">

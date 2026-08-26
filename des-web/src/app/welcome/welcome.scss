@@ -34,13 +34,16 @@
 }
 
 .dost-logo-image {
-    width: 133px;
-    height: 133px;
-    object-fit: cover;
-    border-radius: 50%;
-    margin-bottom: 34px;
-    border: 4px solid #fff;
-    box-shadow: 0 0 0 3px var(--rstw-gold-end), 0 10px 30px rgba(103, 17, 19, 0.2);
+    display: block;
+    width: clamp(76px, 24vw, 108px);
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    object-position: center;
+    border: 0;
+    border-radius: 0;
+    margin-bottom: 26px;
+    box-shadow: none;
 }
 
 .event-label {

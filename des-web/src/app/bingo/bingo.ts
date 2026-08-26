@@ -4,6 +4,7 @@ import {
 
 import {
   Component,
+  computed,
   OnDestroy,
   OnInit,
   signal
@@ -418,6 +419,50 @@ export class Bingo
     >(
       []
     );
+
+
+  displayBooths = computed(
+    () => {
+
+      const arranged = [
+        ...this.booths()
+      ];
+
+
+      const centerpieceIndex =
+        arranged.findIndex(
+          booth =>
+            booth.category ===
+            'centerpiece'
+        );
+
+
+      if (
+        centerpieceIndex < 0
+        ||
+        arranged.length < 5
+      ) {
+        return arranged;
+      }
+
+
+      const [centerpiece] =
+        arranged.splice(
+          centerpieceIndex,
+          1
+        );
+
+
+      arranged.splice(
+        4,
+        0,
+        centerpiece
+      );
+
+
+      return arranged;
+    }
+  );
 
 
   completedCount =
