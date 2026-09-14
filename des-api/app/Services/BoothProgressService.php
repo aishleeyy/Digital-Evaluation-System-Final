@@ -3,21 +3,20 @@
 namespace App\Services;
 
 use App\Models\Participant;
+use Illuminate\Support\Facades\DB;
 
 class BoothProgressService
 {
     public function progress(Participant $participant): array
     {
-        $card = $participant->bingoCard()->with('boothAssignments')->first();
-
-        $total = $card?->boothAssignments->count() ?? 0;
-        $completed = $card?->boothAssignments->where('status', 'completed')->count() ?? 0;
-
-        return [
-            'completed' => $completed,
-            'total' => $total,
-            'is_complete' => $total > 0 && $completed >= $total,
-        ];
+        $counts = DB::table('bingo_card_booths')
+            ->join('bingo_cards', 'bingo_cards.id', '=', 'bingo_card_booths.bingo_card_id')
+            ->where('bingo_cards.participant_id', $participant->id)
+            ->selectRaw("COUNT(*) AS total, COALESCE(SUM(CASE WHEN bingo_card_booths.status = 'completed' THEN 1 ELSE 0 END), 0) AS completed")
+            ->first();
+        $total = (int) $counts->total;
+        $completed = (int) $counts->completed;
+        return ['completed' => $completed, 'total' => $total, 'is_complete' => $total > 0 && $completed >= $total];
     }
 
     public function isComplete(Participant $participant): bool

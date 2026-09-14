@@ -22,14 +22,14 @@ class BingoCardController extends Controller
             $request->validate([
                 'participant_id' => [
                     'required',
-                    'exists:participants,id',
+                    'integer',
+                    'min:1',
                 ],
             ]);
 
-        $participant =
-            Participant::findOrFail(
-                $data['participant_id']
-            );
+        // Authentication middleware already resolved and verified this participant.
+        $participant = $request->attributes->get('participant');
+        abort_unless($participant instanceof Participant && $participant->id === (int) $data['participant_id'], 401);
 
         $availability = app(\App\Services\EventDayService::class)->getAvailabilityStatus($participant->event);
         if (!$availability['is_available']) {
@@ -52,14 +52,9 @@ class BingoCardController extends Controller
          * But booth information such as the
          * current logo/image is read fresh.
          */
-        if (
-            $participant
-                ->bingoCard()
-                ->exists()
-        ) {
-            return $this->formatCard(
-                $participant->bingoCard
-            );
+        $existingCard = $participant->bingoCard()->first();
+        if ($existingCard) {
+            return $this->formatCard($existingCard);
         }
 
         $bingoCard =
@@ -82,14 +77,14 @@ class BingoCardController extends Controller
             $request->validate([
                 'participant_id' => [
                     'required',
-                    'exists:participants,id',
+                    'integer',
+                    'min:1',
                 ],
             ]);
 
-        $participant =
-            Participant::findOrFail(
-                $data['participant_id']
-            );
+        // Authentication middleware already resolved and verified this participant.
+        $participant = $request->attributes->get('participant');
+        abort_unless($participant instanceof Participant && $participant->id === (int) $data['participant_id'], 401);
 
         $this->updateDeviceActivity(
             $participant,
@@ -134,6 +129,12 @@ class BingoCardController extends Controller
         $ipAddress =
             $request->ip();
 
+        // Card reads should not create a write queue. IP changes are recorded immediately.
+        if ($device->last_seen_at && $device->last_seen_at->greaterThan(now()->subMinute())
+            && $device->last_ip_address === $ipAddress && $device->first_ip_address) {
+            return;
+        }
+
         $update = [
             'last_seen_at' =>
                 now(),
@@ -151,9 +152,12 @@ class BingoCardController extends Controller
                 $ipAddress;
         }
 
-        $device->update(
-            $update
-        );
+        $device->newQuery()->whereKey($device->id)
+            ->where(function ($query) use ($ipAddress) {
+                $query->whereNull('last_seen_at')->orWhere('last_seen_at', '<=', now()->subMinute())
+                    ->orWhereNull('last_ip_address')->orWhere('last_ip_address', '!=', $ipAddress)
+                    ->orWhereNull('first_ip_address');
+            })->update($update);
     }
 
     private function formatCard(

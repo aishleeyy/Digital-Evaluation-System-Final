@@ -44,6 +44,11 @@ class BoothAssignmentService
         return DB::transaction(
             function () use ($participant) {
 
+                // Serialize generation per participant so duplicate requests reuse one card.
+                Participant::whereKey($participant->id)->lockForUpdate()->firstOrFail();
+                $existing = $participant->bingoCard()->first();
+                if ($existing) return $existing;
+
                 $bingoCard = BingoCard::create([
                     'participant_id' =>
                         $participant->id,
@@ -54,18 +59,15 @@ class BoothAssignmentService
                         $participant->event
                     );
 
-                foreach ($selectedBooths as $booth) {
-
-                    $bingoCard
-                        ->boothAssignments()
-                        ->create([
-                            'booth_id' =>
-                                $booth->id,
-
-                            'status' =>
-                                'assigned',
-                        ]);
-                }
+                $now = now();
+                $rows = $selectedBooths->map(fn ($booth) => [
+                    'bingo_card_id' => $bingoCard->id,
+                    'booth_id' => $booth->id,
+                    'status' => 'assigned',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ])->all();
+                if ($rows) DB::table('bingo_card_booths')->insert($rows);
 
                 return $bingoCard;
             }
@@ -80,12 +82,13 @@ class BoothAssignmentService
         Event $event
     ): Collection {
 
+        $counts = $this->assignmentCountsForEvent($event);
         $selected =
             $event->isFlexibleSelectionMode()
                 ? $this->pickFlexibleSelection($event)
-                : $this->pickConfiguredQuotas($event);
+                : $this->pickConfiguredQuotas($event, $counts);
 
-        $selected = $this->normalizeWildcardSelection($selected, $event);
+        $selected = $this->normalizeWildcardSelection($selected, $event, $counts);
 
         if ((bool) ($event->centerpiece_always_included ?? true)) {
             $centerpieceQuery = Booth::query()
@@ -125,7 +128,8 @@ class BoothAssignmentService
      */
     private function normalizeWildcardSelection(
         Collection $selected,
-        Event $event
+        Event $event,
+        Collection $counts
     ): Collection {
         $regular = $selected
             ->reject(fn (Booth $booth) => $booth->category === Booth::CATEGORY_WILDCARD)
@@ -158,7 +162,7 @@ class BoothAssignmentService
         $wildcards = $this
             ->balanced(
                 $wildcardPool,
-                $this->assignmentCountsForEvent($event)
+                $counts
             )
             ->take($requestedWildcardCount)
             ->values();
@@ -191,7 +195,8 @@ class BoothAssignmentService
      * balancing traffic between booths.
      */
     private function pickConfiguredQuotas(
-        Event $event
+        Event $event,
+        Collection $counts
     ): Collection {
 
         $target =
@@ -224,10 +229,6 @@ class BoothAssignmentService
             return collect();
         }
 
-        $counts =
-            $this->assignmentCountsForEvent(
-                $event
-            );
 
         /*
         |--------------------------------------------------------------------------

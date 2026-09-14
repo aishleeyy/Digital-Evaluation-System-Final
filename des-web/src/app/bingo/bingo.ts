@@ -1,3 +1,4 @@
+import { startVisibilityPoller } from '../core/visibility-poller';
 import {
   CommonModule
 } from '@angular/common';
@@ -650,17 +651,9 @@ export class Bingo
     false;
 
 
-  /*
-   * While Bingo is complete this checks
-   * evaluation, claim verification and
-   * physical release every 3 seconds.
-   */
-  private completionStatusTimer:
-    ReturnType<
-      typeof setInterval
-    > | null =
-      null;
-
+  private stopStatusPolling: (() => void) | null = null;
+  private evaluationStatusRequest: Promise<void> | null = null;
+  private prizeStatusRequest: Promise<void> | null = null;
 
   constructor(
 
@@ -1336,7 +1329,14 @@ export class Bingo
    * =====================================================
    */
 
-  async refreshEvaluationStatus(
+  refreshEvaluationStatus(silent = false): Promise<void> {
+    if (!this.evaluationStatusRequest) {
+      this.evaluationStatusRequest = this.loadEvaluationStatus(silent).finally(() => { this.evaluationStatusRequest = null; });
+    }
+    return this.evaluationStatusRequest;
+  }
+
+  private async loadEvaluationStatus(
     silent:
       boolean =
         false
@@ -1479,7 +1479,14 @@ export class Bingo
    * =====================================================
    */
 
-  async refreshPrizeStatus(
+  refreshPrizeStatus(silent = false): Promise<void> {
+    if (!this.prizeStatusRequest) {
+      this.prizeStatusRequest = this.loadPrizeStatus(silent).finally(() => { this.prizeStatusRequest = null; });
+    }
+    return this.prizeStatusRequest;
+  }
+
+  private async loadPrizeStatus(
     silent:
       boolean =
         false
@@ -1725,77 +1732,20 @@ export class Bingo
    * =====================================================
    */
 
-  private startCompletionStatusRefresh():
-    void {
-
-    if (
-      this.completionStatusTimer !==
-      null
-    ) {
-      return;
-    }
-
-
-    this.completionStatusTimer =
-      setInterval(
-        () => {
-
-          if (document.hidden) {
-            return;
-          }
-
-          void this.refreshEvaluationStatus(
-            true
-          );
-
-          if (
-            (
-              this.totalCount() > 0
-              && this.completedCount() >= this.totalCount()
-            )
-            || this.bypassFlowComplete()
-          ) {
-
-
-            /*
-             * This is what makes the participant
-             * page automatically change after:
-             *
-             * Admin scans claim QR
-             * or
-             * Admin releases prize.
-             */
-            void this.refreshPrizeStatus(
-              true
-            );
-          }
-
-        },
-        20000
-      );
+  private startCompletionStatusRefresh(): void {
+    if (this.stopStatusPolling) return;
+    this.stopStatusPolling = startVisibilityPoller(async () => {
+      await this.refreshEvaluationStatus(true);
+      if ((this.totalCount() > 0 && this.completedCount() >= this.totalCount()) || this.bypassFlowComplete()) {
+        await this.refreshPrizeStatus(true);
+      }
+    });
   }
 
-
-  private stopCompletionStatusRefresh():
-    void {
-
-    if (
-      this.completionStatusTimer ===
-      null
-    ) {
-      return;
-    }
-
-
-    clearInterval(
-      this.completionStatusTimer
-    );
-
-
-    this.completionStatusTimer =
-      null;
+  private stopCompletionStatusRefresh(): void {
+    this.stopStatusPolling?.();
+    this.stopStatusPolling = null;
   }
-
 
   /*
    * =====================================================

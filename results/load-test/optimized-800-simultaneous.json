@@ -1,0 +1,139 @@
+{
+  "runId": "c9cccf86-86dc-4aea-babe-8c29c8c5dec8",
+  "base": "http://127.0.0.1:9080/api",
+  "eventId": 1,
+  "users": 800,
+  "concurrency": 800,
+  "rounds": 5,
+  "registered": 697,
+  "uniqueCodes": 697,
+  "workflowErrors": 103,
+  "seconds": 24.77,
+  "registrationSeconds": 7.933535333,
+  "summary": {
+    "register": {
+      "requests": 800,
+      "errors": 103,
+      "p50_ms": 2636,
+      "p95_ms": 7886,
+      "p99_ms": 7891,
+      "max_ms": 7891
+    },
+    "generate": {
+      "requests": 697,
+      "errors": 0,
+      "p50_ms": 399,
+      "p95_ms": 630,
+      "p99_ms": 664,
+      "max_ms": 1618
+    },
+    "card": {
+      "requests": 3485,
+      "errors": 0,
+      "p50_ms": 678,
+      "p95_ms": 2195,
+      "p99_ms": 4016,
+      "max_ms": 4079
+    },
+    "status": {
+      "requests": 3485,
+      "errors": 0,
+      "p50_ms": 121,
+      "p95_ms": 151,
+      "p99_ms": 217,
+      "max_ms": 323
+    }
+  },
+  "failures": [
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "request": "register",
+      "status": 502,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    },
+    {
+      "workflow": true,
+      "message": "Unexpected token '<', \"<html>\r\n<h\"... is not valid JSON"
+    }
+  ]
+}

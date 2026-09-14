@@ -1,0 +1,89 @@
+{
+  "runId": "a21c38aa-90c1-4a2e-b6a0-808a158d609c",
+  "base": "http://127.0.0.1:9080/api",
+  "eventId": 1,
+  "users": 800,
+  "concurrency": 100,
+  "rounds": 1,
+  "soakSeconds": 120,
+  "registered": 800,
+  "uniqueCodes": 800,
+  "workflowErrors": 0,
+  "seconds": 141.89,
+  "registrationSeconds": 7.848017833,
+  "summary": {
+    "register": {
+      "requests": 800,
+      "errors": 0,
+      "p50_ms": 986,
+      "p95_ms": 1003,
+      "p99_ms": 1050,
+      "max_ms": 1872
+    },
+    "generate": {
+      "requests": 800,
+      "errors": 0,
+      "p50_ms": 8,
+      "p95_ms": 105,
+      "p99_ms": 156,
+      "max_ms": 169
+    },
+    "card": {
+      "requests": 800,
+      "errors": 0,
+      "p50_ms": 98,
+      "p95_ms": 118,
+      "p99_ms": 138,
+      "max_ms": 146
+    },
+    "status": {
+      "requests": 800,
+      "errors": 0,
+      "p50_ms": 101,
+      "p95_ms": 122,
+      "p99_ms": 139,
+      "max_ms": 168
+    },
+    "scan": {
+      "requests": 8000,
+      "errors": 0,
+      "p50_ms": 116,
+      "p95_ms": 169,
+      "p99_ms": 251,
+      "max_ms": 1379
+    },
+    "questions": {
+      "requests": 800,
+      "errors": 0,
+      "p50_ms": 113,
+      "p95_ms": 151,
+      "p99_ms": 171,
+      "max_ms": 234
+    },
+    "evaluation": {
+      "requests": 800,
+      "errors": 0,
+      "p50_ms": 131,
+      "p95_ms": 240,
+      "p99_ms": 463,
+      "max_ms": 1267
+    },
+    "soak_card": {
+      "requests": 4295,
+      "errors": 0,
+      "p50_ms": 9,
+      "p95_ms": 13,
+      "p99_ms": 18,
+      "max_ms": 53
+    },
+    "soak_status": {
+      "requests": 4295,
+      "errors": 0,
+      "p50_ms": 7,
+      "p95_ms": 10,
+      "p99_ms": 13,
+      "max_ms": 60
+    }
+  },
+  "failures": []
+}

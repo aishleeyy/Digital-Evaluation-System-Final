@@ -76,3 +76,24 @@ certificate before onboarding participant devices.
 The portable stack starts with a new MySQL database. Existing SQLite event data
 must be migrated or exported before moving to the final computer. Do not treat
 copying `database.sqlite` into the container as a MySQL migration.
+
+## September 15 concurrency changes
+
+The API image now starts with a configurable 16-worker PHP-FPM pool
+(`PHP_FPM_MAX_CHILDREN` in `.env.docker`). This is a measured starting configuration,
+not one worker per participant and not an 800-user hardware guarantee. Nginx
+queues registration bursts at 100 requests/second, with up to 1,000 excess requests;
+card reads and scan requests are not rate-limited by that queue. Excess arrivals
+beyond the queue receive HTTP 429. An 800-person instant arrival can wait roughly
+eight seconds for registration even when no errors occur.
+
+Build/pull the containers while internet is available, before moving to the offline
+event router. Rebuild to include these changes. Keep the server wired to the router.
+Validate the actual Windows laptop with the scripts in `tools/load-test` from a
+second laptop; do not interpret development-Mac results as a Wi-Fi capacity test.
+
+For an existing native PHP deployment, refresh its configuration cache after
+copying the changes (`php artisan config:cache`) and restart its PHP workers.
+SQLite now defaults to IMMEDIATE write transactions. The portable production
+stack continues to use MySQL; existing event data is not automatically migrated
+from the native SQLite database into Docker.

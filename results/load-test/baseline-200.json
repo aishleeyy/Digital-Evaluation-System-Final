@@ -1,0 +1,148 @@
+{
+  "runId": "60708864-6415-452f-a619-aeb457323c06",
+  "base": "http://127.0.0.1:9080/api",
+  "eventId": 1,
+  "users": 200,
+  "concurrency": 25,
+  "rounds": 2,
+  "registered": 83,
+  "uniqueCodes": 83,
+  "seconds": 1.3,
+  "registrationSeconds": 0.834626917,
+  "summary": {
+    "register": {
+      "requests": 200,
+      "errors": 117,
+      "p50_ms": 49,
+      "p95_ms": 301,
+      "p99_ms": 319,
+      "max_ms": 321
+    },
+    "generate": {
+      "requests": 83,
+      "errors": 0,
+      "p50_ms": 48,
+      "p95_ms": 55,
+      "p99_ms": 58,
+      "max_ms": 58
+    },
+    "card": {
+      "requests": 166,
+      "errors": 0,
+      "p50_ms": 33,
+      "p95_ms": 42,
+      "p99_ms": 43,
+      "max_ms": 44
+    },
+    "status": {
+      "requests": 166,
+      "errors": 0,
+      "p50_ms": 33,
+      "p95_ms": 40,
+      "p99_ms": 42,
+      "max_ms": 42
+    }
+  },
+  "failures": [
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    },
+    {
+      "request": "register",
+      "status": 500,
+      "message": "Server Error"
+    }
+  ]
+}

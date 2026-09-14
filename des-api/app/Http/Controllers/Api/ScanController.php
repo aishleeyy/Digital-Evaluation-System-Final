@@ -84,16 +84,13 @@ class ScanController extends Controller
     public function complete(Request $request): JsonResponse
     {
         $request->validate([
-            'participant_id' => 'required|exists:participants,id',
+            'participant_id' => 'required|integer|min:1',
             'expected_booth_id' => 'required|integer',
         ]);
 
-        $participant = Participant::with([
-            'event',
-            'bingoCard.boothAssignments.booth',
-        ])->findOrFail(
-            $request->input('participant_id')
-        );
+        $participant = $request->attributes->get('participant');
+        abort_unless($participant instanceof Participant && $participant->id === (int) $request->input('participant_id'), 401);
+        $participant->loadMissing(['event', 'bingoCard']);
 
         $expectedBoothId = (int) $request->input('expected_booth_id');
 
@@ -716,25 +713,11 @@ class ScanController extends Controller
         int $bingoCardId
     ): array {
 
-        $total =
-            BingoCardBooth::where(
-                'bingo_card_id',
-                $bingoCardId
-            )
-                ->count();
-
-        $completed =
-            BingoCardBooth::where(
-                'bingo_card_id',
-                $bingoCardId
-            )
-
-                ->where(
-                    'status',
-                    'completed'
-                )
-
-                ->count();
+        $counts = BingoCardBooth::where('bingo_card_id', $bingoCardId)
+            ->selectRaw("COUNT(*) AS total, COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed")
+            ->first();
+        $total = (int) $counts->total;
+        $completed = (int) $counts->completed;
 
         return [
             'completed' =>

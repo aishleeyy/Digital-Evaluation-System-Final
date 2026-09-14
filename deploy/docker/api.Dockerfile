@@ -22,6 +22,9 @@ RUN composer install \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs public/booths \
     && chown -R www-data:www-data storage bootstrap/cache public/booths
 
+ENV PHP_FPM_MAX_CHILDREN=48
+COPY deploy/docker/php-fpm-pool.conf /usr/local/etc/php-fpm.d/zz-rstw-pool.conf
+
 COPY deploy/docker/php-opcache.ini /usr/local/etc/php/conf.d/zz-rstw-opcache.ini
 COPY deploy/docker/api-entrypoint.sh /usr/local/bin/rstw-api-entrypoint
 RUN chmod +x /usr/local/bin/rstw-api-entrypoint
