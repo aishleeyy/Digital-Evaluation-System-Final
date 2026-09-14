@@ -2,6 +2,8 @@ import {
   CommonModule
 } from '@angular/common';
 
+import QRCode from 'qrcode';
+
 import {
   Component,
   OnDestroy,
@@ -18,6 +20,7 @@ import {
 import {
   environment
 } from '../../environments/environment';
+import { participantSessionHeaders } from '../core/participant-session';
 
 
 const API_BASE =
@@ -54,6 +57,9 @@ interface SpinStatusResponse {
 
   participant_code?:
     string;
+
+  participation_mode?:
+    'digital' | 'plan_b';
 
   eligible?:
     boolean;
@@ -134,6 +140,11 @@ export class Spin
   implements
     OnInit,
     OnDestroy {
+
+
+  private claimQrImage = signal('');
+
+  private claimQrSourceValue = '';
 
 
   code =
@@ -234,21 +245,50 @@ export class Spin
 
 
   claimQrImageUrl(
-    value:
+    _value:
       string | null | undefined
   ):
     string {
 
+    return this.claimQrImage();
+  }
+
+
+  private async updateClaimQrImage(
+    value:
+      string | null | undefined
+  ):
+    Promise<void> {
+
     if (!value) {
-      return '';
+      this.claimQrSourceValue = '';
+      this.claimQrImage.set('');
+      return;
     }
 
 
-    return (
-      'https://api.qrserver.com/v1/create-qr-code/'
-      +
-      `?size=300x300&margin=10&data=${encodeURIComponent(value)}`
-    );
+    this.claimQrSourceValue = value;
+    this.claimQrImage.set('');
+
+
+    try {
+      const image = await QRCode.toDataURL(
+        value,
+        {
+          width: 300,
+          margin: 2,
+          errorCorrectionLevel: 'M'
+        }
+      );
+
+      if (this.claimQrSourceValue === value) {
+        this.claimQrImage.set(image);
+      }
+    }
+    catch (error) {
+      console.error('Could not generate prize claim QR:', error);
+      this.claimQrImage.set('');
+    }
   }
 
 
@@ -384,10 +424,10 @@ export class Spin
             this.code()
           )}`,
           {
-            headers: {
+            headers: participantSessionHeaders({
               Accept:
                 'application/json'
-            }
+            })
           }
         );
 
@@ -439,6 +479,22 @@ export class Spin
       );
 
 
+      /* The server-side participant record is authoritative. A device may
+         retain an old Plan B flag from a previous kiosk participant. */
+      const isPlanB =
+        data.participation_mode ===
+        'plan_b';
+
+      this.planBMode.set(
+        isPlanB
+      );
+
+      localStorage.setItem(
+        'participation_mode',
+        isPlanB ? 'plan_b' : 'digital'
+      );
+
+
       this.eligible.set(
         Boolean(
           data.eligible
@@ -453,10 +509,20 @@ export class Spin
       );
 
 
-      this.result.set(
+      const loadedResult =
         data.result
         ||
-        null
+        null;
+
+
+      this.result.set(
+        loadedResult
+      );
+
+
+      void this.updateClaimQrImage(
+        loadedResult
+          ?.claim_qr_value
       );
 
 
@@ -577,6 +643,11 @@ export class Spin
     );
 
 
+    void this.updateClaimQrImage(
+      null
+    );
+
+
     try {
 
       const response =
@@ -586,13 +657,13 @@ export class Spin
             method:
               'POST',
 
-            headers: {
+            headers: participantSessionHeaders({
               'Content-Type':
                 'application/json',
 
               Accept:
                 'application/json'
-            },
+            }),
 
             body:
               JSON.stringify(
@@ -728,10 +799,10 @@ export class Spin
             this.code()
           )}`,
           {
-            headers: {
+            headers: participantSessionHeaders({
               Accept:
                 'application/json'
-            }
+            })
           }
         );
 
@@ -773,10 +844,20 @@ export class Spin
       );
 
 
-      this.result.set(
+      const revealedResult =
         statusData.result
         ||
-        null
+        null;
+
+
+      this.result.set(
+        revealedResult
+      );
+
+
+      await this.updateClaimQrImage(
+        revealedResult
+          ?.claim_qr_value
       );
 
 
@@ -1174,6 +1255,10 @@ export class Spin
       setInterval(
         () => {
 
+          if (document.hidden) {
+            return;
+          }
+
           if (
             !this.spinning()
             &&
@@ -1186,7 +1271,7 @@ export class Spin
           }
 
         },
-        3000
+        10000
       );
   }
 

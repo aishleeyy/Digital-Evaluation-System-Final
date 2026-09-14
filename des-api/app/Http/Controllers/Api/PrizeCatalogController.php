@@ -29,7 +29,9 @@ class PrizeCatalogController extends Controller
                 'event_id' => $prize->event_id,
                 'name' => $prize->name,
                 'description' => $prize->description,
-                'type' => $prize->type,
+                'type' => $prize->isThankYouResult()
+                    ? Prize::TYPE_THANK_YOU
+                    : $prize->type,
                 'initial_inventory' => $prize->initial_inventory,
                 'current_inventory' => $prize->current_inventory,
                 'is_unlimited' => $prize->is_unlimited,
@@ -93,6 +95,23 @@ class PrizeCatalogController extends Controller
         $data['is_unlimited'] = (bool) ($data['is_unlimited'] ?? false);
         $data['is_active'] = (bool) ($data['is_active'] ?? true);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
+
+        $normalizedName = strtolower(
+            trim(
+                (string) preg_replace(
+                    '/[^a-z]+/i',
+                    ' ',
+                    $data['name']
+                )
+            )
+        );
+
+        if ($normalizedName === 'thank you') {
+            $data['type'] = Prize::TYPE_THANK_YOU;
+            $data['is_unlimited'] = true;
+            $data['initial_inventory'] = 0;
+            $data['current_inventory'] = 0;
+        }
 
         if (!array_key_exists('current_inventory', $data) || $data['current_inventory'] === null) {
             $data['current_inventory'] = $existing?->current_inventory ?? $data['initial_inventory'];

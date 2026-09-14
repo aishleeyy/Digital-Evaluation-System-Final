@@ -1165,6 +1165,25 @@ textarea:focus {
     background-attachment: fixed !important;
 }
 
+/* Submission validation: make the exact missing or invalid control obvious. */
+.form-panel .validation-error {
+    border-color: #d92b32 !important;
+    background: #fff0f0 !important;
+    box-shadow: 0 0 0 2px rgba(217, 43, 50, 0.12) !important;
+}
+
+.form-panel .field-group.validation-error input,
+.form-panel .field-group.validation-error select {
+    border-color: #d92b32 !important;
+    background: #fff7f7 !important;
+}
+
+.form-panel .field-group.validation-error > span,
+.form-panel .question-card.validation-error .question-title,
+.form-panel .privacy-card.validation-error .consent-option {
+    color: #a5161c !important;
+}
+
 /* Final RSTW balance: warm-led form accents with blue as support. */
 .panel::before {
     background: linear-gradient(90deg, #f47b16 0%, #e92b31 52%, #287fac 100%);
@@ -2526,3 +2545,24 @@ textarea:focus {
 .evaluation-page.fullbleed {
     view-transition-name: page-content;
 }
+
+.conditional-detail {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  font-weight: 600;
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 12px 14px;
+    border: 1px solid #b8c5d5;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 400;
+    resize: vertical;
+    &:focus { outline: 2px solid #176da8; outline-offset: 2px; }
+    &[aria-invalid="true"] { border-color: #b42318; }
+  }
+}
+.detail-error { color: #b42318; margin: 8px 0 0; }

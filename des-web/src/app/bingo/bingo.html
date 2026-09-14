@@ -35,14 +35,24 @@
 
     <header class="bingo-header">
         <div class="dost-masthead">
-            <img
-                class="dost-mark"
-                src="DOST.svg.webp"
-                alt="DOST logo"
-            />
+            <div class="dost-name-row">
+                <button
+                    type="button"
+                    class="dost-logo-button"
+                    aria-label="Show participant code"
+                    (click)="showParticipantCode.set(true)"
+                >
+                    <img
+                        class="dost-mark"
+                        src="DOST.svg.webp"
+                        alt="DOST logo"
+                    />
+                </button>
+
+                <strong>DEPARTMENT OF SCIENCE AND TECHNOLOGY</strong>
+            </div>
 
             <div class="dost-brand-copy">
-                <strong>DEPARTMENT OF SCIENCE AND TECHNOLOGY</strong>
                 <span class="dost-theme-line">
                     <b>Science,</b>
                     <b>Technology,</b>
@@ -57,7 +67,7 @@
         <div class="event-title-row">
             <img
                 class="rstw-logo"
-                src="RSTW.png"
+                src="RSTW.webp"
                 alt="RSTW 2026"
             />
 
@@ -104,7 +114,7 @@
                         totalCount()
                     }}
 
-                    STAMPS
+                    {{ bypassFlowComplete() ? 'SCANNED · BYPASS' : 'STAMPS' }}
 
                 </strong>
 
@@ -144,12 +154,18 @@
                 totalCount()
                 &&
                 totalCount() > 0
+                ||
+                bypassFlowComplete()
             ) {
 
             <div class="completion-banner">
 
-                🎉 Challenge Completed!
-                Your Bingo is complete.
+                @if (bypassFlowComplete()) {
+                    ADMIN BYPASS — Evaluation and prize flow completed.
+                }
+                @else {
+                    🎉 Challenge Completed! Your Bingo is complete.
+                }
 
             </div>
 
@@ -159,7 +175,7 @@
 
                 <div class="prize-status-title">
 
-                    Bingo COMPLETE
+                    {{ bypassFlowComplete() ? 'Bingo BYPASS' : 'Bingo COMPLETE' }}
 
                 </div>
 
@@ -678,8 +694,8 @@
 
                     After submitting the evaluation,
                     you can proceed directly to the
-                    Spin the Wheel for your one-time
-                    prize chance.
+                    Spin the Wheel for a chance to
+                    win a PRIZE.
 
                 </p>
 
@@ -709,7 +725,7 @@
             <div class="loading-emblem" aria-hidden="true">
                 <span class="loading-orbit orbit-one"></span>
                 <span class="loading-orbit orbit-two"></span>
-                <img src="RSTW.png" alt="" />
+                <img src="RSTW.webp" alt="" />
             </div>
 
             <strong>Preparing your Bingo card</strong>
@@ -762,6 +778,8 @@
                     'completed'
                 "
 
+                [class.bypassed]="isBypassedBooth(booth)"
+
                 [class.wildcard]="
                     booth.category
                     ===
@@ -801,16 +819,7 @@
                     @else {
 
                     <div class="default-booth-logo">
-
-                        {{
-                            booth.category
-                            ===
-                            'wildcard'
-                                ?
-                            '★'
-                                :
-                            'DOST'
-                        }}
+                        {{ boothInitials(booth.booth_name) }}
 
                     </div>
 
@@ -823,9 +832,20 @@
                     ) {
 
                     <div class="completed-stamp" aria-label="Booth stamped and completed">
-                        <span class="stamp-check">✓</span>
-                        <strong>STAMPED</strong>
-                        <small>RSTW 2026</small>
+                        <img
+                            src="rstw-2026-stamp.webp"
+                            alt="RSTW 2026 completion stamp"
+                        />
+                    </div>
+
+                    }
+
+                    @else if (isBypassedBooth(booth)) {
+
+                    <div class="bypass-stamp" aria-label="Booth completed by admin bypass">
+                        <i class="bypass-stars bypass-stars-top" aria-hidden="true">★ ★ ★</i>
+                        <span>BYPASS</span>
+                        <i class="bypass-stars bypass-stars-bottom" aria-hidden="true">★ ★ ★</i>
                     </div>
 
                     }
@@ -840,11 +860,7 @@
                         ===
                         'wildcard'
                             ?
-                        'WILDCARD '
-                        +
-                        (
-                            index + 1
-                        )
+                        wildcardLabel(booth)
                             :
                         booth.booth_name
                     }}
@@ -855,22 +871,8 @@
                 <span
                     class="booth-zone"
 
-                    [class.any-zone]="
-                        booth.category
-                        ===
-                        'wildcard'
-                    "
                 >
-
-                    {{
-                        booth.category
-                        ===
-                        'wildcard'
-                            ?
-                        'Any Zone'
-                            :
-                        booth.zone
-                    }}
+                    {{ booth.zone }}
 
                 </span>
 
@@ -888,6 +890,27 @@
     </main>
 
 </div>
+
+@if (showParticipantCode()) {
+<div class="participant-code-backdrop" (click)="showParticipantCode.set(false)">
+    <section
+        class="participant-code-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="participant-code-title"
+        (click)="$event.stopPropagation()"
+    >
+        <button
+            type="button"
+            class="participant-code-close"
+            aria-label="Close participant code"
+            (click)="showParticipantCode.set(false)"
+        >×</button>
+        <span>PARTICIPANT CODE</span>
+        <h2 id="participant-code-title">{{ participantCode() || 'Unavailable' }}</h2>
+    </section>
+</div>
+}
 
 
 <!-- =====================================================
@@ -940,7 +963,7 @@
                             ===
                             'wildcard'
                                 ?
-                            'WILDCARD'
+                            wildcardLabel(booth)
                                 :
                             booth.booth_name
                         }}
@@ -986,9 +1009,12 @@
 
                 This is a Wildcard slot.
 
-                Scan any active booth QR for this
-                event that is not already one of
-                the booths on your Bingo card.
+                Scan an active booth QR from
+
+                <strong>{{ booth.zone }}</strong>
+
+                that is not already one of the booths
+                on your Bingo card.
 
             </p>
 
@@ -1022,6 +1048,29 @@
             id="qr-reader"
             class="qr-reader"
         ></div>
+
+        @if (targetBooth()?.category !== 'wildcard') {
+        <div class="manual-qr-entry">
+            <span>Camera unavailable? Enter the booth QR code manually.</span>
+            <div class="manual-input-row">
+                <input
+                    type="text"
+                    autocomplete="off"
+                    placeholder="e.g. WILD2"
+                    [ngModel]="manualBoothQr()"
+                    (ngModelChange)="manualBoothQr.set($event)"
+                    (keyup.enter)="submitManualBoothQr()"
+                />
+                <button
+                    type="button"
+                    [disabled]="!manualBoothQr().trim() || isScanning()"
+                    (click)="submitManualBoothQr()"
+                >
+                    Submit Code
+                </button>
+            </div>
+        </div>
+        }
 
 
         @if (

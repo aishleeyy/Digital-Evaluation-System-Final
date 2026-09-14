@@ -1,0 +1,15 @@
+.git
+.env
+.env.docker
+**/.env
+**/node_modules
+**/vendor
+**/dist
+**/.angular
+**/storage/logs/*
+**/storage/framework/cache/*
+**/storage/framework/sessions/*
+**/storage/framework/views/*
+**/database/*.sqlite*
+backup des-api
+php84

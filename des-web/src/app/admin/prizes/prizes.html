@@ -24,6 +24,10 @@
 
         </div>
 
+        <button class="btn-primary add-prize-button" type="button" (click)="openAddPrize()">
+            + Add Prize
+        </button>
+
     </header>
 
 
@@ -278,6 +282,8 @@
 
                                 <td class="actions-cell">
 
+                                  <div class="action-buttons">
+
                                     <button
                                         class="btn-edit"
 
@@ -307,6 +313,8 @@
 
                                     </button>
 
+                                  </div>
+
                                 </td>
 
                             </tr>
@@ -322,9 +330,12 @@
         </section>
 
 
+        @if (prizeModalOpen()) {
+        <div class="prize-modal-backdrop" (click)="reset()">
         <section
-            class="panel"
+            class="panel prize-modal"
             id="prize-editor"
+            (click)="$event.stopPropagation()"
         >
 
 
@@ -355,6 +366,8 @@
                     </p>
 
                 </div>
+
+                <button class="modal-close" type="button" (click)="reset()" aria-label="Close">×</button>
 
             </div>
 
@@ -640,6 +653,8 @@
             </div>
 
         </section>
+        </div>
+        }
 
     }
 

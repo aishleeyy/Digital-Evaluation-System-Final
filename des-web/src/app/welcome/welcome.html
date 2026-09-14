@@ -8,11 +8,13 @@
         </div>
 
         @if (errorMessage()) {
-        <div class="error-banner">{{ errorMessage() }}</div>
+        <div class="error-banner" style="background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 16px; border-radius: 12px; margin: 16px 0; font-weight: 700; text-align: center;">
+            {{ errorMessage() }}
+        </div>
         }
 
-        <button class="primary-button" (click)="startBingo()" [disabled]="loading()">
-            {{ loading() ? 'Loading…' : "Let's go →" }}
+        <button class="primary-button" (click)="startBingo()" [disabled]="loading() || availability()?.is_available === false">
+            {{ loading() ? 'Loading…' : (availability()?.is_available === false ? 'Event Unavailable' : "Let's go →") }}
         </button>
     </div>
 </section>

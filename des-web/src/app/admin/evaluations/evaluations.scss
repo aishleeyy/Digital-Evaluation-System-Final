@@ -1046,6 +1046,91 @@ input:checked
     padding-top: 23px;
 
     border-top: 1px solid #eadbc8;
+    max-height: clamp(560px, 72vh, 760px);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.questions-table {
+    min-width: 900px;
+
+    thead {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    tr.inactive {
+        opacity: 0.55;
+        background: #faf7f2;
+    }
+
+    td {
+        vertical-align: middle;
+    }
+}
+
+.add-question-button {
+    white-space: nowrap;
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+}
+
+.question-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(66, 16, 18, 0.58);
+    backdrop-filter: blur(4px);
+}
+
+.question-modal {
+    width: min(920px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    padding: 1.5rem;
+    border: 1px solid #ead7bd;
+    border-radius: 18px;
+    background: #fffdf9;
+    box-shadow: 0 22px 50px rgba(72, 16, 18, 0.2);
+}
+
+.question-modal-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+
+    h2 {
+        margin: 0;
+        color: #711a20;
+    }
+
+    p {
+        margin: 0.35rem 0 0;
+        color: #806656;
+    }
+
+    > button {
+        width: 38px;
+        height: 38px;
+        border: 0;
+        border-radius: 50%;
+        background: #f4e8d8;
+        color: #8c1b1e;
+        font-size: 1.5rem;
+        cursor: pointer;
+    }
 }
 
 
@@ -1430,3 +1515,9 @@ input:checked
     }
 
 }
+
+.schedule-editor fieldset { margin: 12px 0; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px; }
+.schedule-editor legend { font-weight: 700; }
+.schedule-editor .schedule-option { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0; }
+.schedule-option input { width: auto; margin-top: 4px; flex-shrink: 0; }
+.answer-content p { white-space: pre-wrap; overflow-wrap: anywhere; }

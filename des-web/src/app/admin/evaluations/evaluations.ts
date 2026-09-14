@@ -41,10 +41,13 @@ interface EvaluationRow {
   participant_name: string | null;
 
   submitted_at: string;
+  affiliation_other?: string | null;
 
   answers: Array<{
     question: string;
     answer: string;
+    other_text?: string | null;
+    remarks?: string | null;
     type: string;
   }>;
 
@@ -57,6 +60,8 @@ interface EvaluationRow {
 
 
 interface QuestionRow {
+  date_question_id?: number | null;
+  programs_by_date?: Record<string, string[]> | null;
 
   id: number;
 
@@ -162,6 +167,27 @@ export class Evaluations
     signal<number | null>(
       null
     );
+
+
+  questionModalOpen = signal(false);
+  dateQuestionId: number | null = null;
+  programsByDate: Record<string, string[]> = {};
+
+  dateQuestions(): QuestionRow[] {
+    return this.questions().filter(q => q.type === 'choice' && q.is_active && q.id !== this.editingId() && !q.date_question_id);
+  }
+  scheduleDates(): string[] {
+    return this.questions().find(q => q.id === Number(this.dateQuestionId))?.options ?? [];
+  }
+  schedulePrograms(): string[] {
+    return [...new Set(this.form.optionsText.split('\n').map(s => s.trim()).filter(Boolean))];
+  }
+  toggleScheduledProgram(date: string, program: string, checked: boolean): void {
+    const selected = new Set(this.programsByDate[date] ?? []);
+    checked ? selected.add(program) : selected.delete(program);
+    this.programsByDate = { ...this.programsByDate, [date]: [...selected] };
+  }
+
 
 
   form: QuestionForm = {
@@ -514,6 +540,8 @@ export class Evaluations
 
   startAdd():
     void {
+    this.dateQuestionId = null;
+    this.programsByDate = {};
 
     this.editingId.set(
       null
@@ -553,8 +581,20 @@ export class Evaluations
       sort_order:
         this.questions().length
         +
-        1
+      1
     };
+
+    this.questionModalOpen.set(true);
+  }
+
+
+  closeQuestionModal(): void {
+    if (this.saving()) {
+      return;
+    }
+
+    this.questionModalOpen.set(false);
+    this.error.set(null);
   }
 
 
@@ -568,6 +608,8 @@ export class Evaluations
     question: QuestionRow
   ): void {
 
+    this.dateQuestionId = question.date_question_id ?? null;
+    this.programsByDate = structuredClone(question.programs_by_date ?? {});
     this.editingId.set(
       question.id
     );
@@ -605,15 +647,7 @@ export class Evaluations
         question.sort_order
     };
 
-
-    document
-      .getElementById(
-        'question-editor'
-      )
-      ?.scrollIntoView({
-        behavior:
-          'smooth'
-      });
+    this.questionModalOpen.set(true);
   }
 
 
@@ -709,7 +743,12 @@ export class Evaluations
         null;
 
 
+    const schedule = this.usesOptions() && this.dateQuestionId
+      ? Object.fromEntries(this.scheduleDates().map(date => [date, (this.programsByDate[date] ?? []).filter(program => options?.includes(program))]))
+      : null;
     const payload = {
+      date_question_id: schedule ? Number(this.dateQuestionId) : null,
+      programs_by_date: schedule,
 
       event_id:
         this.eventId(),
@@ -816,8 +855,7 @@ export class Evaluations
 
       await this.loadQuestions();
 
-
-      this.startAdd();
+      this.questionModalOpen.set(false);
 
     }
     catch (

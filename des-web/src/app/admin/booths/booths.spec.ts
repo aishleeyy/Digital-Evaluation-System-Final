@@ -1,102 +1,86 @@
-import { Component, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 
-const API_BASE = 'http://127.0.0.1:8000/api';
+import { EventContextService } from '../../core/event-context';
+import { Booths, BoothRow } from './booths';
 
-interface Booth {
-    id: number;
-    booth_name: string;
-    zone: string;
-    visits_today: number;
-    status: string;
-}
+describe('Booths', () => {
+  let component: Booths;
+  let fixture: ComponentFixture<Booths>;
 
-@Component({
-    selector: 'app-admin-booths',
-    standalone: true,
-    imports: [CommonModule, FormsModule],
-    templateUrl: './booths.html',
-    styleUrls: ['./booths.scss']
-})
-export class Booths implements OnInit {
-    booths = signal<Booth[]>([]);
-    showModal = signal(false);
-    isEditing = signal(false);
+  beforeEach(async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      })
+    ));
 
-    currentId = signal<number | null>(null);
-    boothName = signal('');
-    zoneName = signal('Zone A');
+    await TestBed.configureTestingModule({
+      imports: [Booths],
+      providers: [{
+        provide: EventContextService,
+        useValue: { getActiveEventId: async () => 1 }
+      }]
+    }).compileComponents();
 
-    ngOnInit(): void {
-        this.loadBooths();
-    }
+    fixture = TestBed.createComponent(Booths);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+    await fixture.whenStable();
+  });
 
-    private headers(json = false): HeadersInit {
-        const h: Record<string, string> = {
-            Authorization: `Bearer ${localStorage.getItem('admin_token') || ''}`,
-            Accept: 'application/json'
-        };
-        if (json) h['Content-Type'] = 'application/json';
-        return h;
-    }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
 
-    async loadBooths(): Promise<void> {
-        try {
-            const res = await fetch(`${API_BASE}/admin/booths`, { headers: this.headers() });
-            if (res.ok) {
-                const data = await res.json();
-                this.booths.set(data || []);
-            }
-        } catch (err) {
-            console.error('Failed to load booths:', err);
-        }
-    }
+  it('starts new booth forms with required dropdowns unselected', () => {
+    component.openAddModal();
 
-    openAddModal(): void {
-        this.isEditing.set(false);
-        this.currentId.set(null);
-        this.boothName.set('');
-        this.zoneName.set('Zone A');
-        this.showModal.set(true);
-    }
+    expect(component.selectedCategory()).toBe('');
+    expect(component.selectedZone()).toBe('');
+    expect(component.availableZones).toEqual([
+      'Centerpiece', 'Zone 1', 'Zone 2', 'Zone 3', 'Zone 4', 'Zone U', 'No Zone'
+    ]);
+  });
 
-    openEditModal(b: Booth): void {
-        this.isEditing.set(true);
-        this.currentId.set(b.id);
-        this.boothName.set(b.booth_name);
-        this.zoneName.set(b.zone || 'Zone A');
-        this.showModal.set(true);
-    }
+  it('keeps only the server-provided booth page in the table', () => {
+    const rows: BoothRow[] = [
+      {
+        id: 2,
+        booth_name: 'Frontlearners',
+        booth_number: 'A-04',
+        zone: 'Zone 2',
+        category: 'confirmed',
+        use_custom_logo: false,
+        qr_code: 'FRONT',
+        status: 'active'
+      },
+      {
+        id: 1,
+        booth_name: 'Wild Card Exhibit',
+        zone: 'Zone 1',
+        category: 'wildcard',
+        use_custom_logo: false,
+        qr_code: 'WILD',
+        status: 'active'
+      }
+    ];
 
-    closeModal(): void {
-        this.showModal.set(false);
-    }
+    component.booths.set(rows);
+    component.searchTerm.set('a-04');
+    expect(component.filteredBooths().map(booth => booth.id)).toEqual([2, 1]);
 
-    async saveBooth(): Promise<void> {
-        if (!this.boothName()) return;
+    component.searchTerm.set('');
+    component.categoryFilter.set('wildcard');
+    component.zoneFilter.set('Zone 1');
+    expect(component.filteredBooths().map(booth => booth.id)).toEqual([2, 1]);
+  });
 
-        if (this.isEditing() && this.currentId()) {
-            await fetch(`${API_BASE}/admin/booths/${this.currentId()}`, {
-                method: 'PUT',
-                headers: this.headers(true),
-                body: JSON.stringify({ booth_name: this.boothName(), zone: this.zoneName() })
-            });
-        } else {
-            await fetch(`${API_BASE}/admin/booths`, {
-                method: 'POST',
-                headers: this.headers(true),
-                body: JSON.stringify({ booth_name: this.boothName(), zone: this.zoneName(), event_id: 1 })
-            });
-        }
-
-        this.closeModal();
-        await this.loadBooths();
-    }
-
-    async deleteBooth(b: Booth): Promise<void> {
-        if (!confirm(`Delete booth "${b.booth_name}"?`)) return;
-        await fetch(`${API_BASE}/admin/booths/${b.id}`, { method: 'DELETE', headers: this.headers() });
-        await this.loadBooths();
-    }
-}
+  it('creates default initials and displays only the QR short code', () => {
+    expect(component.boothInitials('Wild Card Exhibit 3')).toBe('WCE3');
+    expect(component.boothInitials('SINAG')).toBe('SINAG');
+    expect(component.boothInitials('PAGASA')).toBe('PAGASA');
+    expect(component.qrShortCode('DOST-RSTW-BOOTH-19-X7BHA')).toBe('X7BHA');
+  });
+});

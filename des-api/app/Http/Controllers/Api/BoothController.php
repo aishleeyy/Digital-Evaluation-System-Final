@@ -45,7 +45,7 @@ class BoothController extends Controller
             1;
 
 
-        $booths =
+        $query =
             Booth::query()
                 ->where(
                     function (
@@ -64,13 +64,47 @@ class BoothController extends Controller
                             );
                     }
                 )
-                ->orderBy(
-                    'sort_order'
+                ->when(
+                    $request->filled('search'),
+                    function ($query) use ($request) {
+                        $search = trim((string) $request->query('search'));
+                        $query->where(function ($query) use ($search) {
+                            $query
+                                ->where('booth_name', 'like', "%{$search}%")
+                                ->orWhere('booth_number', 'like', "%{$search}%")
+                                ->orWhere('description', 'like', "%{$search}%")
+                                ->orWhere('qr_code', 'like', "%{$search}%");
+                        });
+                    }
                 )
-                ->orderBy(
-                    'id'
+                ->when(
+                    $request->filled('category'),
+                    fn ($query) => $query->where('category', $request->query('category'))
                 )
-                ->get();
+                ->when(
+                    $request->filled('zone'),
+                    fn ($query) => $query->where('zone', $request->query('zone'))
+                )
+                ->latest('created_at')
+                ->latest('id');
+
+        if ($request->filled('page') || $request->filled('per_page')) {
+            $perPage = min(max((int) $request->query('per_page', 10), 1), 100);
+            $page = max((int) $request->query('page', 1), 1);
+            $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+
+            return response()->json([
+                'data' => $paginator->getCollection()->map(
+                    fn (Booth $booth) => $this->format($booth)
+                )->values(),
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ]);
+        }
+
+        $booths = $query->get();
 
 
         return response()->json(
@@ -176,6 +210,11 @@ class BoothController extends Controller
                         'booth_name'
                     ],
 
+                'booth_number' =>
+                    $validated['booth_number']
+                    ??
+                    null,
+
                 'zone' =>
                     $validated[
                         'zone'
@@ -215,6 +254,8 @@ class BoothController extends Controller
                     $qrCode,
 
                 'status' =>
+                    $validated['status']
+                    ??
                     'active',
             ]);
 
@@ -274,7 +315,8 @@ class BoothController extends Controller
         $validated =
             $this->validatePayload(
                 $request,
-                true
+                true,
+                (int) $booth->id
             );
 
 
@@ -304,6 +346,11 @@ class BoothController extends Controller
         }
 
 
+        if (array_key_exists('booth_number', $validated)) {
+            $booth->booth_number = $validated['booth_number'];
+        }
+
+
         if (
             array_key_exists(
                 'category',
@@ -327,6 +374,11 @@ class BoothController extends Controller
                 $validated[
                     'description'
                 ];
+        }
+
+
+        if (array_key_exists('status', $validated)) {
+            $booth->status = $validated['status'];
         }
 
 
@@ -589,6 +641,9 @@ class BoothController extends Controller
             'name' =>
                 $booth->booth_name,
 
+            'booth_number' =>
+                $booth->booth_number,
+
             'zone' =>
                 $booth->zone
                 ??
@@ -649,7 +704,8 @@ class BoothController extends Controller
 
     private function validatePayload(
         Request $request,
-        bool $updating = false
+        bool $updating = false,
+        ?int $ignoreBoothId = null
     ): array {
         $nameRule =
             $updating
@@ -676,6 +732,11 @@ class BoothController extends Controller
                             'zone'
                         ),
 
+                    'booth_number' =>
+                        $request->input(
+                            'booth_number'
+                        ),
+
                     'category' =>
                         $request->input(
                             'category'
@@ -690,10 +751,18 @@ class BoothController extends Controller
                         $request->input(
                             'event_id'
                         ),
+
+                    'status' =>
+                        $request->input(
+                            'status'
+                        ),
                 ],
                 [
                     'booth_name' =>
                         "{$nameRule}|string|max:255",
+
+                    'booth_number' =>
+                        'nullable|string|max:50',
 
                     'zone' => [
                         'nullable',
@@ -716,8 +785,52 @@ class BoothController extends Controller
 
                     'event_id' =>
                         'nullable|integer|exists:events,id',
+
+                    'status' => [
+                        'nullable',
+                        Rule::in(['active', 'inactive']),
+                    ],
                 ]
             );
+
+
+        $validator->after(function ($validator) use ($request, $ignoreBoothId) {
+            $name = trim((string) (
+                $request->input('booth_name')
+                ??
+                $request->input('name')
+            ));
+
+            if ($name === '') {
+                return;
+            }
+
+            $eventId = (int) (
+                $request->input('event_id')
+                ??
+                ($ignoreBoothId
+                    ? Booth::whereKey($ignoreBoothId)->value('event_id')
+                    : 1)
+            );
+
+            $duplicate = Booth::query()
+                ->where('event_id', $eventId)
+                ->whereRaw('LOWER(TRIM(booth_name)) = ?', [
+                    mb_strtolower($name),
+                ])
+                ->when(
+                    $ignoreBoothId,
+                    fn ($query) => $query->where('id', '!=', $ignoreBoothId)
+                )
+                ->exists();
+
+            if ($duplicate) {
+                $validator->errors()->add(
+                    'booth_name',
+                    'A booth with this exhibitor name already exists for this event.'
+                );
+            }
+        });
 
 
         $data =

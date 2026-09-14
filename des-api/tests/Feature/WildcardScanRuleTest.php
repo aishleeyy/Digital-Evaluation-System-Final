@@ -6,6 +6,7 @@ use App\Models\BingoCard;
 use App\Models\BingoCardBooth;
 use App\Models\Booth;
 use App\Models\Event;
+use App\Models\EventDay;
 use App\Models\Participant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,7 +24,7 @@ class WildcardScanRuleTest extends TestCase
             'wildcardAssignment' => $wildcardAssignment,
         ] = $this->createBingoScenario();
 
-        $response = $this->postJson(
+        $response = $this->withHeaders($this->participantSessionHeaders($participant))->postJson(
             '/api/scan/complete',
             [
                 'participant_id' => $participant->id,
@@ -71,7 +72,7 @@ class WildcardScanRuleTest extends TestCase
             'qr_code' => 'TEST-ELIGIBLE-EXTRA-BOOTH',
         ]);
 
-        $response = $this->postJson(
+        $response = $this->withHeaders($this->participantSessionHeaders($participant))->postJson(
             '/api/scan/complete',
             [
                 'participant_id' => $participant->id,
@@ -106,6 +107,15 @@ class WildcardScanRuleTest extends TestCase
             'start_date' => now()->toDateString(),
             'end_date' => now()->addDay()->toDateString(),
             'status' => 'active',
+            'is_live' => true,
+            'system_status' => Event::SYSTEM_LIVE,
+        ]);
+
+        EventDay::create([
+            'event_id' => $event->id,
+            'day_number' => 1,
+            'event_date' => now()->toDateString(),
+            'status' => EventDay::STATUS_OPEN,
         ]);
 
         $participant = Participant::create([

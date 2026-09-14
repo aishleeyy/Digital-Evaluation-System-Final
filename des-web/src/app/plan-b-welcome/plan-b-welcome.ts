@@ -6,6 +6,7 @@ import { environment } from '../../environments/environment';
 interface PlanBIdentity {
   participant_id?: number;
   participant_code?: string;
+  session_token?: string;
   message?: string;
 }
 
@@ -33,12 +34,13 @@ export class PlanBWelcome {
         { method: 'POST', headers: { Accept: 'application/json' } }
       );
       const data = await response.json() as PlanBIdentity;
-      if (!response.ok || !data.participant_id || !data.participant_code) {
+      if (!response.ok || !data.participant_id || !data.participant_code || !data.session_token) {
         throw new Error(data.message || 'Unable to start a new evaluation.');
       }
 
       localStorage.setItem('participant_id', String(data.participant_id));
       localStorage.setItem('participant_code', data.participant_code);
+      localStorage.setItem('des_participant_session', data.session_token);
       localStorage.setItem('participant_name', 'RSTW Guest');
       localStorage.setItem('participation_mode', 'plan_b');
 

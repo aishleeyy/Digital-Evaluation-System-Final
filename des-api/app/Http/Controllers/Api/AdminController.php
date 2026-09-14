@@ -313,14 +313,20 @@ class AdminController extends Controller
                     'booths.category',
                     'booths.zone'
                 )
-                ->orderBy(
-                    'booths.id'
-                )
-                ->get();
+                ->orderBy('booths.id');
+
+        $visitorPage = max((int) $request->query('visitor_page', 1), 1);
+        $visitorPerPage = min(max((int) $request->query('visitor_per_page', 10), 1), 100);
+        $boothVisitorsPaginator = $boothVisitorsQuery->paginate(
+            $visitorPerPage,
+            ['*'],
+            'visitor_page',
+            $visitorPage
+        );
 
 
         $boothVisitors =
-            $boothVisitorsQuery
+            $boothVisitorsPaginator->getCollection()
                 ->map(
                     function ($row) {
                         return [
@@ -563,6 +569,13 @@ class AdminController extends Controller
 
             'booth_visitors' =>
                 $boothVisitors,
+
+            'booth_visitors_pagination' => [
+                'current_page' => $boothVisitorsPaginator->currentPage(),
+                'last_page' => $boothVisitorsPaginator->lastPage(),
+                'per_page' => $boothVisitorsPaginator->perPage(),
+                'total' => $boothVisitorsPaginator->total(),
+            ],
 
             'prizes_released' =>
                 $prizesReleased,

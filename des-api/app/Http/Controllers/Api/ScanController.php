@@ -211,8 +211,8 @@ class ScanController extends Controller
     /**
      * Complete a Wild Card slot.
      *
-     * A Wild Card can scan ANY active booth from the same event.
-     * Category and zone are intentionally not restricted.
+     * A Wild Card can scan an active booth from the same event and
+     * the same assigned zone as the Wild Card slot.
      *
      * Important:
      * A booth already chosen as a normal slot on this participant's
@@ -228,33 +228,16 @@ class ScanController extends Controller
         int $bingoCardId
     ): JsonResponse {
 
-        /*
-        |--------------------------------------------------------------------------
-        | Wild Card eligibility
-        |--------------------------------------------------------------------------
-        */
-        if (
-            (int) $scannedBooth->event_id
-                !==
-            (int) $participant->event_id
+        $wildcardBooth = $assignment->booth;
 
-            ||
-
-            $scannedBooth->status
-                !==
-            'active'
-        ) {
+        if ($scannedBooth->zone !== $wildcardBooth->zone) {
             return response()->json([
-                'result' => 'invalid',
-
-                'scanned_booth_name' =>
-                    $scannedBooth->booth_name,
-
-                'expected_booth_name' =>
-                    'Any Active Event Booth',
-
+                'result' => 'wrong_zone',
+                'scanned_booth_name' => $scannedBooth->booth_name,
+                'expected_zone' => $wildcardBooth->zone,
+                'scanned_zone' => $scannedBooth->zone,
                 'message' =>
-                    'This Wild Card can scan any active booth from this event, from any category and any zone.',
+                    "This Wild Card is assigned to {$wildcardBooth->zone}. Please scan a booth in {$wildcardBooth->zone}.",
             ]);
         }
 
@@ -281,6 +264,36 @@ class ScanController extends Controller
 
                 'message' =>
                     "{$scannedBooth->booth_name} is already one of the booths on your Bingo card. Please scan a different booth for this Wild Card.",
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Wild Card eligibility
+        |--------------------------------------------------------------------------
+        */
+        if (
+            (int) $scannedBooth->event_id
+                !==
+            (int) $participant->event_id
+
+            ||
+
+            $scannedBooth->status
+                !==
+            'active'
+        ) {
+            return response()->json([
+                'result' => 'invalid',
+
+                'scanned_booth_name' =>
+                    $scannedBooth->booth_name,
+
+                'expected_booth_name' =>
+                    "Any Active {$wildcardBooth->zone} Booth",
+
+                'message' =>
+                    "This Wild Card can scan any active booth from {$wildcardBooth->zone} in this event.",
             ]);
         }
 
@@ -315,8 +328,18 @@ class ScanController extends Controller
             ]);
         }
 
+        $availability = $this->eventDayService->getAvailabilityStatus($participant->event);
+        if (!$availability['is_available']) {
+            return response()->json([
+                'success' => false,
+                'error' => 'EVENT_UNAVAILABLE',
+                'message' => $availability['message'],
+            ], 403);
+        }
+
         $currentDay =
-            $this
+            $availability['current_day']
+            ?? $this
                 ->eventDayService
                 ->resolveCurrentDay(
                     $participant->event
@@ -476,8 +499,18 @@ class ScanController extends Controller
             ]);
         }
 
+        $availability = $this->eventDayService->getAvailabilityStatus($participant->event);
+        if (!$availability['is_available']) {
+            return response()->json([
+                'success' => false,
+                'error' => 'EVENT_UNAVAILABLE',
+                'message' => $availability['message'],
+            ], 403);
+        }
+
         $currentDay =
-            $this
+            $availability['current_day']
+            ?? $this
                 ->eventDayService
                 ->resolveCurrentDay(
                     $participant->event
@@ -565,40 +598,6 @@ class ScanController extends Controller
     }
 
     /**
-     * Check whether the scanned booth is one of the participant's
-     * assigned normal Bingo slots.
-     *
-     * Wildcard placeholder assignments are excluded because they do
-     * not represent a specific booth the participant must visit.
-     */
-    private function boothIsAssignedNormalSlot(
-        int $bingoCardId,
-        int $scannedBoothId
-    ): bool {
-
-        return BingoCardBooth::query()
-            ->where(
-                'bingo_card_id',
-                $bingoCardId
-            )
-            ->where(
-                'booth_id',
-                $scannedBoothId
-            )
-            ->whereHas(
-                'booth',
-                function ($query) {
-                    $query->where(
-                        'category',
-                        '!=',
-                        Booth::CATEGORY_WILDCARD
-                    );
-                }
-            )
-            ->exists();
-    }
-
-    /**
      * Find a booth from the scanned QR value.
      */
     private function resolveScannedBooth(
@@ -629,6 +628,11 @@ class ScanController extends Controller
                         ->orWhere(
                             'short_code',
                             $scannedQr
+                        )
+
+                        ->orWhereRaw(
+                            'LOWER(qr_code) LIKE ?',
+                            ['%-' . mb_strtolower($scannedQr)]
                         );
                 }
             )
@@ -744,5 +748,39 @@ class ScanController extends Controller
                 &&
                 $completed >= $total,
         ];
+    }
+
+    /**
+     * Check whether the scanned booth is one of the participant's
+     * assigned normal Bingo slots.
+     *
+     * Wildcard placeholder assignments are excluded because they do
+     * not represent a specific booth the participant must visit.
+     */
+    private function boothIsAssignedNormalSlot(
+        int $bingoCardId,
+        int $scannedBoothId
+    ): bool {
+
+        return BingoCardBooth::query()
+            ->where(
+                'bingo_card_id',
+                $bingoCardId
+            )
+            ->where(
+                'booth_id',
+                $scannedBoothId
+            )
+            ->whereHas(
+                'booth',
+                function ($query) {
+                    $query->where(
+                        'category',
+                        '!=',
+                        Booth::CATEGORY_WILDCARD
+                    );
+                }
+            )
+            ->exists();
     }
 }

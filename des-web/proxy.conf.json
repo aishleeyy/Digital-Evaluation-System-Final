@@ -2,11 +2,16 @@
     "/api": {
         "target": "http://127.0.0.1:8000",
         "secure": false,
-        "changeOrigin": true
+        "changeOrigin": false
     },
     "/storage": {
         "target": "http://127.0.0.1:8000",
         "secure": false,
-        "changeOrigin": true
+        "changeOrigin": false
+    },
+    "/booths": {
+        "target": "http://127.0.0.1:8000",
+        "secure": false,
+        "changeOrigin": false
     }
 }

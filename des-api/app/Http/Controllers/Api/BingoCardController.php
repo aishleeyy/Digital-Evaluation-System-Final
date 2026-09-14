@@ -31,6 +31,15 @@ class BingoCardController extends Controller
                 $data['participant_id']
             );
 
+        $availability = app(\App\Services\EventDayService::class)->getAvailabilityStatus($participant->event);
+        if (!$availability['is_available']) {
+            return response()->json([
+                'error' => 'EVENT_UNAVAILABLE',
+                'message' => $availability['message'],
+                'availability' => $availability,
+            ], 403);
+        }
+
         $this->updateDeviceActivity(
             $participant,
             $request
@@ -213,11 +222,6 @@ class BingoCardController extends Controller
                                 $assignment
                                     ->booth
                                     ->display_image,
-
-                            'qr_code' =>
-                                $assignment
-                                    ->booth
-                                    ->qr_code,
 
                             'status' =>
                                 $assignment

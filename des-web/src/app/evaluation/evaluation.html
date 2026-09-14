@@ -208,7 +208,10 @@
              DATA PRIVACY
         =========================================== -->
 
-        <div class="privacy-card">
+        <div
+          class="privacy-card"
+          [class.validation-error]="invalidFields().has('privacy')"
+        >
 
           <div
             class="
@@ -356,7 +359,10 @@
 
 
             <!-- Affiliation -->
-            <label class="field-group">
+            <label
+              class="field-group"
+              [class.validation-error]="invalidFields().has('affiliation')"
+            >
 
               <span>
                 Affiliation
@@ -373,7 +379,7 @@
                 "
 
                 (ngModelChange)="
-                  affiliation.set(
+                  updateAffiliation(
                     $event
                   )
                 "
@@ -406,8 +412,18 @@
             </label>
 
 
+            @if (affiliation() === 'Other') {
+              <label class="field-group" [class.validation-error]="invalidFields().has('affiliation_other')">
+                <span>Please specify your affiliation <strong class="required-mark">*</strong></span>
+                <input type="text" required maxlength="255" [ngModel]="affiliationOther()" (ngModelChange)="affiliationOther.set($event)" placeholder="Enter your affiliation" />
+              </label>
+            }
+
             <!-- Contact -->
-            <label class="field-group">
+            <label
+              class="field-group"
+              [class.validation-error]="invalidFields().has('contact')"
+            >
 
               <span>
                 Contact Number
@@ -493,7 +509,10 @@
               let i = $index
             ) {
 
-              <div class="question-card">
+              <div
+                class="question-card"
+                [class.validation-error]="invalidQuestionIds().has(question.id)"
+              >
 
 
                 <label class="question-title">
@@ -517,7 +536,9 @@
                   }
 
                 </label>
-
+                @if (question.date_question_id && !optionsFor(question).length) {
+                  <p class="multi-hint" role="status">{{ answerFor(question.date_question_id) ? 'No programs are scheduled for this date.' : 'Select your date of visit to see the available programs.' }}</p>
+                }
 
                 <!-- MULTIPLE SELECTION -->
                 @if (
@@ -541,9 +562,7 @@
                     @for (
                       option
                       of
-                      question.options
-                      ||
-                      [];
+                      optionsFor(question);
 
                       track option
                     ) {
@@ -600,9 +619,7 @@
                     @for (
                       option
                       of
-                      question.options
-                      ||
-                      [];
+                      optionsFor(question);
 
                       track option
                     ) {
@@ -756,6 +773,7 @@
 
                 }
 
+                <ng-container [ngTemplateOutlet]="answerDetails" [ngTemplateOutletContext]="{ $implicit: question }" />
               </div>
 
             }
@@ -801,7 +819,10 @@
               let i = $index
             ) {
 
-              <div class="question-card">
+              <div
+                class="question-card"
+                [class.validation-error]="invalidQuestionIds().has(question.id)"
+              >
 
 
                 <label class="question-title">
@@ -848,9 +869,7 @@
                     @for (
                       option
                       of
-                      question.options
-                      ||
-                      [];
+                      optionsFor(question);
 
                       track option
                     ) {
@@ -906,9 +925,7 @@
                     @for (
                       option
                       of
-                      question.options
-                      ||
-                      [];
+                      optionsFor(question);
 
                       track option
                     ) {
@@ -1060,6 +1077,7 @@
 
                 }
 
+                <ng-container [ngTemplateOutlet]="answerDetails" [ngTemplateOutletContext]="{ $implicit: question }" />
               </div>
 
             }
@@ -1111,3 +1129,24 @@
   </main>
 
 </div>
+
+<ng-template #answerDetails let-question>
+  @if (needsOther(question)) {
+    <label class="conditional-detail">
+      <span>Please specify <strong class="required-mark">*</strong></span>
+      <textarea rows="2" required maxlength="2000" [(ngModel)]="otherText[question.id]" placeholder="Please specify your other response" [attr.aria-invalid]="invalidQuestionIds().has(question.id) && !otherText[question.id]?.trim()" ></textarea>
+    </label>
+    @if (invalidQuestionIds().has(question.id) && !otherText[question.id]?.trim()) {
+      <p class="detail-error" role="alert">Please specify your other response.</p>
+    }
+  }
+  @if (needsRemarks(question)) {
+    <label class="conditional-detail">
+      <span>What needs improvement? <strong class="required-mark">*</strong></span>
+      <textarea rows="3" required maxlength="2000" [(ngModel)]="remarks[question.id]" placeholder="Tell us what went wrong or how we can improve" [attr.aria-invalid]="invalidQuestionIds().has(question.id) && !remarks[question.id]?.trim()"></textarea>
+    </label>
+    @if (invalidQuestionIds().has(question.id) && !remarks[question.id]?.trim()) {
+      <p class="detail-error" role="alert">Please provide remarks for this rating.</p>
+    }
+  }
+</ng-template>

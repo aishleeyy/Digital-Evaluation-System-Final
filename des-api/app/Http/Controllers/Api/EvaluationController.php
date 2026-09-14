@@ -90,6 +90,16 @@ class EvaluationController extends Controller
                 (bool)
                 ($progress['is_complete'] || $participant->is_plan_b),
 
+            'evaluation_allowed' =>
+                (bool) (
+                    $progress['is_complete']
+                    || $participant->is_plan_b
+                    || $participant->evaluation_bypass_granted_at
+                ),
+
+            'evaluation_bypass_granted' =>
+                (bool) $participant->evaluation_bypass_granted_at,
+
             'evaluation_completed' =>
                 (bool)
                 $evaluation,
@@ -137,6 +147,9 @@ class EvaluationController extends Controller
         $planBReady =
             (bool) $participant->is_plan_b;
 
+        $adminBypassReady =
+            (bool) $participant->evaluation_bypass_granted_at;
+
         if (
             !$progress[
                 'is_complete'
@@ -145,6 +158,8 @@ class EvaluationController extends Controller
             !$manualCardReady
             &&
             !$planBReady
+            &&
+            !$adminBypassReady
         ) {
             return response()->json([
                 'message' =>
@@ -214,8 +229,18 @@ class EvaluationController extends Controller
 
     public function submit(
         Request $request,
-        Participant $participant
+        Participant $participant,
+        \App\Services\EventDayService $eventDayService
     ): JsonResponse {
+        $availability = $eventDayService->getAvailabilityStatus($participant->event);
+        if (!$availability['is_available']) {
+            return response()->json([
+                'error' => 'EVENT_UNAVAILABLE',
+                'message' => $availability['message'],
+                'availability' => $availability,
+            ], 403);
+        }
+
         $progress =
             $this->progressService
                 ->progress(
@@ -225,12 +250,17 @@ class EvaluationController extends Controller
         $planBReady =
             (bool) $participant->is_plan_b;
 
+        $adminBypassReady =
+            (bool) $participant->evaluation_bypass_granted_at;
+
         if (
             !$progress[
                 'is_complete'
             ]
             &&
             !$planBReady
+            &&
+            !$adminBypassReady
         ) {
             return response()->json([
                 'message' =>
@@ -320,6 +350,7 @@ class EvaluationController extends Controller
                 'answers.*.question_id' => [
                     'required',
                     'integer',
+                    'distinct',
                 ],
 
                 /*
@@ -328,9 +359,15 @@ class EvaluationController extends Controller
                  * string   = radio/text/rating
                  * array    = multi_choice
                  */
-                'answers.*.answer' => [
-                    'nullable',
-                ],
+                'personal_information.affiliation_other' => ['nullable', 'string', 'max:255'],
+                'answers.*.other_text' => ['nullable', 'string', 'max:2000'],
+                'answers.*.remarks' => ['nullable', 'string', 'max:2000'],
+                'answers.*.answer' => ['nullable', function ($attribute, $value, $fail) {
+                    if (!is_string($value) && !is_int($value) && !is_array($value)) { $fail('Invalid answer.'); return; }
+                    foreach (is_array($value) ? $value : [$value] as $item) {
+                        if ((!is_string($item) && !is_int($item)) || mb_strlen((string) $item) > 10000) { $fail('Invalid answer.'); break; }
+                    }
+                }],
             ]);
 
         $questions =
@@ -367,6 +404,16 @@ class EvaluationController extends Controller
                             'question_id'
                         ]
                 );
+
+        $affiliationOther = trim($data['personal_information']['affiliation_other'] ?? '');
+        if ($data['personal_information']['affiliation'] === 'Other' && $affiliationOther === '') {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'personal_information.affiliation_other' => 'Please specify your affiliation.',
+            ]);
+        }
+        foreach ($submitted as $id => $row) {
+            abort_unless($questions->has($id), 422, 'Invalid evaluation question.');
+        }
 
         /*
          * Server-side validation for every
@@ -409,6 +456,24 @@ class EvaluationController extends Controller
                     $question,
                     $value
                 );
+                $selected = is_array($value) ? $value : [(string) $value];
+                $needsOther = in_array($question->type, ['choice', 'multi_choice'], true) && collect($selected)->contains(fn ($option) => preg_match('/^others?\b/i', trim($option)));
+                $needsRemarks = (in_array($question->type, ['choice', 'multi_choice'], true) && collect($selected)->contains(fn ($option) => in_array(strtolower(trim($option)), ['needs improvement', 'poor'], true)))
+                    || ($question->type === 'rating' && in_array((string) $value, ['1', '2'], true));
+                foreach (['other_text' => $needsOther, 'remarks' => $needsRemarks] as $field => $required) {
+                    if ($required && trim($answer[$field] ?? '') === '') {
+                        return response()->json(['message' => ($field === 'other_text' ? 'Please specify your other response: ' : 'Please explain what needs improvement: ').$question->question, 'question_id' => $question->id], 422);
+                    }
+                }
+                if ($question->date_question_id) {
+                    $date = $submitted->get($question->date_question_id)['answer'] ?? null;
+                    $allowed = is_string($date) ? ($question->programs_by_date[$date] ?? []) : [];
+                    abort_unless(count(array_diff($selected, $allowed)) === 0, 422, 'Select a program scheduled for your date of visit.');
+                }
+                $submitted->put($question->id, array_merge($answer, [
+                    'other_text' => $needsOther ? trim($answer['other_text']) : null,
+                    'remarks' => $needsRemarks ? trim($answer['remarks']) : null,
+                ]));
             }
         }
 
@@ -540,6 +605,7 @@ class EvaluationController extends Controller
                             'participant_id' =>
                                 $participant->id,
 
+                            'affiliation_other' => ($personalInformation['affiliation'] ?? '') === 'Other' ? trim($personalInformation['affiliation_other'] ?? '') : null,
                             'overall_rating' =>
                                 null,
 
@@ -572,6 +638,7 @@ class EvaluationController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
+                    $answerRows = [];
                     foreach (
                         $questions as $question
                     ) {
@@ -593,7 +660,11 @@ class EvaluationController extends Controller
                             continue;
                         }
 
-                        EvaluationAnswer::create([
+                        $answerRows[] = [
+                            'other_text' => $submitted->get($question->id)['other_text'] ?? null,
+                            'remarks' => $submitted->get($question->id)['remarks'] ?? null,
+                            'created_at' => now(),
+                            'updated_at' => now(),
                             'evaluation_id' =>
                                 $evaluation->id,
 
@@ -618,7 +689,10 @@ class EvaluationController extends Controller
                                     :
                                     (string)
                                     $value,
-                        ]);
+                        ];
+                    }
+                    if ($answerRows) {
+                        EvaluationAnswer::insert($answerRows);
                     }
 
                     /*
@@ -706,6 +780,7 @@ class EvaluationController extends Controller
                                 ->participant
                                 ?->name,
 
+                        'affiliation_other' => $evaluation->affiliation_other,
                         'submitted_at' =>
                             $evaluation
                                 ->created_at,
@@ -733,6 +808,8 @@ class EvaluationController extends Controller
                                                 ->question
                                                 ?->type,
 
+                                        'other_text' => $answer->other_text,
+                                        'remarks' => $answer->remarks,
                                         'answer' =>
                                             $this
                                                 ->displayAnswer(
@@ -835,11 +912,11 @@ class EvaluationController extends Controller
         Request $request,
         EvaluationQuestion $question
     ): JsonResponse {
-        $question->update(
-            $this->questionData(
-                $request
-            )
-        );
+        $data = $this->questionData($request);
+        if (EvaluationQuestion::where('date_question_id', $question->id)->exists()) {
+            abort_unless($data['type'] === 'choice' && $data['is_active'] && $data['event_id'] == $question->event_id && !$data['date_question_id'], 422, 'This question supplies dates for a program schedule and must remain an active single-choice question in the same event.');
+        }
+        $question->update($data);
 
         return response()->json(
             $question->fresh()
@@ -849,6 +926,7 @@ class EvaluationController extends Controller
     public function destroyQuestion(
         EvaluationQuestion $question
     ): JsonResponse {
+        abort_if(EvaluationQuestion::where('date_question_id', $question->id)->exists(), 422, 'Remove this question from program schedules before deactivating it.');
         /*
          * Preserve historical reports.
          */
@@ -912,6 +990,10 @@ class EvaluationController extends Controller
                     ]),
                 ],
 
+                'date_question_id' => ['nullable', 'integer', Rule::exists('evaluation_questions', 'id')->where('event_id', $request->input('event_id'))],
+                'programs_by_date' => ['nullable', 'array'],
+                'programs_by_date.*' => ['array'],
+                'programs_by_date.*.*' => ['string', 'max:255'],
                 'options' => [
                     'nullable',
                     'array',
@@ -943,6 +1025,19 @@ class EvaluationController extends Controller
                     'min:0',
                 ],
             ]);
+
+        if (!empty($data['date_question_id'])) {
+            $dateQuestion = EvaluationQuestion::find($data['date_question_id']);
+            abort_unless(in_array($data['type'], ['choice', 'multi_choice'], true) && $dateQuestion->type === 'choice' && $dateQuestion->is_active && !$dateQuestion->date_question_id, 422, 'Choose an active date question with single-choice options.');
+            abort_if((int) $request->route('question')?->id === (int) $dateQuestion->id, 422, 'A question cannot depend on itself.');
+            foreach ($data['programs_by_date'] ?? [] as $date => $programs) {
+                abort_unless(in_array($date, $dateQuestion->options ?? [], true), 422, 'The schedule contains an invalid visit date.');
+                abort_unless(count(array_diff($programs, $data['options'] ?? [])) === 0, 422, 'The schedule contains a program that is not in the options list.');
+            }
+        } else {
+            $data['date_question_id'] = null;
+            $data['programs_by_date'] = null;
+        }
 
         $usesOptions =
             in_array(
@@ -1026,140 +1121,30 @@ class EvaluationController extends Controller
     |--------------------------------------------------------------------------
     */
 
-    private function validateAnswerValue(
-        EvaluationQuestion $question,
-        mixed $value
-    ): void {
-        /*
-         * Rating
-         */
-        if (
-            $question->type
-            ===
-            'rating'
-        ) {
-            abort_if(
-                is_array(
-                    $value
-                ),
-                422,
-                'Invalid evaluation rating.'
-            );
-
-            $numeric =
-                (int)
-                $value;
-
-            abort_if(
-                $numeric < 1
-                ||
-                $numeric > 5,
-                422,
-                'Rating answers must be from 1 to 5.'
-            );
-
+    private function validateAnswerValue(EvaluationQuestion $question, mixed $value): void
+    {
+        if ($question->type === 'rating') {
+            abort_unless(is_string($value) || is_int($value), 422, 'Invalid evaluation rating.');
+            abort_unless(in_array((string) $value, ['1', '2', '3', '4', '5'], true), 422, 'Rating answers must be from 1 to 5.');
             return;
         }
 
-        /*
-         * Single Choice
-         */
-        if (
-            $question->type
-            ===
-            'choice'
-        ) {
-            abort_if(
-                is_array(
-                    $value
-                ),
-                422,
-                'Only one option can be selected for this question.'
-            );
-
-            if (
-                !$question
-                    ->allow_other
-            ) {
-                $allowed =
-                    $question
-                        ->options
-                    ??
-                    [];
-
-                abort_unless(
-                    in_array(
-                        (string)
-                        $value,
-                        $allowed,
-                        true
-                    ),
-                    422,
-                    'Invalid evaluation choice.'
-                );
-            }
-
+        if ($question->type === 'text') {
+            abort_unless(is_string($value), 422, 'Enter a text response for this question.');
             return;
         }
 
-        /*
-         * Multiple Choice
-         */
-        if (
-            $question->type
-            ===
-            'multi_choice'
-        ) {
-            abort_unless(
-                is_array(
-                    $value
-                ),
-                422,
-                'Select one or more valid options for this question.'
-            );
+        if ($question->type === 'choice') {
+            abort_unless(is_string($value), 422, 'Only one option can be selected for this question.');
+            $selected = [$value];
+        } else {
+            abort_unless(is_array($value), 422, 'Select one or more valid options for this question.');
+            $selected = $value;
+        }
 
-            $selected =
-                array_values(
-                    array_unique(
-                        array_filter(
-                            array_map(
-                                fn ($item) =>
-                                    trim(
-                                        (string)
-                                        $item
-                                    ),
-                                $value
-                            ),
-                            fn ($item) =>
-                                $item !== ''
-                        )
-                    )
-                );
-
-            if (
-                !$question
-                    ->allow_other
-            ) {
-                $allowed =
-                    $question
-                        ->options
-                    ??
-                    [];
-
-                foreach (
-                    $selected as $item
-                ) {
-                    abort_unless(
-                        in_array(
-                            $item,
-                            $allowed,
-                            true
-                        ),
-                        422,
-                        'Invalid evaluation choice.'
-                    );
-                }
-            }
+        $allowed = array_merge($question->options ?? [], $question->allow_other ? ['Others'] : []);
+        foreach ($selected as $option) {
+            abort_unless(is_string($option) && in_array($option, $allowed, true), 422, 'Invalid evaluation choice.');
         }
     }
 

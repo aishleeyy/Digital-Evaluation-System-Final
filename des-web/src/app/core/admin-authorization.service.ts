@@ -7,7 +7,8 @@ export type AdminProtectedAction =
   | 'manual_card.delete'
   | 'admin.create'
   | 'admin.update'
-  | 'admin.delete';
+  | 'admin.delete'
+  | 'participant.evaluation_bypass';
 
 export interface AuthorizationResult {
   authorized: boolean;

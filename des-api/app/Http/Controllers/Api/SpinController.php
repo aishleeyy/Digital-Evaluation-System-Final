@@ -9,10 +9,16 @@ use App\Models\PrizeRelease;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 class SpinController extends Controller
 {
     private const REVEAL_DELAY_MS = 4200;
+
+    public function __construct(
+        private \App\Services\EventDayService $eventDayService
+    ) {
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -57,6 +63,8 @@ class SpinController extends Controller
                 $eventId
             );
 
+        $wheelChoices = $this->alternatingWheelPrizes($choices);
+
         $revealReady =
             $this->resultCanBeRevealed(
                 $session
@@ -67,6 +75,13 @@ class SpinController extends Controller
                 $session
                     ->participant
                     ?->participant_code,
+
+            'participation_mode' =>
+                $session
+                    ->participant
+                    ?->is_plan_b
+                        ? 'plan_b'
+                        : 'digital',
 
             'eligible' =>
                 (bool)
@@ -95,7 +110,7 @@ class SpinController extends Controller
              * on the wheel.
              */
             'wheel_choices' =>
-                $choices
+                $wheelChoices
                     ->values()
                     ->map(
                         fn (
@@ -115,7 +130,7 @@ class SpinController extends Controller
                     ->all(),
 
             'choice_count' =>
-                $choices->count(),
+                $wheelChoices->count(),
         ]);
     }
 
@@ -145,6 +160,18 @@ class SpinController extends Controller
                     ]
                 )
             );
+
+        $event = \App\Models\Event::where('status', 'active')->first() ?? \App\Models\Event::first();
+        if ($event) {
+            $availability = $this->eventDayService->getAvailabilityStatus($event);
+            if (!$availability['is_available']) {
+                return response()->json([
+                    'error' => 'EVENT_UNAVAILABLE',
+                    'message' => $availability['message'],
+                    'availability' => $availability,
+                ], 403);
+            }
+        }
 
         $result =
             DB::transaction(
@@ -335,9 +362,6 @@ class SpinController extends Controller
                     $selected =
                         null;
 
-                    $winningSlot =
-                        1;
-
                     foreach (
                         $prizes->values()
                         as
@@ -356,9 +380,6 @@ class SpinController extends Controller
                             $selected =
                                 $prize;
 
-                            $winningSlot =
-                                $index + 1;
-
                             break;
                         }
                     }
@@ -367,11 +388,30 @@ class SpinController extends Controller
                         $prizes
                             ->last();
 
+                    $wheelPrizes = $this->alternatingWheelPrizes($prizes);
+                    $matchingSlots = $wheelPrizes
+                        ->values()
+                        ->map(fn (Prize $prize, int $index) => [
+                            'id' => (int) $prize->id,
+                            'slot' => $index + 1,
+                        ])
+                        ->where('id', (int) $selected->id)
+                        ->pluck('slot')
+                        ->values();
+
+                    $winningSlot = (int) (
+                        $matchingSlots->isNotEmpty()
+                            ? $matchingSlots->random()
+                            : 1
+                    );
+
                     /*
                      * Reserve inventory immediately
                      * when the participant wins it.
                      */
                     if (
+                        !$selected->isThankYouResult()
+                        &&
                         !$selected
                             ->is_unlimited
                         &&
@@ -386,9 +426,7 @@ class SpinController extends Controller
                     }
 
                     $isActualPrize =
-                        $selected->type
-                        ===
-                        Prize::TYPE_ACTUAL;
+                        !$selected->isThankYouResult();
 
                     $spunAt =
                         now();
@@ -497,7 +535,7 @@ class SpinController extends Controller
                                 $winningSlot,
 
                             'choice_count' =>
-                                $prizes->count(),
+                                $wheelPrizes->count(),
 
                             'result_revealed' =>
                                 false,
@@ -607,6 +645,35 @@ class SpinController extends Controller
             ->get();
     }
 
+    /**
+     * Build equal-angle display slots in a strict Prize / Thank You pattern.
+     * The shorter group is cycled so the visual wheel always has an even,
+     * symmetrical number of alternating segments.
+     */
+    private function alternatingWheelPrizes(Collection $prizes): Collection
+    {
+        $actual = $prizes
+            ->reject(fn (Prize $prize) => $prize->isThankYouResult())
+            ->values();
+        $thankYou = $prizes
+            ->filter(fn (Prize $prize) => $prize->isThankYouResult())
+            ->values();
+
+        if ($actual->isEmpty() || $thankYou->isEmpty()) {
+            return $prizes->values();
+        }
+
+        $pairCount = max($actual->count(), $thankYou->count());
+        $alternating = collect();
+
+        for ($index = 0; $index < $pairCount; $index++) {
+            $alternating->push($actual[$index % $actual->count()]);
+            $alternating->push($thankYou[$index % $thankYou->count()]);
+        }
+
+        return $alternating->values();
+    }
+
     private function resultCanBeRevealed(
         GameSession $session
     ): bool {
@@ -650,9 +717,7 @@ class SpinController extends Controller
         if (
             !$prize
             ||
-            $prize->type
-            ===
-            Prize::TYPE_THANK_YOU
+            $prize->isThankYouResult()
         ) {
             return [
                 'won_prize' =>

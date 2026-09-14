@@ -81,6 +81,8 @@ export class Overview
     ReturnType<typeof setInterval> | null =
       null;
 
+  private metricsRequestInFlight = false;
+
   /*
   |--------------------------------------------------------------------------
   | Dashboard Statistics
@@ -125,6 +127,15 @@ export class Overview
     signal<BoothVisitorRow[]>(
       []
     );
+
+
+  visitorPage = signal(1);
+
+
+  visitorLastPage = signal(1);
+
+
+  visitorTotal = signal(0);
 
 
   /*
@@ -200,9 +211,12 @@ export class Overview
 
     this.refreshTimer = setInterval(
       () => {
+        if (document.hidden) {
+          return;
+        }
         void this.fetchOverviewMetrics(true);
       },
-      5000
+      15000
     );
   }
 
@@ -342,6 +356,8 @@ export class Overview
       day
     );
 
+    this.visitorPage.set(1);
+
 
     await this.fetchOverviewMetrics();
   }
@@ -357,6 +373,12 @@ export class Overview
     silent = false
   ):
     Promise<void> {
+
+    if (this.metricsRequestInFlight) {
+      return;
+    }
+
+    this.metricsRequestInFlight = true;
 
     if (!silent) {
       this.loading.set(
@@ -384,7 +406,7 @@ export class Overview
 
       const response =
         await fetch(
-          `${API_BASE}/admin/dashboard?event_id=${eventId}${dayParam}`,
+          `${API_BASE}/admin/dashboard?event_id=${eventId}${dayParam}&visitor_page=${this.visitorPage()}&visitor_per_page=10`,
           {
             method: 'GET',
 
@@ -527,6 +549,11 @@ export class Overview
           : []
       );
 
+      const visitorPagination = data.booth_visitors_pagination || {};
+      this.visitorPage.set(Number(visitorPagination.current_page || 1));
+      this.visitorLastPage.set(Number(visitorPagination.last_page || 1));
+      this.visitorTotal.set(Number(visitorPagination.total || visitors?.length || 0));
+
 
       this.lastUpdated.set(
         new Date().toLocaleTimeString(
@@ -576,12 +603,24 @@ export class Overview
 
     } finally {
 
+      this.metricsRequestInFlight = false;
+
       if (!silent) {
         this.loading.set(
           false
         );
       }
     }
+  }
+
+
+  goToVisitorPage(page: number): void {
+    if (page < 1 || page > this.visitorLastPage() || page === this.visitorPage()) {
+      return;
+    }
+
+    this.visitorPage.set(page);
+    void this.fetchOverviewMetrics(true);
   }
 
 

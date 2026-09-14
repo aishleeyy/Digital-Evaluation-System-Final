@@ -24,8 +24,7 @@ class DeviceIdentityService
      * Priority:
      *
      * 1. Exact browser/device ID
-     * 2. Cross-browser fingerprint
-     * 3. New participant
+     * 2. New participant
      *
      * IMPORTANT:
      * hardware_id is only a best-effort browser/device
@@ -132,35 +131,28 @@ class DeviceIdentityService
 
         /*
         |--------------------------------------------------------------------------
-        | 2. FINGERPRINT MATCH
+        | 2. CROSS-BROWSER DEVICE FINGERPRINT
         |--------------------------------------------------------------------------
+        |
+        | A different browser or browser profile has a different local UUID, but
+        | the same physical device normally produces the same hardware fingerprint.
+        | Resolve that identity before creating another participant and card.
+        |
+        | findByFingerprint() deliberately returns an ambiguous result instead of
+        | guessing when a fingerprint is already associated with multiple people.
+        |
         */
 
-        if (
-            $hardwareHash
-        ) {
+        if ($hardwareHash) {
+            $fingerprintMatch = $this->findByFingerprint(
+                $event,
+                $hardwareHash,
+                $deviceHash,
+                $ipAddress
+            );
 
-            $fingerprintResult =
-                $this->findByFingerprint(
-
-                    $event,
-
-                    $hardwareHash,
-
-                    $deviceHash,
-
-                    $ipAddress
-                );
-
-
-            if (
-                $fingerprintResult
-                !==
-                null
-            ) {
-
-                return
-                    $fingerprintResult;
+            if ($fingerprintMatch !== null) {
+                return $fingerprintMatch;
             }
         }
 
@@ -247,39 +239,6 @@ class DeviceIdentityService
                             'match_type' =>
                                 'device_id',
                         ];
-                    }
-
-
-                    /*
-                     * Check fingerprint again.
-                     */
-
-                    if (
-                        $hardwareHash
-                    ) {
-
-                        $fingerprintResult =
-                            $this->findByFingerprint(
-
-                                $event,
-
-                                $hardwareHash,
-
-                                $deviceHash,
-
-                                $ipAddress
-                            );
-
-
-                        if (
-                            $fingerprintResult
-                            !==
-                            null
-                        ) {
-
-                            return
-                                $fingerprintResult;
-                        }
                     }
 
 

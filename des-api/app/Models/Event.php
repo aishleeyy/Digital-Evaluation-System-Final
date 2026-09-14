@@ -9,12 +9,26 @@ class Event extends Model
 {
     use HasFactory;
 
+    public const SYSTEM_NOT_LIVE = 'NOT_LIVE';
+    public const SYSTEM_LIVE = 'LIVE';
+    public const SYSTEM_STOPPED = 'STOPPED';
+
     protected $fillable = [
         'name',
         'venue',
         'start_date',
         'end_date',
         'status',
+        'is_live',
+        'system_status',
+        'launched_at',
+        'launched_by',
+        'stopped_at',
+        'stopped_by',
+        'stopped_event_day_id',
+        'shutdown_batch_id',
+        'reopened_at',
+        'reopened_by',
         'minimum_required_booth_visits',
         'quota_centerpiece',
         'quota_big_four',
@@ -30,6 +44,10 @@ class Event extends Model
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'is_live' => 'boolean',
+        'launched_at' => 'datetime',
+        'stopped_at' => 'datetime',
+        'reopened_at' => 'datetime',
 
         'quota_centerpiece' => 'integer',
         'quota_big_four' => 'integer',
@@ -69,6 +87,34 @@ class Event extends Model
         )
             ->orderBy('event_date')
             ->orderBy('id');
+    }
+
+    public function launchedBy()
+    {
+        return $this->belongsTo(
+            User::class,
+            'launched_by'
+        );
+    }
+
+    public function stoppedBy()
+    {
+        return $this->belongsTo(User::class, 'stopped_by');
+    }
+
+    public function reopenedBy()
+    {
+        return $this->belongsTo(User::class, 'reopened_by');
+    }
+
+    public function stoppedEventDay()
+    {
+        return $this->belongsTo(EventDay::class, 'stopped_event_day_id');
+    }
+
+    public function launchAudits()
+    {
+        return $this->hasMany(SystemLaunchAudit::class);
     }
 
     /**

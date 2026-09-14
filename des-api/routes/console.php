@@ -1,9 +1,5 @@
 <?php
 
-use Illuminate\Support\Facades\Schedule;
-
-Schedule::command('des:rollover-event-days')->dailyAt('00:05');
-
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 

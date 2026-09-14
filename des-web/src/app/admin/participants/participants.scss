@@ -213,6 +213,11 @@
         border-color: #2f8f4e;
     }
 
+    &.bypassed {
+        background: rgba(156, 36, 36, 0.07);
+        border-color: #9c2424;
+    }
+
     .chip-mark {
         font-weight: 800;
         color: var(--rstw-ink-muted);
@@ -220,6 +225,10 @@
 
     &.completed .chip-mark {
         color: #2f8f4e;
+    }
+
+    &.bypassed .chip-mark {
+        color: #9c2424;
     }
 
     .chip-name {
@@ -240,6 +249,11 @@
         font-size: 10px;
         color: #2f8f4e;
         font-weight: 700;
+    }
+
+    .bypass-label {
+        color: #9c2424;
+        letter-spacing: 0.08em;
     }
 }
 
@@ -395,6 +409,12 @@
     &.badge-pending {
         background: var(--rstw-cream-alt);
         color: var(--rstw-ink-muted);
+    }
+
+    &.badge-bypass {
+        background: #fff0dc;
+        color: #d66700;
+        border: 1px solid #f59a23;
     }
 }
 
@@ -714,7 +734,7 @@ PRIZE CLAIM SCANNER
 .prize-scanner-reader video {
     border-radius: 14px;
     object-fit: cover;
-    transform: scaleX(-1);
+    transform: none;
 }
 
 
@@ -1156,5 +1176,145 @@ RELEASE CONFIRMATION
 
     .prize-scanner-reader {
         min-height: 240px;
+    }
+}
+.prize-manual-entry {
+    margin-top: 1rem;
+    padding: 0.9rem;
+    border: 1px solid #e7d5bd;
+    border-radius: 10px;
+    background: #fffaf2;
+
+    label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #725e50;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+}
+
+.prize-manual-row {
+    display: flex;
+    gap: 0.55rem;
+
+    input {
+        min-width: 0;
+        flex: 1;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid #dbc7ad;
+        border-radius: 8px;
+        font: inherit;
+    }
+
+    button {
+        padding: 0.7rem 1rem;
+        border: 0;
+        border-radius: 8px;
+        background: #9c2424;
+        color: #fff;
+        font-weight: 800;
+        cursor: pointer;
+    }
+}
+
+.evaluation-bypass-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin: 1rem 0 1.5rem;
+    padding: 1.1rem 1.2rem;
+    border: 1px solid #e5c37a;
+    border-radius: 12px;
+    background: #fff9e9;
+
+    &.granted {
+        border-color: #a9cfad;
+        background: #eff9f0;
+    }
+
+    h3 {
+        margin: 0.2rem 0 0.35rem;
+        color: #671113;
+    }
+
+    p {
+        max-width: 680px;
+        margin: 0;
+        color: #65564d;
+        line-height: 1.45;
+    }
+}
+
+.evaluation-bypass-eyebrow {
+    color: #a16b09;
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.09em;
+}
+
+.btn-evaluation-bypass {
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 0.7rem 1rem;
+    border: 0;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #9c2424, #671113);
+    color: #fff;
+    font-weight: 850;
+    cursor: pointer;
+
+    &:disabled {
+        opacity: 0.62;
+        cursor: not-allowed;
+    }
+}
+
+.evaluation-bypass-feedback {
+    margin: -0.75rem 0 1.25rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 8px;
+    font-weight: 700;
+
+    &.success { background: #eaf6eb; color: #276c35; }
+    &.error { background: #fff0f0; color: #9b2020; }
+}
+
+@media (max-width: 700px) {
+    .evaluation-bypass-card {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .btn-evaluation-bypass {
+        width: 100%;
+    }
+}
+.participant-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 16px 0 24px;
+
+    button {
+        border: 1px solid #d8c9b2;
+        border-radius: 10px;
+        background: #fff;
+        padding: 9px 16px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    button:disabled {
+        cursor: not-allowed;
+        opacity: .5;
+    }
+
+    span {
+        color: #625955;
+        font-weight: 700;
     }
 }

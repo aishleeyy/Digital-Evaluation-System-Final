@@ -1,6 +1,7 @@
 import {
   Component,
   OnInit,
+  computed,
   signal
 } from '@angular/core';
 
@@ -11,6 +12,8 @@ import {
 import {
   FormsModule
 } from '@angular/forms';
+
+import QRCode from 'qrcode';
 
 import {
   environment
@@ -29,6 +32,8 @@ export interface BoothRow {
   id: number;
 
   booth_name: string;
+
+  booth_number?: string | null;
 
   name?: string;
 
@@ -86,6 +91,7 @@ export class Booths implements OnInit {
     'Zone 2',
     'Zone 3',
     'Zone 4',
+    'Zone U',
     'No Zone'
   ];
 
@@ -93,7 +99,7 @@ export class Booths implements OnInit {
   categories = [
     {
       value: 'centerpiece',
-      label: 'Centerpiece (Teki)'
+      label: 'Centerpiece'
     },
 
     {
@@ -143,9 +149,15 @@ export class Booths implements OnInit {
     );
 
 
+  boothNumber =
+    signal<string>(
+      ''
+    );
+
+
   selectedZone =
     signal<string>(
-      'Zone 1'
+      ''
     );
 
 
@@ -155,15 +167,55 @@ export class Booths implements OnInit {
       | 'big_four'
       | 'confirmed'
       | 'wildcard'
+      | ''
     >(
-      'confirmed'
+      ''
     );
+
+
+  searchTerm = signal<string>('');
+
+
+  categoryFilter = signal<string>('');
+
+
+  zoneFilter = signal<string>('');
+
+
+  showFilters = signal<boolean>(false);
+
+
+  currentPage = signal(1);
+
+
+  lastPage = signal(1);
+
+
+  totalBooths = signal(0);
+
+
+  filteredBooths = computed(() => this.booths());
+
+  readonly pageSize = 10;
+
+  emptyPageRows = computed(() => {
+    if (this.totalBooths() === 0) {
+      return [];
+    }
+
+    return Array.from({
+      length: Math.max(0, this.pageSize - this.filteredBooths().length)
+    });
+  });
 
 
   boothDesc =
     signal<string>(
       ''
     );
+
+
+  boothActive = signal<boolean>(true);
 
 
   useCustomLogo =
@@ -213,6 +265,12 @@ export class Booths implements OnInit {
   selectedQrBooth =
     signal<BoothRow | null>(
       null
+    );
+
+
+  boothQrImageUrl =
+    signal<string>(
+      ''
     );
 
 
@@ -283,10 +341,28 @@ export class Booths implements OnInit {
           .getActiveEventId();
 
 
+      const params = new URLSearchParams({
+        event_id: String(eventId),
+        page: String(this.currentPage()),
+        per_page: String(this.pageSize)
+      });
+
+      if (this.searchTerm().trim()) {
+        params.set('search', this.searchTerm().trim());
+      }
+
+      if (this.categoryFilter()) {
+        params.set('category', this.categoryFilter());
+      }
+
+      if (this.zoneFilter()) {
+        params.set('zone', this.zoneFilter());
+      }
+
       const response =
         await fetch(
 
-          `${API_BASE}/admin/booths?event_id=${eventId}`,
+          `${API_BASE}/admin/booths?${params.toString()}`,
 
           {
             headers:
@@ -308,20 +384,16 @@ export class Booths implements OnInit {
       }
 
 
-      const data:
-        BoothRow[] =
-          await response.json();
+      const data = await response.json();
 
 
       this.booths.set(
-        Array.isArray(
-          data
-        )
-          ?
-          data
-          :
-          []
+        Array.isArray(data?.data) ? data.data : []
       );
+
+      this.currentPage.set(Number(data?.current_page || 1));
+      this.lastPage.set(Number(data?.last_page || 1));
+      this.totalBooths.set(Number(data?.total || 0));
 
     }
     catch (
@@ -333,6 +405,23 @@ export class Booths implements OnInit {
         error
       );
     }
+  }
+
+
+  applyBoothFilters(): void {
+    this.currentPage.set(1);
+    this.showFilters.set(false);
+    void this.loadBooths();
+  }
+
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.lastPage() || page === this.currentPage()) {
+      return;
+    }
+
+    this.currentPage.set(page);
+    void this.loadBooths();
   }
 
 
@@ -360,19 +449,27 @@ export class Booths implements OnInit {
     );
 
 
+    this.boothNumber.set(
+      ''
+    );
+
+
     this.selectedZone.set(
-      'Zone 1'
+      ''
     );
 
 
     this.selectedCategory.set(
-      'confirmed'
+      ''
     );
 
 
     this.boothDesc.set(
       ''
     );
+
+
+    this.boothActive.set(true);
 
 
     this.useCustomLogo.set(
@@ -433,6 +530,13 @@ export class Booths implements OnInit {
     );
 
 
+    this.boothNumber.set(
+      booth.booth_number
+      ||
+      ''
+    );
+
+
     this.selectedZone.set(
       booth.zone
       ||
@@ -452,6 +556,9 @@ export class Booths implements OnInit {
       ||
       ''
     );
+
+
+    this.boothActive.set(booth.status !== 'inactive');
 
 
     /*
@@ -929,7 +1036,7 @@ export class Booths implements OnInit {
       !booth.use_custom_logo
     ) {
 
-      return 'TekiOriginal.png';
+      return 'TekiOriginal.webp';
     }
 
 
@@ -938,8 +1045,47 @@ export class Booths implements OnInit {
       ||
       booth.image_url
       ||
-      'TekiOriginal.png'
+      'TekiOriginal.webp'
     );
+  }
+
+
+  boothInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+
+    if (parts.length === 0) {
+      return 'B';
+    }
+
+    if (parts.length === 1) {
+      if (/^[A-Z0-9]+$/.test(parts[0])) {
+        return parts[0].slice(0, 6);
+      }
+
+      const capitalInitials = parts[0]
+        .match(/[A-Z]/g)
+        ?.join('')
+        .slice(0, 5);
+
+      if (capitalInitials && capitalInitials.length > 1) {
+        return capitalInitials;
+      }
+
+      return parts[0].slice(0, 4).toUpperCase();
+    }
+
+    return parts
+      .map(part => (/^\d/.test(part) ? part : part[0]))
+      .join('')
+      .replace(/[^A-Za-z0-9.]/g, '')
+      .slice(0, 5)
+      .toUpperCase();
+  }
+
+
+  qrShortCode(qrCode: string): string {
+    const parts = qrCode.split('-').filter(Boolean);
+    return parts.at(-1) || qrCode;
   }
 
 
@@ -977,11 +1123,11 @@ export class Booths implements OnInit {
      */
     if (
       image.src.endsWith(
-        '/TekiOriginal.png'
+        '/TekiOriginal.webp'
       )
       ||
       image.src.endsWith(
-        'TekiOriginal.png'
+        'TekiOriginal.webp'
       )
     ) {
 
@@ -996,7 +1142,7 @@ export class Booths implements OnInit {
 
 
     image.src =
-      'TekiOriginal.png';
+      'TekiOriginal.webp';
   }
 
 
@@ -1019,6 +1165,49 @@ export class Booths implements OnInit {
     this.showQrModal.set(
       true
     );
+
+
+    this.boothQrImageUrl.set(
+      ''
+    );
+
+
+    void this.generateBoothQrImage(
+      this.qrShortCode(booth.qr_code)
+    );
+  }
+
+
+  private async generateBoothQrImage(
+    value:
+      string
+  ):
+    Promise<void> {
+
+    try {
+      const image = await QRCode.toDataURL(
+        value,
+        {
+          width: 1000,
+          margin: 2,
+          errorCorrectionLevel: 'M'
+        }
+      );
+
+      if (
+        this.qrShortCode(
+          this.selectedQrBooth()?.qr_code || ''
+        )
+        ===
+        value
+      ) {
+        this.boothQrImageUrl.set(image);
+      }
+    }
+    catch (error) {
+      console.error('Could not generate booth QR:', error);
+      this.boothQrImageUrl.set('');
+    }
   }
 
 
@@ -1032,6 +1221,11 @@ export class Booths implements OnInit {
 
     this.selectedQrBooth.set(
       null
+    );
+
+
+    this.boothQrImageUrl.set(
+      ''
     );
   }
 
@@ -1062,6 +1256,18 @@ export class Booths implements OnInit {
       );
 
 
+      return;
+    }
+
+
+    if (!this.selectedCategory()) {
+      alert('Please select a booth category.');
+      return;
+    }
+
+
+    if (!this.selectedZone()) {
+      alert('Please select an assigned zone.');
       return;
     }
 
@@ -1122,6 +1328,12 @@ export class Booths implements OnInit {
       );
 
 
+      formData.append(
+        'booth_number',
+        this.boothNumber().trim()
+      );
+
+
       /*
        * Zone
        */
@@ -1147,6 +1359,12 @@ export class Booths implements OnInit {
         'description',
         this.boothDesc()
           .trim()
+      );
+
+
+      formData.append(
+        'status',
+        this.boothActive() ? 'active' : 'inactive'
       );
 
 
@@ -1347,21 +1565,6 @@ export class Booths implements OnInit {
 
 
       this.closeModal();
-
-
-      alert(
-        responseData.message
-        ||
-        (
-          this.isEditing()
-
-            ?
-            'Booth updated successfully. The latest image is now available to participant Bingo cards.'
-
-            :
-            'Booth created successfully.'
-        )
-      );
 
     }
     catch (

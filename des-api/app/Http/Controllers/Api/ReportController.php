@@ -7,6 +7,8 @@ use App\Models\{
     Booth,
     Event,
     EventDay,
+    Evaluation,
+    EvaluationQuestion,
     Participant,
     PrizeRelease
 };
@@ -25,6 +27,8 @@ use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table;
+use PhpOffice\PhpSpreadsheet\Worksheet\Table\TableStyle;
 
 
 class ReportController extends Controller
@@ -138,6 +142,18 @@ class ReportController extends Controller
                 'daily-summary' =>
                     $this->dailySummaryReport(
                         $eventId
+                    ),
+
+                'evaluation-summary' =>
+                    $this->evaluationSummaryReport(
+                        $eventId,
+                        $eventDay
+                    ),
+
+                'evaluation-responses' =>
+                    $this->evaluationResponsesReport(
+                        $eventId,
+                        $eventDay
                     ),
 
                 default =>
@@ -413,30 +429,18 @@ class ReportController extends Controller
                             $participant
                                 ->participant_code,
 
-                        'Participant ID' =>
-                            $participant->id,
-
                         'Event Day' =>
-                            $participant
-                                ->registeredEventDay
-                                ?->day_number,
+                            $this->eventDayLabel(
+                                $participant
+                                    ->registeredEventDay
+                            ),
 
                         'Registered' =>
                             $participant
                                 ->created_at,
 
-                        'Device Status' =>
-                            $participant
-                                ->device()
-                                ->exists()
-                                    ? 'Recognized'
-                                    : 'Unknown',
-
-                        'Completed' =>
-                            $completed,
-
-                        'Total' =>
-                            $total,
+                        'Booth Progress' =>
+                            "{$completed}/{$total}",
 
                         '_completion_status' =>
                             $completionStatus,
@@ -509,6 +513,12 @@ class ReportController extends Controller
                 '=',
                 'bingo_card_booths.booth_id'
             )
+            ->leftJoin(
+                'event_days',
+                'event_days.id',
+                '=',
+                'bingo_card_booths.event_day_id'
+            )
             ->where(
                 'participants.event_id',
                 $eventId
@@ -559,7 +569,7 @@ class ReportController extends Controller
                 'booths.zone',
                 'booths.category',
                 'bingo_card_booths.completed_at',
-                'bingo_card_booths.event_day_id'
+                'event_days.day_number as event_day_number'
             )
             ->get()
             ->map(
@@ -586,8 +596,10 @@ class ReportController extends Controller
                             ->completed_at,
 
                     'Event Day' =>
-                        $row
-                            ->event_day_id,
+                        $row->event_day_number
+                            ? 'Day '
+                                . $row->event_day_number
+                            : '',
                 ]
             );
     }
@@ -765,11 +777,337 @@ class ReportController extends Controller
                             ?->name,
 
                     'Event Day' =>
-                        $release
-                            ->eventDay
-                            ?->day_number,
+                        $this->eventDayLabel(
+                            $release
+                                ->eventDay
+                        ),
                 ]
             );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Evaluation Summary
+    |--------------------------------------------------------------------------
+    */
+
+    private function evaluationSummaryReport(
+        int $eventId,
+        ?EventDay $eventDay
+    ): Collection {
+
+        $questions =
+            EvaluationQuestion::where(
+                'event_id',
+                $eventId
+            )
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get();
+
+
+        $evaluations =
+            Evaluation::query()
+                ->with('answers')
+                ->whereHas(
+                    'participant',
+                    fn ($query) =>
+                        $query->where(
+                            'event_id',
+                            $eventId
+                        )
+                            ->when(
+                                $eventDay,
+                                fn ($participantQuery) =>
+                                    $participantQuery->where(
+                                        'registered_event_day_id',
+                                        $eventDay->id
+                                    )
+                            )
+                )
+                ->get();
+
+
+        $answersByQuestion =
+            $evaluations
+                ->flatMap(
+                    fn (Evaluation $evaluation) =>
+                        $evaluation->answers
+                )
+                ->groupBy(
+                    'evaluation_question_id'
+                );
+
+
+        return $questions
+            ->flatMap(
+                function (
+                    EvaluationQuestion $question
+                ) use (
+                    $answersByQuestion
+                ) {
+
+                    $answers =
+                        $answersByQuestion->get(
+                            $question->id,
+                            collect()
+                        );
+
+
+                    if ($answers->isEmpty()) {
+                        return [[
+                            'Question' =>
+                                $question->question,
+
+                            'Type' =>
+                                $this->questionTypeLabel(
+                                    $question->type
+                                ),
+
+                            'Answer / Response' =>
+                                'No responses',
+
+                            'Count' =>
+                                0,
+
+                            'Percentage' =>
+                                null,
+
+                            'Average Rating' =>
+                                null,
+                        ]];
+                    }
+
+
+                    if ($question->type === 'text') {
+                        return $answers
+                            ->map(
+                                fn ($answer) => [
+                                    'Question' =>
+                                        $question->question,
+
+                                    'Type' =>
+                                        'Text',
+
+                                    'Answer / Response' =>
+                                        $this->reportAnswer(
+                                            $answer->answer
+                                        ),
+
+                                    'Count' =>
+                                        1,
+
+                                    'Percentage' =>
+                                        null,
+
+                                    'Average Rating' =>
+                                        null,
+                                ]
+                            );
+                    }
+
+
+                    $answerValues =
+                        $answers
+                            ->flatMap(
+                                fn ($answer) =>
+                                    $this->reportAnswerValues(
+                                        $answer->answer
+                                    )
+                            )
+                            ->filter(
+                                fn ($answer) =>
+                                    $answer !== ''
+                            );
+
+
+                    $respondentCount =
+                        $answers->count();
+
+
+                    $ratingScores =
+                        $answerValues
+                            ->map(
+                                fn ($answer) =>
+                                    $this->evaluationRatingScore(
+                                        $question,
+                                        $answer
+                                    )
+                            )
+                            ->filter(
+                                fn ($score) =>
+                                    $score !== null
+                            );
+
+
+                    $averageRating =
+                        $ratingScores->isNotEmpty()
+
+                            ? round(
+                                (float)
+                                $ratingScores->average(),
+                                2
+                            )
+
+                            : null;
+
+
+                    return $answerValues
+                        ->countBy()
+                        ->sortDesc()
+                        ->map(
+                            fn (
+                                int $count,
+                                string $answer
+                            ) => [
+                                'Question' =>
+                                    $question->question,
+
+                                'Type' =>
+                                    $this->questionTypeLabel(
+                                        $question->type
+                                    ),
+
+                                'Answer / Response' =>
+                                    $answer,
+
+                                'Count' =>
+                                    $count,
+
+                                'Percentage' =>
+                                    $respondentCount > 0
+                                        ? $count
+                                            / $respondentCount
+                                        : null,
+
+                                'Average Rating' =>
+                                    $averageRating,
+                            ]
+                        )
+                        ->values();
+                }
+            )
+            ->values();
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Evaluation Responses
+    |--------------------------------------------------------------------------
+    */
+
+    private function evaluationResponsesReport(
+        int $eventId,
+        ?EventDay $eventDay
+    ): Collection {
+
+        return Evaluation::query()
+            ->with([
+                'participant.registeredEventDay',
+                'answers.question',
+                'gameSession.prize',
+            ])
+            ->whereHas(
+                'participant',
+                fn ($query) =>
+                    $query->where(
+                        'event_id',
+                        $eventId
+                    )
+                        ->when(
+                            $eventDay,
+                            fn ($participantQuery) =>
+                                $participantQuery->where(
+                                    'registered_event_day_id',
+                                    $eventDay->id
+                                )
+                        )
+            )
+            ->orderByDesc('created_at')
+            ->get()
+            ->flatMap(
+                function (
+                    Evaluation $evaluation
+                ) {
+
+                    $participant =
+                        $evaluation->participant;
+
+
+                    $prize =
+                        $evaluation
+                            ->gameSession
+                            ?->prize;
+
+
+                    return $evaluation
+                        ->answers
+                        ->sortBy([
+                            fn ($first, $second) =>
+                                ($first->question?->sort_order ?? 0)
+                                <=>
+                                ($second->question?->sort_order ?? 0),
+
+                            fn ($first, $second) =>
+                                $first->id
+                                <=>
+                                $second->id,
+                        ])
+                        ->map(
+                            fn ($answer) => [
+                                'Participant Code' =>
+                                    $participant
+                                        ?->participant_code,
+
+                                'Participant Name' =>
+                                    $participant
+                                        ?->name,
+
+                                'Event Day' =>
+                                    $this->eventDayLabel(
+                                        $participant
+                                            ?->registeredEventDay
+                                    ),
+
+                                'Submitted At' =>
+                                    $evaluation->created_at,
+
+                                'Question' =>
+                                    $answer
+                                        ->question
+                                        ?->question,
+
+                                'Type' =>
+                                    $this->questionTypeLabel(
+                                        $answer
+                                            ->question
+                                            ?->type
+                                        ?? ''
+                                    ),
+
+                                'Answer' =>
+                                    $this->reportAnswer(
+                                        $answer->answer
+                                    ),
+
+                                'Wheel Spun' =>
+                                    $evaluation
+                                        ->gameSession
+                                        ?->wheel_spun
+                                            ? 'Yes'
+                                            : 'No',
+
+                                'Prize' =>
+                                    $prize?->type === 'thank_you'
+                                        ? 'No Prize'
+                                        : $prize?->name,
+                            ]
+                        );
+                }
+            )
+            ->values();
     }
 
 
@@ -1306,6 +1644,50 @@ class ReportController extends Controller
 
 
         /*
+         * Make populated report data a real Excel table, not merely
+         * a styled range. This provides native filters and row banding.
+         */
+        if ($rows->isNotEmpty()) {
+
+            $tableName =
+                'Report'
+                . preg_replace(
+                    '/[^A-Za-z0-9]/',
+                    '',
+                    ucwords(
+                        str_replace(
+                            '-',
+                            ' ',
+                            $report
+                        )
+                    )
+                );
+
+
+            $table =
+                new Table(
+                    $tableRange,
+                    $tableName
+                );
+
+
+            $table->setStyle(
+                (new TableStyle(
+                    TableStyle::TABLE_STYLE_MEDIUM10
+                ))
+                    ->setShowRowStripes(
+                        true
+                    )
+            );
+
+
+            $sheet->addTable(
+                $table
+            );
+        }
+
+
+        /*
          * Keep table header visible while scrolling.
          */
         $sheet->freezePane(
@@ -1338,6 +1720,63 @@ class ReportController extends Controller
                 ->setAutoSize(
                     true
                 );
+
+
+            if (
+                in_array(
+                    $headers[$i - 1],
+                    [
+                        'Question',
+                        'Answer / Response',
+                        'Answer',
+                    ],
+                    true
+                )
+            ) {
+
+                $sheet
+                    ->getColumnDimension(
+                        $column
+                    )
+                    ->setAutoSize(
+                        false
+                    )
+                    ->setWidth(
+                        45
+                    );
+            }
+
+
+            if (
+                $headers[$i - 1]
+                === 'Percentage'
+            ) {
+
+                $sheet
+                    ->getStyle(
+                        "{$column}5:{$column}{$lastDataRow}"
+                    )
+                    ->getNumberFormat()
+                    ->setFormatCode(
+                        '0.0%'
+                    );
+            }
+
+
+            if (
+                $headers[$i - 1]
+                === 'Average Rating'
+            ) {
+
+                $sheet
+                    ->getStyle(
+                        "{$column}5:{$column}{$lastDataRow}"
+                    )
+                    ->getNumberFormat()
+                    ->setFormatCode(
+                        '0.00'
+                    );
+            }
         }
 
 
@@ -1365,6 +1804,13 @@ class ReportController extends Controller
 
         $sheet
             ->getPageSetup()
+            ->setFitToPage(
+                true
+            );
+
+
+        $sheet
+            ->getPageSetup()
             ->setFitToWidth(
                 1
             );
@@ -1385,6 +1831,13 @@ class ReportController extends Controller
             ->setRowsToRepeatAtTopByStartAndEnd(
                 4,
                 4
+            );
+
+
+        $sheet
+            ->getPageSetup()
+            ->setPrintArea(
+                "A1:{$lastColumn}{$lastDataRow}"
             );
 
 
@@ -1502,6 +1955,161 @@ class ReportController extends Controller
     }
 
 
+    private function eventDayLabel(
+        ?EventDay $eventDay
+    ): string {
+
+        return $eventDay
+            ? 'Day '
+                . $eventDay->day_number
+            : '';
+    }
+
+
+    private function questionTypeLabel(
+        string $type
+    ): string {
+
+        return ucwords(
+            str_replace(
+                '_',
+                ' ',
+                $type
+            )
+        );
+    }
+
+
+    /**
+     * Convert numeric rating answers and the project's text-based
+     * five-level evaluation scale to a common score from 1 to 5.
+     * Ordinary choice questions are intentionally left unscored.
+     */
+    private function evaluationRatingScore(
+        EvaluationQuestion $question,
+        mixed $answer
+    ): ?float {
+        if (
+            $question->type === 'rating'
+            && is_numeric($answer)
+        ) {
+            $score = (float) $answer;
+
+            return $score >= 1 && $score <= 5
+                ? $score
+                : null;
+        }
+
+        if ($question->type !== 'choice') {
+            return null;
+        }
+
+        $scale = [
+            'outstanding' => 5.0,
+            'very satisfactory' => 4.0,
+            'satisfactory' => 3.0,
+            'needs improvement' => 2.0,
+            'poor' => 1.0,
+        ];
+
+        $normalizedOptions = collect(
+            $question->options ?? []
+        )
+            ->map(
+                fn ($option) =>
+                    strtolower(trim((string) $option))
+            )
+            ->filter()
+            ->values();
+
+        $isEvaluationScale =
+            $normalizedOptions->count() >= 3
+            && $normalizedOptions->every(
+                fn ($option) =>
+                    array_key_exists($option, $scale)
+            );
+
+        if (!$isEvaluationScale) {
+            return null;
+        }
+
+        $normalizedAnswer = strtolower(
+            trim((string) $answer)
+        );
+
+        return $scale[$normalizedAnswer] ?? null;
+    }
+
+
+    private function reportAnswerValues(
+        mixed $value
+    ): Collection {
+
+        if (is_array($value)) {
+            return collect(
+                $value
+            )
+                ->map(
+                    fn ($answer) =>
+                        trim(
+                            (string) $answer
+                        )
+                );
+        }
+
+
+        if (is_string($value)) {
+
+            $decoded =
+                json_decode(
+                    $value,
+                    true
+                );
+
+
+            if (
+                json_last_error()
+                === JSON_ERROR_NONE
+                &&
+                is_array($decoded)
+            ) {
+                return collect(
+                    $decoded
+                )
+                    ->map(
+                        fn ($answer) =>
+                            trim(
+                                (string) $answer
+                            )
+                    );
+            }
+        }
+
+
+        return collect([
+            trim(
+                (string) ($value ?? '')
+            ),
+        ]);
+    }
+
+
+    private function reportAnswer(
+        mixed $value
+    ): string {
+
+        return $this
+            ->reportAnswerValues(
+                $value
+            )
+            ->filter(
+                fn ($answer) =>
+                    $answer !== ''
+            )
+            ->implode(', ');
+    }
+
+
     /*
     |--------------------------------------------------------------------------
     | PDF
@@ -1542,6 +2150,7 @@ class ReportController extends Controller
             . 'table{'
             . 'border-collapse:collapse;'
             . 'width:100%;'
+            . 'table-layout:fixed;'
             . '}'
 
             . 'th{'
@@ -1550,12 +2159,22 @@ class ReportController extends Controller
             . 'text-align:left;'
             . 'padding:6px;'
             . 'font-size:11px;'
+            . 'overflow-wrap:break-word;'
+            . 'word-wrap:break-word;'
             . '}'
 
             . 'td{'
             . 'border:1px solid #ddd;'
             . 'padding:6px;'
             . 'font-size:11px;'
+            . 'overflow-wrap:break-word;'
+            . 'word-wrap:break-word;'
+            . '}'
+
+            . '.compact th,'
+            . '.compact td{'
+            . 'font-size:9px;'
+            . 'padding:4px;'
             . '}'
 
             . 'tbody tr:nth-child(even){'
@@ -1565,7 +2184,15 @@ class ReportController extends Controller
             . '</style>'
             . '</head>'
 
-            . '<body>'
+            . '<body'
+            . (
+                $rows->isNotEmpty()
+                &&
+                count($rows->first()) > 7
+                    ? ' class="compact"'
+                    : ''
+            )
+            . '>'
 
             . '<h1>'
             . e(
@@ -1608,15 +2235,58 @@ class ReportController extends Controller
 
         if ($rows->isNotEmpty()) {
 
+            $headers =
+                array_keys(
+                    $rows->first()
+                );
+
+
+            $columnWeights =
+                collect(
+                    $headers
+                )
+                    ->map(
+                        fn ($header) =>
+                            $this->pdfColumnWeight(
+                                $header
+                            )
+                    );
+
+
+            $totalColumnWeight =
+                (float)
+                $columnWeights->sum();
+
+
+            $html .=
+                '<colgroup>';
+
+
+            foreach (
+                $columnWeights as $weight
+            ) {
+                $html .=
+                    '<col style="width:'
+                    . round(
+                        $weight
+                        / $totalColumnWeight
+                        * 100,
+                        2
+                    )
+                    . '%">';
+            }
+
+
+            $html .=
+                '</colgroup>';
+
+
             $html .=
                 '<thead><tr>';
 
 
             foreach (
-                array_keys(
-                    $rows->first()
-                )
-                as $header
+                $headers as $header
             ) {
 
                 $html .=
@@ -1642,14 +2312,16 @@ class ReportController extends Controller
 
 
                 foreach (
-                    $row as $value
+                    $row as $header => $value
                 ) {
 
                     $html .=
                         '<td>'
                         . e(
-                            (string)
-                            $value
+                            $this->pdfValue(
+                                $header,
+                                $value
+                            )
                         )
                         . '</td>';
                 }
@@ -1679,5 +2351,77 @@ class ReportController extends Controller
             . '</table>'
             . '</body>'
             . '</html>';
+    }
+
+
+    private function pdfColumnWeight(
+        string $header
+    ): float {
+
+        return match ($header) {
+            'Question' =>
+                2.8,
+
+            'Answer',
+            'Answer / Response' =>
+                2.0,
+
+            'Participant Code',
+            'Participant Name',
+            'Submitted At' =>
+                1.3,
+
+            'Count',
+            'Type',
+            'Event Day',
+            'Wheel Spun',
+            'Percentage',
+            'Average Rating' =>
+                0.8,
+
+            default =>
+                1.0,
+        };
+    }
+
+
+    private function pdfValue(
+        string $header,
+        mixed $value
+    ): string {
+
+        if ($value === null) {
+            return '';
+        }
+
+
+        if (
+            $header === 'Percentage'
+            &&
+            is_numeric($value)
+        ) {
+            return number_format(
+                (float) $value * 100,
+                1
+            )
+                . '%';
+        }
+
+
+        if (
+            $header === 'Average Rating'
+            &&
+            is_numeric($value)
+        ) {
+            return number_format(
+                (float) $value,
+                2
+            );
+        }
+
+
+        return $this->excelValue(
+            $value
+        );
     }
 }

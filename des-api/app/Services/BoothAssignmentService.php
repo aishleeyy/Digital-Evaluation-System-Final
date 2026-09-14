@@ -85,9 +85,85 @@ class BoothAssignmentService
                 ? $this->pickFlexibleSelection($event)
                 : $this->pickConfiguredQuotas($event);
 
+        $selected = $this->normalizeWildcardSelection($selected, $event);
+
+        if ((bool) ($event->centerpiece_always_included ?? true)) {
+            $centerpieceQuery = Booth::query()
+                ->where('event_id', $event->id)
+                ->where('status', 'active')
+                ->where('category', Booth::CATEGORY_CENTERPIECE);
+
+            $centerpiece = (clone $centerpieceQuery)
+                ->whereRaw('LOWER(TRIM(booth_name)) = ?', [
+                    'teki interactive centerpiece',
+                ])
+                ->first()
+                ?? $centerpieceQuery->orderBy('id')->first();
+
+            if ($centerpiece && !$selected->contains('id', $centerpiece->id)) {
+                $existingCenterpieceIndex = $selected->search(
+                    fn (Booth $booth) => $booth->category === Booth::CATEGORY_CENTERPIECE
+                );
+
+                if ($existingCenterpieceIndex !== false) {
+                    $selected->put($existingCenterpieceIndex, $centerpiece);
+                    $selected = $selected->values();
+                } else {
+                    $selected = $selected->prepend($centerpiece)->values();
+                }
+            }
+        }
+
         return $this->spreadWildcards(
             $selected
         );
+    }
+
+    /**
+     * Only the four configured event Wild Cards (1-4) may appear on cards.
+     * This guard applies to both booth-selection modes.
+     */
+    private function normalizeWildcardSelection(
+        Collection $selected,
+        Event $event
+    ): Collection {
+        $regular = $selected
+            ->reject(fn (Booth $booth) => $booth->category === Booth::CATEGORY_WILDCARD)
+            ->values();
+
+        $requestedWildcardCount = min(
+            4,
+            $selected
+                ->filter(fn (Booth $booth) => $booth->category === Booth::CATEGORY_WILDCARD)
+                ->count()
+        );
+
+        if ($requestedWildcardCount === 0) {
+            return $regular;
+        }
+
+        $wildcardPool = Booth::query()
+            ->where('event_id', $event->id)
+            ->where('status', 'active')
+            ->where('category', Booth::CATEGORY_WILDCARD)
+            ->get()
+            ->filter(
+                fn (Booth $booth) => preg_match(
+                    '/\b([1-4])\s*$/',
+                    trim((string) $booth->booth_name)
+                ) === 1
+            )
+            ->values();
+
+        $wildcards = $this
+            ->balanced(
+                $wildcardPool,
+                $this->assignmentCountsForEvent($event)
+            )
+            ->take($requestedWildcardCount)
+            ->values();
+
+        return $regular->concat($wildcards)->values();
     }
 
     /**
@@ -171,6 +247,26 @@ class BoothAssignmentService
                     Booth::CATEGORY_WILDCARD
                 )
 
+                ->filter(
+                    fn (Booth $booth) =>
+                        preg_match(
+                            '/\b([1-4])\s*$/',
+                            trim((string) $booth->booth_name)
+                        ) === 1
+                )
+
+                ->sortBy(
+                    function (Booth $booth): int {
+                        preg_match(
+                            '/\b([1-4])\s*$/',
+                            trim((string) $booth->booth_name),
+                            $matches
+                        );
+
+                        return (int) ($matches[1] ?? 99);
+                    }
+                )
+
                 ->values();
 
         $wildcardRequested =
@@ -187,6 +283,7 @@ class BoothAssignmentService
         $wildcardTarget =
             min(
                 $wildcardRequested,
+                4,
                 $wildcardPool->count(),
                 $target
             );

@@ -539,6 +539,36 @@
         var(--rstw-ink-muted);
 }
 
+.visitor-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.8rem 1rem 1rem;
+    color: #746861;
+    font-size: 0.78rem;
+
+    div {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    button {
+        padding: 0.5rem 0.8rem;
+        border: 1px solid #dfd0bb;
+        border-radius: 7px;
+        background: #fff;
+        color: #671113;
+        font-weight: 700;
+        cursor: pointer;
+
+        &:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+    }
+}
+
 
 .analytics-grid {
     display: grid;

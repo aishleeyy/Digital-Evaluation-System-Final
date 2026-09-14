@@ -25,7 +25,50 @@
 .page-header {
     width: 100%;
 
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+
     margin-bottom: 22px;
+}
+
+.add-prize-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.prize-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(66, 16, 18, 0.58);
+    backdrop-filter: blur(4px);
+}
+
+.prize-modal {
+    position: relative;
+    width: min(1050px, 96vw);
+    max-height: 92vh;
+    margin: 0;
+    overflow-y: auto;
+    box-shadow: 0 24px 55px rgba(72, 16, 18, 0.22);
+}
+
+.modal-close {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border: 0;
+    border-radius: 50%;
+    background: #f4e8d8;
+    color: #8c1b1e;
+    font-size: 1.5rem;
+    cursor: pointer;
 }
 
 
@@ -109,6 +152,17 @@
         );
 }
 
+.panel.prize-modal {
+    width: min(1050px, calc(100vw - 96px));
+    margin: 0;
+}
+
+@media (max-width: 700px) {
+    .panel.prize-modal {
+        width: calc(100vw - 32px);
+    }
+}
+
 
 .loading-panel {
     text-align: center;
@@ -162,13 +216,15 @@
     overflow-x: auto;
 
     border-radius: 16px;
+
+    border: 1px solid #eee0ce;
 }
 
 
 table {
     width: 100%;
 
-    min-width: 1100px;
+    min-width: 980px;
 
     border-collapse: collapse;
 }
@@ -193,6 +249,16 @@ th {
     font-weight: 900;
 
     letter-spacing: 0.02em;
+}
+
+th:first-child,
+td:first-child {
+    padding-left: 22px;
+}
+
+th:last-child,
+td:last-child {
+    padding-right: 22px;
 }
 
 
@@ -269,7 +335,12 @@ tbody tr:hover {
 
 
 .actions-cell {
-    display: flex;
+    white-space: nowrap;
+}
+
+.action-buttons {
+    display: inline-flex;
+    align-items: center;
 
     gap: 8px;
 }

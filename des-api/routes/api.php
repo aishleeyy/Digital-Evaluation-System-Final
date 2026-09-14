@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\EventDayController;
 use App\Http\Controllers\Api\EvaluationController;
 use App\Http\Controllers\Api\PrizeCatalogController;
 use App\Http\Controllers\Api\SpinController;
+use App\Http\Controllers\Api\SystemLaunchController;
 use App\Http\Controllers\Api\ParticipantController;
 use App\Http\Controllers\Api\ManualCardController;
 use App\Http\Controllers\Api\PrizeController;
@@ -51,6 +52,15 @@ Route::get(
     ]
 );
 
+Route::get(
+    '/event/availability',
+
+    [
+        EventController::class,
+        'getAvailability',
+    ]
+);
+
 
 /*
 |--------------------------------------------------------------------------
@@ -65,7 +75,7 @@ Route::post(
         AdminAuthController::class,
         'login',
     ]
-);
+)->middleware('throttle:admin-login');
 
 
 /*
@@ -102,6 +112,48 @@ Route::middleware(
                 [
                     AdminAuthController::class,
                     'logout',
+                ]
+            );
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | System Launch Lifecycle
+            |--------------------------------------------------------------------------
+            */
+
+            Route::get(
+                '/admin/system-launch/status',
+                [
+                    SystemLaunchController::class,
+                    'status',
+                ]
+            );
+
+
+            Route::post(
+                '/admin/system-launch/validate',
+                [
+                    SystemLaunchController::class,
+                    'validateLaunch',
+                ]
+            );
+
+
+            Route::post(
+                '/admin/system-launch',
+                [
+                    SystemLaunchController::class,
+                    'launch',
+                ]
+            );
+
+
+            Route::post(
+                '/admin/system-launch/stop',
+                [
+                    SystemLaunchController::class,
+                    'stop',
                 ]
             );
 
@@ -233,16 +285,6 @@ Route::middleware(
             );
 
 
-            Route::post(
-                '/admin/event-days',
-
-                [
-                    EventDayController::class,
-                    'store',
-                ]
-            );
-
-
             Route::delete(
                 '/admin/event-days/{eventDay}',
 
@@ -254,31 +296,11 @@ Route::middleware(
 
 
             Route::post(
-                '/admin/event-days/{eventDay}/open',
+                '/admin/event-days/{eventDay}/reopen',
 
                 [
                     EventDayController::class,
-                    'open',
-                ]
-            );
-
-
-            Route::post(
-                '/admin/event-days/{eventDay}/close',
-
-                [
-                    EventDayController::class,
-                    'close',
-                ]
-            );
-
-
-            Route::post(
-                '/admin/event-days/{eventDay}/archive',
-
-                [
-                    EventDayController::class,
-                    'archive',
+                    'reopen',
                 ]
             );
 
@@ -381,6 +403,8 @@ Route::middleware(
                         'booth-summary',
                         'prize-release',
                         'daily-summary',
+                        'evaluation-summary',
+                        'evaluation-responses',
                     ]
                 )
                 ->whereIn(
@@ -441,6 +465,11 @@ Route::middleware(
                     ParticipantController::class,
                     'adminShow',
                 ]
+            );
+
+            Route::post(
+                '/admin/participants/{participant}/evaluation-bypass',
+                [ParticipantController::class, 'grantEvaluationBypass']
             );
 
 
@@ -736,6 +765,8 @@ Route::middleware(
 |--------------------------------------------------------------------------
 */
 
+Route::middleware('system.operational')->group(function () {
+
 Route::post(
     '/scan/verify',
 
@@ -753,7 +784,7 @@ Route::post(
         ScanController::class,
         'complete',
     ]
-);
+)->middleware('participant.session');
 
 
 /*
@@ -794,7 +825,7 @@ Route::get(
         ParticipantController::class,
         'prizeStatus',
     ]
-);
+)->middleware('participant.session');
 
 
 /*
@@ -810,7 +841,7 @@ Route::get(
         EvaluationController::class,
         'status',
     ]
-);
+)->middleware('participant.session');
 
 
 Route::get(
@@ -820,7 +851,7 @@ Route::get(
         EvaluationController::class,
         'questions',
     ]
-);
+)->middleware('participant.session');
 
 
 Route::post(
@@ -830,7 +861,7 @@ Route::post(
         EvaluationController::class,
         'submit',
     ]
-);
+)->middleware('participant.session');
 
 
 Route::get(
@@ -840,7 +871,7 @@ Route::get(
         SpinController::class,
         'status',
     ]
-);
+)->middleware('participant.session');
 
 
 Route::post(
@@ -850,7 +881,7 @@ Route::post(
         SpinController::class,
         'spin',
     ]
-);
+)->middleware('participant.session');
 
 
 /*
@@ -866,7 +897,7 @@ Route::post(
         BingoCardController::class,
         'generate',
     ]
-);
+)->middleware('participant.session');
 
 
 Route::get(
@@ -876,7 +907,9 @@ Route::get(
         BingoCardController::class,
         'show',
     ]
-);
+)->middleware('participant.session');
+
+});
 
 
 /*

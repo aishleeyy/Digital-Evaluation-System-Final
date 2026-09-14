@@ -1,63 +1,47 @@
 import { Routes } from '@angular/router';
 
-import { Welcome } from './welcome/welcome';
-import { Bingo } from './bingo/bingo';
-import { Evaluation } from './evaluation/evaluation';
-import { Spin } from './spin/spin';
-import { PlanBWelcome } from './plan-b-welcome/plan-b-welcome';
 
 // Admin
 import { adminAuthGuard } from './admin/auth.guard';
-import { AdminLogin } from './admin/login/login';
-import { AdminDashboard } from './admin/dashboard/dashboard';
-import { Overview } from './admin/overview/overview';
-import { Participants } from './admin/participants/participants';
-import { ManualCards } from './admin/manual-cards/manual-cards';
-import { Booths } from './admin/booths/booths';
-import { EventDays } from './admin/event-days/event-days';
-import { Evaluations } from './admin/evaluations/evaluations';
-import { Prizes } from './admin/prizes/prizes';
-import { Reports } from './admin/reports/reports';
-import { Settings } from './admin/settings/settings';
 
 export const routes: Routes = [
 
     // Participant
     {
         path: '',
-        component: Welcome,
+        loadComponent: () => import('./welcome/welcome').then(m => m.Welcome),
     },
 
     {
         path: 'welcome',
-        component: Welcome,
+        loadComponent: () => import('./welcome/welcome').then(m => m.Welcome),
     },
 
     {
         path: 'bingo',
-        component: Bingo,
+        loadComponent: () => import('./bingo/bingo').then(m => m.Bingo),
     },
 
     {
         path: 'evaluation/plan-b',
-        component: PlanBWelcome,
+        loadComponent: () => import('./plan-b-welcome/plan-b-welcome').then(m => m.PlanBWelcome),
     },
 
     {
         path: 'evaluation',
-        component: Evaluation,
+        loadComponent: () => import('./evaluation/evaluation').then(m => m.Evaluation),
     },
 
     {
         path: 'spin',
-        component: Spin,
+        loadComponent: () => import('./spin/spin').then(m => m.Spin),
     },
 
 
     // Admin Login
     {
         path: 'admin/login',
-        component: AdminLogin,
+        loadComponent: () => import('./admin/login/login').then(m => m.AdminLogin),
     },
 
 
@@ -65,7 +49,7 @@ export const routes: Routes = [
     {
         path: 'admin',
 
-        component: AdminDashboard,
+        loadComponent: () => import('./admin/dashboard/dashboard').then(m => m.AdminDashboard),
 
         canActivate: [
             adminAuthGuard,
@@ -81,47 +65,47 @@ export const routes: Routes = [
 
             {
                 path: 'overview',
-                component: Overview,
+                loadComponent: () => import('./admin/overview/overview').then(m => m.Overview),
             },
 
             {
                 path: 'participants',
-                component: Participants,
+                loadComponent: () => import('./admin/participants/participants').then(m => m.Participants),
             },
 
             {
                 path: 'manual-cards',
-                component: ManualCards,
+                loadComponent: () => import('./admin/manual-cards/manual-cards').then(m => m.ManualCards),
             },
 
             {
                 path: 'booths',
-                component: Booths,
+                loadComponent: () => import('./admin/booths/booths').then(m => m.Booths),
             },
 
             {
                 path: 'event-days',
-                component: EventDays,
+                loadComponent: () => import('./admin/event-days/event-days').then(m => m.EventDays),
             },
 
             {
                 path: 'evaluations',
-                component: Evaluations,
+                loadComponent: () => import('./admin/evaluations/evaluations').then(m => m.Evaluations),
             },
 
             {
                 path: 'prizes',
-                component: Prizes,
+                loadComponent: () => import('./admin/prizes/prizes').then(m => m.Prizes),
             },
 
             {
                 path: 'reports',
-                component: Reports,
+                loadComponent: () => import('./admin/reports/reports').then(m => m.Reports),
             },
 
             {
                 path: 'settings',
-                component: Settings,
+                loadComponent: () => import('./admin/settings/settings').then(m => m.Settings),
             },
         ],
     },

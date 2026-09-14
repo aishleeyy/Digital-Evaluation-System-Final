@@ -18,6 +18,13 @@ return Application::configure(
     ->withMiddleware(
         function (Middleware $middleware): void {
 
+            $middleware->alias([
+                'system.operational' =>
+                    \App\Http\Middleware\EnsureSystemOperational::class,
+                'participant.session' =>
+                    \App\Http\Middleware\EnsureParticipantSession::class,
+            ]);
+
             /*
              * Trust the reverse proxy / Cloudflare
              * Tunnel so Laravel can read forwarded

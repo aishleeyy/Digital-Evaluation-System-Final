@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ManualCard;
+use App\Models\Participant;
 use App\Models\User;
 use App\Services\AdminAuthorizationService;
 use Illuminate\Http\JsonResponse;
@@ -220,6 +221,19 @@ class AdminAuthorizationController extends Controller
                     404
                 );
             }
+        }
+
+        if (
+            $action === AdminAuthorizationService::ACTION_PARTICIPANT_EVALUATION_BYPASS
+            && (
+                !$targetId
+                || !Participant::query()->whereKey($targetId)->exists()
+            )
+        ) {
+            return response()->json(
+                ['message' => 'Participant not found.'],
+                404
+            );
         }
 
         $ticket =

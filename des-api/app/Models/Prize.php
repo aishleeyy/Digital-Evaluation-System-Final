@@ -39,4 +39,23 @@ class Prize extends Model
             && $this->probability_weight > 0
             && ($this->is_unlimited || $this->current_inventory > 0);
     }
+
+    public function isThankYouResult(): bool
+    {
+        if ($this->type === self::TYPE_THANK_YOU) {
+            return true;
+        }
+
+        $normalizedName = strtolower(
+            trim(
+                (string) preg_replace(
+                    '/[^a-z]+/i',
+                    ' ',
+                    (string) $this->name
+                )
+            )
+        );
+
+        return $normalizedName === 'thank you';
+    }
 }

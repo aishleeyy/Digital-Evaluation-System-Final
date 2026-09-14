@@ -19,7 +19,21 @@ class EventController extends Controller
         );
     }
 
-    public function getSettings(): JsonResponse
+    public function getAvailability(EventDayService $eventDayService): JsonResponse
+    {
+        $event = Event::where('status', 'active')->first() ?? Event::first();
+        if (!$event) {
+            return response()->json([
+                'is_available' => false,
+                'reason' => 'no_event',
+                'message' => 'The event has not been created yet.',
+            ]);
+        }
+
+        return response()->json($eventDayService->getAvailabilityStatus($event));
+    }
+
+    public function getSettings(EventDayService $eventDayService): JsonResponse
     {
         $event = Event::where('status', 'active')->first() ?? Event::first();
         if (!$event) {
@@ -30,10 +44,13 @@ class EventController extends Controller
                 'quota_confirmed'        => 3,
                 'quota_wildcard'         => 3,
                 'total_required_booths'  => 10,
+                'is_available'           => false,
             ]);
         }
 
-        return response()->json($this->settingsPayload($event));
+        $payload = $this->settingsPayload($event);
+        $payload['availability'] = $eventDayService->getAvailabilityStatus($event);
+        return response()->json($payload);
     }
 
     public function updateSettings(Request $request): JsonResponse
@@ -49,6 +66,8 @@ class EventController extends Controller
         }
 
         $data = $request->validate([
+            'name' => ['nullable', 'string', 'max:255'],
+            'venue' => ['nullable', 'string', 'max:255'],
             'booth_requirement_mode' => ['nullable', Rule::in([Event::MODE_FIXED_QUOTAS, Event::MODE_FLEXIBLE_SELECTION])],
             'centerpiece_always_included' => 'nullable|boolean',
             'quota_centerpiece'     => 'nullable|integer|min:0',
@@ -68,6 +87,8 @@ class EventController extends Controller
         $totalRequired = (int) ($data['total_required_booths'] ?? ($quotaCenterpiece + $quotaBigFour + $quotaConfirmed + $quotaWildcard));
 
         $event->update([
+            'name' => $data['name'] ?? $event->name,
+            'venue' => $data['venue'] ?? $event->venue,
             'booth_requirement_mode'        => $data['booth_requirement_mode'] ?? $event->booth_requirement_mode,
             'centerpiece_always_included'   => $data['centerpiece_always_included'] ?? $event->centerpiece_always_included,
             'quota_centerpiece'             => $quotaCenterpiece,
@@ -95,7 +116,7 @@ class EventController extends Controller
         return response()->json($event);
     }
 
-    public function store(Request $request, EventDayService $eventDayService): JsonResponse
+    public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
             'name'                          => ['required', 'string', 'max:255'],
@@ -112,10 +133,6 @@ class EventController extends Controller
         ]);
 
         $event = Event::create($data + ['status' => 'draft']);
-
-        // Every event, current or "reused next year", automatically gets its day rows so the
-        // 3-day (or N-day) architecture never has to be hand-configured.
-        $eventDayService->ensureDaysExist($event);
 
         return response()->json($event, 201);
     }

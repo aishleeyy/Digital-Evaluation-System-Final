@@ -54,6 +54,45 @@
     }
 
 
+    <div class="card settings-card event-details-card">
+
+        <h3>
+            Event Information
+        </h3>
+
+        <p class="section-desc">
+            These details are checked before the official system launch.
+        </p>
+
+        <div class="event-details-grid">
+
+            <label>
+                <span>Event Name</span>
+                <input
+                    type="text"
+                    [ngModel]="eventName()"
+                    (ngModelChange)="eventName.set($event)"
+                    maxlength="255"
+                    placeholder="DOST RSTW 2026"
+                />
+            </label>
+
+            <label>
+                <span>Venue</span>
+                <input
+                    type="text"
+                    [ngModel]="eventVenue()"
+                    (ngModelChange)="eventVenue.set($event)"
+                    maxlength="255"
+                    placeholder="Event venue"
+                />
+            </label>
+
+        </div>
+
+    </div>
+
+
     <div class="card settings-card mode-card">
 
         <h3>
@@ -95,7 +134,7 @@
                 <div>
 
                     <strong>
-                        Fixed Category Quotas
+                        Flexible Booth Selection
                     </strong>
 
                     <p>
@@ -135,7 +174,7 @@
                 <div>
 
                     <strong>
-                        Flexible Booth Selection
+                        Fixed Category Quotas
                     </strong>
 
                     <p>
@@ -1214,6 +1253,10 @@
                     class="btn-primary"
 
                     type="button"
+
+                    [disabled]="
+                        !authorizationQrImageUrl()
+                    "
 
                     (click)="
                         printAuthorizationQr()

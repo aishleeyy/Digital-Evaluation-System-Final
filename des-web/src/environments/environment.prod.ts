@@ -5,5 +5,5 @@
  */
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://api.your-des-domain.example/api',
+  apiBaseUrl: '/api',
 };

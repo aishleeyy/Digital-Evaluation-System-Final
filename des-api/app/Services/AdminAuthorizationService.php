@@ -6,6 +6,7 @@ use App\Models\AdminActionAuthorization;
 use App\Models\AdminAuthorizationQr;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,6 +20,7 @@ class AdminAuthorizationService
     public const ACTION_ADMIN_CREATE = 'admin.create';
     public const ACTION_ADMIN_UPDATE = 'admin.update';
     public const ACTION_ADMIN_DELETE = 'admin.delete';
+    public const ACTION_PARTICIPANT_EVALUATION_BYPASS = 'participant.evaluation_bypass';
 
     public const ALLOWED_ACTIONS = [
         self::ACTION_MANUAL_CREATE,
@@ -27,18 +29,56 @@ class AdminAuthorizationService
         self::ACTION_ADMIN_CREATE,
         self::ACTION_ADMIN_UPDATE,
         self::ACTION_ADMIN_DELETE,
+        self::ACTION_PARTICIPANT_EVALUATION_BYPASS,
     ];
 
     public function sharedQrPayload(): array
     {
         $record = $this->getOrCreateSharedQr();
 
+        $plainValue = $this->decryptOrRotateSharedQr($record);
+
         return [
-            'qr_value' => Crypt::decryptString($record->token_encrypted),
+            'qr_value' => $plainValue,
             'label' => 'RSTW Shared Admin Authorization QR',
-            'created_at' => $record->created_at,
-            'rotated_at' => $record->rotated_at,
+            'created_at' => $record->fresh()->created_at,
+            'rotated_at' => $record->fresh()->rotated_at,
         ];
+    }
+
+    /**
+     * Recover automatically when APP_KEY changed after the shared QR was
+     * created. The old encrypted value can no longer be trusted or decrypted,
+     * so replace both its plaintext-derived hash and encrypted payload.
+     */
+    private function decryptOrRotateSharedQr(
+        AdminAuthorizationQr $record
+    ): string {
+        try {
+            return Crypt::decryptString($record->token_encrypted);
+        } catch (DecryptException) {
+            return DB::transaction(function () use ($record): string {
+                $locked = AdminAuthorizationQr::query()
+                    ->whereKey($record->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                // Another request may already have repaired the record.
+                try {
+                    return Crypt::decryptString($locked->token_encrypted);
+                } catch (DecryptException) {
+                    $plainToken = 'DOST-RSTW-AUTH-' . Str::random(64);
+
+                    $locked->update([
+                        'token_hash' => hash('sha256', $plainToken),
+                        'token_encrypted' => Crypt::encryptString($plainToken),
+                        'rotated_at' => now(),
+                    ]);
+
+                    return $plainToken;
+                }
+            });
+        }
     }
 
     public function validateSharedQr(
@@ -181,6 +221,8 @@ class AdminAuthorizationService
 
             self::ACTION_ADMIN_UPDATE,
             self::ACTION_ADMIN_DELETE => 'admin',
+
+            self::ACTION_PARTICIPANT_EVALUATION_BYPASS => 'participant',
 
             default => null,
         };

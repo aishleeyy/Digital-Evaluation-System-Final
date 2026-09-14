@@ -37,6 +37,31 @@
 
         </div>
 
+        <div class="manual-qr-entry">
+            <label for="authorization-manual-code">
+                Or enter the authorization QR code manually
+            </label>
+            <div class="manual-qr-row">
+                <input
+                    id="authorization-manual-code"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Paste or type QR code"
+                    [ngModel]="manualQrInput()"
+                    (ngModelChange)="manualQrInput.set($event)"
+                    (keyup.enter)="submitManualQr()"
+                />
+                <button
+                    type="button"
+                    class="btn-primary"
+                    [disabled]="!manualQrInput().trim() || verifying()"
+                    (click)="submitManualQr()"
+                >
+                    Submit Code
+                </button>
+            </div>
+        </div>
+
 
         <!-- =====================================
              CAMERA

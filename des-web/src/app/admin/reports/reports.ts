@@ -59,7 +59,6 @@ interface ReportDef {
 
 type ReportFormat =
   | 'xlsx'
-  | 'csv'
   | 'pdf';
 
 
@@ -88,7 +87,7 @@ export class Reports implements OnInit {
       title: 'Participants',
 
       description:
-        'Participant code, event day, device status, booth progress, completion status.',
+        'Participant code, event day, booth progress, and completion status.',
 
       supportsCompletionStatus:
         true
@@ -577,58 +576,14 @@ export class Reports implements OnInit {
           : '';
 
 
-      /*
-       * Evaluation reports use the existing
-       * Admin Evaluation endpoint.
-       */
-      const isEvaluationReport =
-        reportKey ===
-        'evaluation-summary'
-
-        ||
-
-        reportKey ===
-        'evaluation-responses';
-
-
-      let downloadUrl:
-        string;
-
-
-      if (
-        isEvaluationReport
-      ) {
-
-        const mode =
-          reportKey ===
-          'evaluation-summary'
-
-            ? 'summary'
-
-            : 'responses';
-
-
-        downloadUrl =
-          `${API_BASE}/admin/evaluations?event_id=${eventId}`
-          +
-          `${dayParam}`
-          +
-          `&download=${mode}`
-          +
-          `&format=${format}`;
-
-      }
-      else {
-
-        downloadUrl =
-          `${API_BASE}/admin/reports/${reportKey}.${format}`
-          +
-          `?event_id=${eventId}`
-          +
-          `${dayParam}`
-          +
-          `${extraParams}`;
-      }
+      const downloadUrl =
+        `${API_BASE}/admin/reports/${reportKey}.${format}`
+        +
+        `?event_id=${eventId}`
+        +
+        `${dayParam}`
+        +
+        `${extraParams}`;
 
 
       const response =

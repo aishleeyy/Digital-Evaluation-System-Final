@@ -92,8 +92,7 @@ class PrizeClaimController extends Controller
         $isNoPrize =
             !$session->prize
             ||
-            $session->prize->type ===
-            'thank_you';
+            $session->prize->isThankYouResult();
 
         $prizeName =
             $isNoPrize
@@ -289,8 +288,7 @@ class PrizeClaimController extends Controller
         if (
             !$session->prize
             ||
-            $session->prize->type ===
-            'thank_you'
+            $session->prize->isThankYouResult()
         ) {
             return response()->json([
                 'message' =>

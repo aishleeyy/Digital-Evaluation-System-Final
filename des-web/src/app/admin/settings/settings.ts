@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import QRCode from 'qrcode';
 import { environment } from '../../../environments/environment';
 import { AuthorizationScanner } from '../authorization-scanner/authorization-scanner';
 import {
@@ -74,6 +75,9 @@ export class Settings implements OnInit {
   saveSuccess = signal(false);
   saveError = signal<string | null>(null);
 
+  eventName = signal('');
+  eventVenue = signal('');
+
   requirementMode =
     signal<BoothRequirementMode>(
       'fixed_quotas'
@@ -121,6 +125,9 @@ export class Settings implements OnInit {
     signal<SharedAuthorizationQr | null>(
       null
     );
+
+  authorizationQrImage =
+    signal('');
 
   adminLoading =
     signal(false);
@@ -282,6 +289,18 @@ export class Settings implements OnInit {
         const data:
           EventSettings =
             await settingsResponse.json();
+
+        this.eventName.set(
+          data.name
+          ??
+          ''
+        );
+
+        this.eventVenue.set(
+          data.venue
+          ??
+          ''
+        );
 
         this.requirementMode.set(
           data.booth_requirement_mode
@@ -607,6 +626,12 @@ export class Settings implements OnInit {
         string,
         unknown
       > = {
+
+        name:
+          this.eventName().trim(),
+
+        venue:
+          this.eventVenue().trim(),
 
         booth_requirement_mode:
           this.requirementMode(),
@@ -1251,6 +1276,17 @@ export class Settings implements OnInit {
         qr
       );
 
+      this.authorizationQrImage.set(
+        await QRCode.toDataURL(
+          qr.qr_value,
+          {
+            width: 420,
+            margin: 2,
+            errorCorrectionLevel: 'M'
+          }
+        )
+      );
+
       this.qrUnlocked.set(
         true
       );
@@ -1305,6 +1341,10 @@ export class Settings implements OnInit {
       null
     );
 
+    this.authorizationQrImage.set(
+      ''
+    );
+
     this.qrUnlocked.set(
       false
     );
@@ -1320,23 +1360,7 @@ export class Settings implements OnInit {
   authorizationQrImageUrl():
     string {
 
-    const qr =
-      this.sharedQr();
-
-    if (
-      !qr
-    ) {
-
-      return '';
-    }
-
-    return (
-      'https://api.qrserver.com/v1/create-qr-code/?size=420x420&margin=16&data='
-      +
-      encodeURIComponent(
-        qr.qr_value
-      )
-    );
+    return this.authorizationQrImage();
   }
 
   printAuthorizationQr():

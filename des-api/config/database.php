@@ -38,9 +38,9 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 5000),
+            'journal_mode' => env('DB_JOURNAL_MODE', 'WAL'),
+            'synchronous' => env('DB_SYNCHRONOUS', 'NORMAL'),
             'transaction_mode' => 'DEFERRED',
         ],
 
@@ -62,6 +62,24 @@ return [
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+        ],
+
+        /* One-time destination used by event:migrate-to-mysql while the
+           application itself is still safely connected to SQLite. */
+        'mysql_event' => [
+            'driver' => 'mysql',
+            'host' => env('MIGRATION_DB_HOST', '127.0.0.1'),
+            'port' => env('MIGRATION_DB_PORT', '3306'),
+            'database' => env('MIGRATION_DB_DATABASE', 'rstw2026'),
+            'username' => env('MIGRATION_DB_USERNAME', 'rstw_app'),
+            'password' => env('MIGRATION_DB_PASSWORD', ''),
+            'unix_socket' => env('MIGRATION_DB_SOCKET', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
         ],
 
         'mariadb' => [

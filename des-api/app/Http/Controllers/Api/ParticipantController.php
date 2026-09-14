@@ -9,6 +9,7 @@ use App\Models\ParticipantDevice;
 use App\Models\ParticipantSession;
 use App\Services\BoothAssignmentService;
 use App\Services\BoothProgressService;
+use App\Services\AdminAuthorizationService;
 use App\Services\DeviceIdentityService;
 use App\Services\EventDayService;
 use App\Services\ParticipantCodeService;
@@ -23,8 +24,42 @@ class ParticipantController extends Controller
         private ParticipantCodeService $participantCodeService,
         private EventDayService $eventDayService,
         private BoothAssignmentService $boothAssignmentService,
-        private BoothProgressService $boothProgressService
+        private BoothProgressService $boothProgressService,
+        private AdminAuthorizationService $adminAuthorizationService
     ) {
+    }
+
+    public function grantEvaluationBypass(
+        Request $request,
+        Participant $participant
+    ): JsonResponse {
+        $this->adminAuthorizationService->consumeOrFail(
+            $request,
+            AdminAuthorizationService::ACTION_PARTICIPANT_EVALUATION_BYPASS,
+            $participant->id
+        );
+
+        if ($participant->evaluation) {
+            return response()->json([
+                'message' => 'This participant has already submitted the evaluation.',
+                'evaluation_bypass_granted' => false,
+            ], 409);
+        }
+
+        if (!$participant->evaluation_bypass_granted_at) {
+            $participant->update([
+                'evaluation_bypass_granted_at' => now(),
+                'evaluation_bypass_granted_by' => $request->user()?->id,
+            ]);
+        }
+
+        return response()->json([
+            'message' => 'Participant may now proceed to the evaluation.',
+            'evaluation_bypass_granted' => true,
+            'participant_id' => $participant->id,
+            'participant_code' => $participant->participant_code,
+            'granted_at' => $participant->fresh()->evaluation_bypass_granted_at,
+        ]);
     }
 
     public function registerPlanB(Request $request): JsonResponse
@@ -34,7 +69,16 @@ class ParticipantController extends Controller
             ->first()
             ?? Event::query()->firstOrFail();
 
-        $currentDay = $this->eventDayService->resolveCurrentDay($event);
+        $availability = $this->eventDayService->getAvailabilityStatus($event);
+        if (!$availability['is_available']) {
+            return response()->json([
+                'error' => 'EVENT_UNAVAILABLE',
+                'message' => $availability['message'],
+                'availability' => $availability,
+            ], 403);
+        }
+
+        $currentDay = $availability['current_day'] ?? $this->eventDayService->resolveCurrentDay($event);
 
         $participant = Participant::create([
             'event_id' => $event->id,
@@ -44,11 +88,18 @@ class ParticipantController extends Controller
             'name' => null,
         ]);
 
+        $session = $participant->session()->create([
+            'session_token' => Str::random(64),
+            'is_active' => true,
+            'last_active_at' => now(),
+        ]);
+
         return response()->json([
             'participant_id' => $participant->id,
             'participant_code' => $participant->participant_code,
             'event_id' => $event->id,
             'participation_mode' => 'plan_b',
+            'session_token' => $session->session_token,
         ], 201);
     }
 
@@ -138,8 +189,18 @@ class ParticipantController extends Controller
                 $data['event_id']
             );
 
+        $availability = $this->eventDayService->getAvailabilityStatus($event);
+        if (!$availability['is_available']) {
+            return response()->json([
+                'error' => 'EVENT_UNAVAILABLE',
+                'message' => $availability['message'],
+                'availability' => $availability,
+            ], 403);
+        }
+
         $currentDay =
-            $this
+            $availability['current_day']
+            ?? $this
                 ->eventDayService
                 ->resolveCurrentDay(
                     $event
@@ -557,6 +618,8 @@ class ParticipantController extends Controller
 
         if (
             !$progress['is_complete']
+            &&
+            !$participant->evaluation_bypass_granted_at
         ) {
             return response()->json(
                 [
@@ -659,9 +722,7 @@ class ParticipantController extends Controller
         $isNoPrize =
             !$prize
             ||
-            $prize->type
-            ===
-            'thank_you';
+            $prize->isThankYouResult();
 
         $prizeName =
             $isNoPrize
@@ -850,6 +911,7 @@ class ParticipantController extends Controller
                     'bingoCard.boothAssignments',
                     'evaluation',
                     'gameSession.prize',
+                    'prizeRelease',
                 ]
             )
             ->where(
@@ -897,11 +959,32 @@ class ParticipantController extends Controller
                 ->orderByDesc(
                     'created_at'
                 )
-                ->get()
-                ->map(
+                ->paginate(
+                    min(max((int) $request->query('per_page', 50), 10), 100)
+                )
+                ->through(
                     function (
                         Participant $participant
                     ) {
+
+                        $session = $participant->gameSession;
+                        $release = $participant->prizeRelease;
+                        $wheelSpun = (bool) ($session?->wheel_spun ?? false);
+                        $isNoPrize = $wheelSpun && (! $session?->prize || $session->prize->isThankYouResult());
+
+                        $verificationStatus = ! $wheelSpun
+                            ? '—'
+                            : ($isNoPrize
+                                ? 'NO PRIZE'
+                                : (($session?->claim_status === 'CLAIMED' || $release?->status === 'RELEASED')
+                                    ? 'CLAIMED'
+                                    : 'UNCLAIMED'));
+
+                        $releaseStatus = ! $wheelSpun
+                            ? '—'
+                            : ($isNoPrize
+                                ? 'NO PRIZE'
+                                : ($release?->status === 'RELEASED' ? 'RELEASED' : 'PENDING'));
 
                         $total =
                             $participant
@@ -963,6 +1046,10 @@ class ParticipantController extends Controller
                                     ? 10
                                     : $total,
 
+                            'evaluation_bypass_granted' =>
+                                (bool) $participant
+                                    ->evaluation_bypass_granted_at,
+
                             'has_evaluation' =>
                                 (bool)
                                 $participant
@@ -983,6 +1070,20 @@ class ParticipantController extends Controller
                                     ->gameSession
                                     ?->prize
                                     ?->name,
+
+                            'prize_name' =>
+                                $isNoPrize
+                                    ? 'No Prize'
+                                    : ($session?->prize?->name ?? $release?->prize_name),
+
+                            'verification_status' =>
+                                $verificationStatus,
+
+                            'release_status' =>
+                                $releaseStatus,
+
+                            'released_at' =>
+                                $release?->released_at,
 
                             'device_id_short' =>
                                 $device
@@ -1172,6 +1273,17 @@ class ParticipantController extends Controller
 
             'progress' =>
                 $progress,
+
+            'evaluation_bypass' => [
+                'granted' =>
+                    (bool) $participant->evaluation_bypass_granted_at,
+
+                'granted_at' =>
+                    $participant->evaluation_bypass_granted_at,
+
+                'granted_by' =>
+                    $participant->evaluation_bypass_granted_by,
+            ],
 
             'booths' =>
                 $assignments->map(

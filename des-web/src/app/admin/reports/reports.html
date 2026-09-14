@@ -8,7 +8,7 @@
 
         <p class="subtitle">
 
-            Download formatted Excel/CSV and PDF
+            Download formatted Excel and PDF
             reports for each event day or all days.
 
         </p>
@@ -313,8 +313,8 @@
                 <!--
                     Evaluation Reports:
 
-                    CSV opens directly in Excel.
-                    PDF gives printable summarized version.
+                    XLSX provides a formatted Excel table.
+                    PDF gives a printable report.
                 -->
                 @if (
                     report.key ===
@@ -334,13 +334,13 @@
                                 ===
                             report.key
                             +
-                            '-csv'
+                            '-xlsx'
                         "
 
                         (click)="
                             download(
                                 report.key,
-                                'csv'
+                                'xlsx'
                             )
                         "
                     >
@@ -350,13 +350,13 @@
                                 ===
                             report.key
                             +
-                            '-csv'
+                            '-xlsx'
 
                                 ?
                             'Downloading…'
 
                                 :
-                            '⬇ CSV'
+                            '⬇ Excel'
                         }}
 
                     </button>

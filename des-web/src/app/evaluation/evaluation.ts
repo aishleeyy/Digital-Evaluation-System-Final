@@ -5,6 +5,7 @@ import {
 import {
   Component,
   OnInit,
+  computed,
   signal
 } from '@angular/core';
 
@@ -19,6 +20,7 @@ import {
 import {
   environment
 } from '../../environments/environment';
+import { participantSessionHeaders } from '../core/participant-session';
 
 
 const API_BASE =
@@ -38,6 +40,8 @@ type EvaluationAnswerValue =
 
 
 interface EvaluationQuestion {
+  date_question_id?: number | null;
+  programs_by_date?: Record<string, string[]> | null;
   id: number;
 
   question: string;
@@ -105,6 +109,12 @@ interface EvaluationStatusResponse {
   bingo_complete?:
     boolean;
 
+  evaluation_allowed?:
+    boolean;
+
+  evaluation_bypass_granted?:
+    boolean;
+
   evaluation_completed?:
     boolean;
 
@@ -123,6 +133,8 @@ interface EvaluationStatusResponse {
 
 
 interface EvaluationSubmitResponse {
+  question_id?: number;
+  errors?: Record<string, string[]>;
   success?:
     boolean;
 
@@ -241,6 +253,13 @@ export class Evaluation
     );
 
 
+  otherText: Record<number, string> = {};
+  remarks: Record<number, string> = {};
+  affiliationOther = signal('');
+  visibleOptions: Record<number, string[]> = {};
+  sectionOneQuestions = computed(() => this.questions().filter(q => q.sort_order <= 3));
+  sectionTwoQuestions = computed(() => this.questions().filter(q => q.sort_order > 3));
+
   answers:
     Record<
       number,
@@ -267,6 +286,12 @@ export class Evaluation
     >(
       null
     );
+
+
+  invalidFields = signal<Set<string>>(new Set());
+
+
+  invalidQuestionIds = signal<Set<number>>(new Set());
 
 
   completed =
@@ -369,10 +394,10 @@ export class Evaluation
           `${API_BASE}/participants/${this.participantId()}/evaluation/status`,
 
           {
-            headers: {
+            headers: participantSessionHeaders({
               Accept:
                 'application/json'
-            }
+            })
           }
         );
 
@@ -402,7 +427,7 @@ export class Evaluation
        * Bingo must be complete.
        */
       if (
-        !status.bingo_complete
+        !(status.evaluation_allowed ?? status.bingo_complete)
       ) {
 
         this.error.set(
@@ -453,10 +478,10 @@ export class Evaluation
           `${API_BASE}/participants/${this.participantId()}/evaluation/questions`,
 
           {
-            headers: {
+            headers: participantSessionHeaders({
               Accept:
                 'application/json'
-            }
+            })
           }
         );
 
@@ -541,6 +566,7 @@ export class Evaluation
       this.questions.set(
         loadedQuestions
       );
+      this.refreshOptions();
 
 
       /*
@@ -696,36 +722,6 @@ export class Evaluation
   |
   */
 
-  sectionOneQuestions():
-    EvaluationQuestion[] {
-
-    return this.questions()
-      .filter(
-        (
-          question
-        ) =>
-          question.sort_order
-          <=
-          3
-      );
-  }
-
-
-  sectionTwoQuestions():
-    EvaluationQuestion[] {
-
-    return this.questions()
-      .filter(
-        (
-          question
-        ) =>
-          question.sort_order
-          >
-          3
-      );
-  }
-
-
   /*
   |--------------------------------------------------------------------------
   | SINGLE ANSWER
@@ -779,10 +775,8 @@ export class Evaluation
   ):
     void {
 
-    this.answers[
-      id
-    ] =
-      value;
+    this.answers[id] = value;
+    this.answerChanged(id);
   }
 
 
@@ -853,12 +847,8 @@ export class Evaluation
     }
 
 
-    this.answers[
-      id
-    ] =
-      Array.from(
-        current
-      );
+    this.answers[id] = Array.from(current);
+    this.answerChanged(id);
   }
 
 
@@ -886,6 +876,64 @@ export class Evaluation
   | VALIDATION
   |--------------------------------------------------------------------------
   */
+
+  optionsFor(question: EvaluationQuestion): string[] {
+    return this.visibleOptions[question.id] ?? [];
+  }
+
+  private refreshOptions(): void {
+    const options: Record<number, string[]> = {};
+    for (const question of this.questions()) {
+      const base = question.date_question_id
+        ? question.programs_by_date?.[this.answerFor(question.date_question_id)] ?? []
+        : question.options ?? [];
+      options[question.id] = !question.date_question_id && question.allow_other && !base.some(value => /^others?\b/i.test(value.trim()))
+        ? [...base, 'Others'] : base;
+    }
+    this.visibleOptions = options;
+  }
+
+  needsOther(question: EvaluationQuestion): boolean {
+    if (!['choice', 'multi_choice'].includes(question.type)) return false;
+    const value = this.answers[question.id];
+    return (Array.isArray(value) ? value : [value ?? '']).some(option => /^others?\b/i.test(option.trim()));
+  }
+
+  needsRemarks(question: EvaluationQuestion): boolean {
+    const value = this.answers[question.id];
+    return (question.type === 'rating' && ['1', '2'].includes(String(value))) ||
+      (['choice', 'multi_choice'].includes(question.type) &&
+      (Array.isArray(value) ? value : [value ?? '']).some(option => ['needs improvement', 'poor'].includes(option.trim().toLowerCase())));
+  }
+
+  updateAffiliation(value: string): void {
+    this.affiliation.set(value);
+    if (value !== 'Other') this.affiliationOther.set('');
+  }
+
+  private clearDetails(question: EvaluationQuestion): void {
+    if (!this.needsOther(question)) delete this.otherText[question.id];
+    if (!this.needsRemarks(question)) delete this.remarks[question.id];
+  }
+
+  private answerChanged(id: number): void {
+    const question = this.questions().find(q => q.id === id);
+    if (question) this.clearDetails(question);
+    if (this.questions().some(q => q.date_question_id === id)) {
+      this.refreshOptions();
+      for (const dependent of this.questions().filter(q => q.date_question_id === id)) {
+        const allowed = this.optionsFor(dependent);
+        const value = this.answers[dependent.id];
+        this.answers[dependent.id] = Array.isArray(value)
+          ? value.filter(option => allowed.includes(option))
+          : allowed.includes(value ?? '') ? value : '';
+        this.clearDetails(dependent);
+      }
+    }
+    const invalid = new Set(this.invalidQuestionIds());
+    invalid.delete(id);
+    this.invalidQuestionIds.set(invalid);
+  }
 
   private hasAnswer(
     question:
@@ -966,7 +1014,13 @@ export class Evaluation
     }
 
 
+    this.invalidFields.set(new Set());
+    this.invalidQuestionIds.set(new Set());
+
+
     if (!this.affiliation()) {
+
+      this.invalidFields.set(new Set(['affiliation']));
 
       this.error.set(
         'Please select your affiliation.'
@@ -977,7 +1031,15 @@ export class Evaluation
     }
 
 
+    if (this.affiliation() === 'Other' && !this.affiliationOther().trim()) {
+      this.invalidFields.set(new Set(['affiliation_other']));
+      this.error.set('Please specify your affiliation.');
+      return;
+    }
+
     if (!/^\d{11}$/.test(this.contactNumber())) {
+
+      this.invalidFields.set(new Set(['contact']));
 
       this.error.set(
         'Contact number is required and must contain exactly 11 digits.'
@@ -994,6 +1056,8 @@ export class Evaluation
     if (
       !this.privacyConsent()
     ) {
+
+      this.invalidFields.set(new Set(['privacy']));
 
       this.error.set(
         'Please confirm the Data Privacy consent before submitting the evaluation.'
@@ -1022,6 +1086,21 @@ export class Evaluation
       this.questions()
     ) {
 
+      const detailMissing = (this.needsOther(question) && !this.otherText[question.id]?.trim()) ||
+        (this.needsRemarks(question) && !this.remarks[question.id]?.trim());
+      if (detailMissing) {
+        this.invalidQuestionIds.set(new Set([question.id]));
+        this.error.set(`Please complete the required details for: ${question.question}`);
+        return;
+      }
+      if (question.date_question_id && this.hasAnswer(question)) {
+        const value = this.answers[question.id];
+        if (!(Array.isArray(value) ? value : [value]).every(option => this.optionsFor(question).includes(option))) {
+          this.invalidQuestionIds.set(new Set([question.id]));
+          this.error.set('Select a program scheduled for your date of visit.');
+          return;
+        }
+      }
       if (
         question.required
         &&
@@ -1029,6 +1108,8 @@ export class Evaluation
           question
         )
       ) {
+
+        this.invalidQuestionIds.set(new Set([question.id]));
 
         this.error.set(
           `Please answer: ${question.question}`
@@ -1061,13 +1142,13 @@ export class Evaluation
             method:
               'POST',
 
-            headers: {
+            headers: participantSessionHeaders({
               'Content-Type':
                 'application/json',
 
               Accept:
                 'application/json'
-            },
+            }),
 
             body:
               JSON.stringify({
@@ -1076,6 +1157,7 @@ export class Evaluation
                     .privacyConsent(),
 
                 personal_information: {
+                  affiliation_other: this.affiliation() === 'Other' ? this.affiliationOther().trim() : null,
                   name:
                     this
                       .personalName()
@@ -1106,6 +1188,8 @@ export class Evaluation
                       ) => ({
                         question_id:
                           question.id,
+                        other_text: this.needsOther(question) ? this.otherText[question.id]?.trim() : null,
+                        remarks: this.needsRemarks(question) ? this.remarks[question.id]?.trim() : null,
 
                         answer:
                           this.answers[
@@ -1135,17 +1219,9 @@ export class Evaluation
           await response.json();
 
 
-      if (
-        !response.ok
-      ) {
-
-        this.error.set(
-
-          data.message
-
-          ||
-          'Unable to submit evaluation.'
-        );
+      if (!response.ok) {
+        if (data.question_id) this.invalidQuestionIds.set(new Set([data.question_id]));
+        this.error.set(Object.values(data.errors ?? {}).flat()[0] || data.message || 'Unable to submit evaluation.');
 
         return;
       }

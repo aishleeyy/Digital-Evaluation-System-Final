@@ -16,6 +16,18 @@
             <a routerLink="/admin/prizes" routerLinkActive="active" class="nav-item">Prizes & Wheel</a>
             <a routerLink="/admin/reports" routerLinkActive="active" class="nav-item">Reports</a>
             <a routerLink="/admin/settings" routerLinkActive="active" class="nav-item">Settings</a>
+            <a
+                href="/evaluation/plan-b"
+                target="_blank"
+                rel="noopener"
+                class="nav-item plan-b-nav-item"
+            >
+                <span class="plan-b-copy">
+                    <strong>Evaluation Booth</strong>
+                    <small>For manual cards</small>
+                </span>
+                <span class="plan-b-arrow" aria-hidden="true">↗</span>
+            </a>
         </nav>
 
         <div class="sidebar-footer">
@@ -25,8 +37,278 @@
 
     <!-- Main View Container -->
     <main class="admin-content">
+        <section
+            class="system-launch-panel"
+            [class.is-live]="systemLaunchStatus()?.status === 'LIVE'"
+            [class.is-stopped]="systemLaunchStatus()?.status === 'STOPPED'"
+            [class.not-live]="systemLaunchStatus()?.status === 'NOT LIVE'"
+            aria-live="polite"
+        >
+            <div class="system-launch-copy">
+                <span class="system-launch-eyebrow">
+                    Official System Launch
+                </span>
+
+                @if (systemLaunchLoading()) {
+                    <strong class="system-launch-status">
+                        SYSTEM STATUS: CHECKING...
+                    </strong>
+                }
+                @else {
+                    <strong class="system-launch-status">
+                        SYSTEM STATUS: {{ systemLaunchStatus()?.status ?? 'NOT LIVE' }}
+                    </strong>
+                }
+
+                @if (systemLaunchStatus()?.status === 'LIVE') {
+                    @if (systemLaunchStatus()?.reopened_at) {
+                        <p>
+                            The current session was launched
+                            @if (systemLaunchStatus()?.reopened_by?.name) {
+                                by {{ systemLaunchStatus()?.reopened_by?.name }}
+                            }
+                            on {{ systemLaunchStatus()?.reopened_at | date:'medium':'+0800' }}.
+                        </p>
+                    }
+                    @else {
+                        <p>
+                            The system has been officially launched
+                            @if (systemLaunchStatus()?.launched_by?.name) {
+                                by {{ systemLaunchStatus()?.launched_by?.name }}
+                            }
+                            @if (systemLaunchStatus()?.launched_at) {
+                                on {{ systemLaunchStatus()?.launched_at | date:'medium':'+0800' }}
+                            }.
+                        </p>
+                    }
+                }
+                @else if (systemLaunchStatus()?.status === 'STOPPED') {
+                    <p>
+                        Participant operations are locked.
+                        @if (systemLaunchStatus()?.stopped_by?.name) {
+                            Stopped by {{ systemLaunchStatus()?.stopped_by?.name }}
+                        }
+                        @if (systemLaunchStatus()?.stopped_at) {
+                            on {{ systemLaunchStatus()?.stopped_at | date:'medium':'+0800' }}
+                        }.
+                    </p>
+                }
+                @else {
+                    <p>
+                        Validate all event information, confirm the launch,
+                        and authenticate with your admin password.
+                    </p>
+                }
+            </div>
+
+            @if (!systemLaunchLoading() && systemLaunchStatus()?.status === 'NOT LIVE') {
+                <button
+                    type="button"
+                    class="btn-system-launch"
+                    [disabled]="systemLaunchBusy()"
+                    (click)="prepareSystemLaunch()"
+                >
+                    {{
+                        systemLaunchBusy()
+                            ? 'VALIDATING CONFIGURATION...'
+                            : 'SYSTEM IS NOW LIVE'
+                    }}
+                </button>
+            }
+
+            @if (systemLaunchStatus()?.status === 'LIVE') {
+                <button
+                    type="button"
+                    class="btn-stop-system"
+                    [disabled]="systemLaunchBusy()"
+                    (click)="openStopDialog()"
+                >
+                    STOP LAUNCH / SHUTDOWN SYSTEM
+                </button>
+            }
+
+            @if (systemLaunchStatus()?.status === 'STOPPED') {
+                <button
+                    type="button"
+                    class="btn-system-launch"
+                    [disabled]="systemLaunchBusy()"
+                    (click)="prepareSystemLaunch()"
+                >
+                    LAUNCH SYSTEM
+                </button>
+            }
+
+            @if (systemLaunchSuccess()) {
+                <div class="launch-success-message">
+                    <strong>
+                        SYSTEM STATUS: {{ systemLaunchStatus()?.status ?? 'NOT LIVE' }}
+                    </strong>
+                    <span>{{ systemLaunchSuccess() }}</span>
+                </div>
+            }
+
+            @if (systemLaunchMessage() && !systemLaunchSuccess()) {
+                <div class="launch-validation-message">
+                    <strong>{{ systemLaunchMessage() }}</strong>
+
+                    @if (systemLaunchIssues().length > 0) {
+                        <ul>
+                            @for (issue of systemLaunchIssues(); track issue.code) {
+                                <li>
+                                    <span>
+                                        <b>{{ issue.section }}:</b>
+                                        {{ issue.message }}
+                                    </span>
+                                    <a [routerLink]="issue.route">
+                                        Fix this
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            }
+        </section>
+
         <div class="admin-view-container" [class.page-entering]="pageEntering">
-            <router-outlet (activate)="onRouteActivated()"></router-outlet>
+            <router-outlet (activate)="onRouteActivated($event)"></router-outlet>
         </div>
     </main>
 </div>
+
+@if (launchDialogOpen()) {
+    <div
+        class="system-launch-modal-backdrop"
+        role="presentation"
+        (click)="closeLaunchDialog()"
+    >
+        <section
+            class="system-launch-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="system-launch-dialog-title"
+            (click)="$event.stopPropagation()"
+        >
+            <span class="modal-kicker">Final Confirmation</span>
+
+            <h2 id="system-launch-dialog-title">
+                SYSTEM IS NOW LIVE
+            </h2>
+
+            <p>
+                All required event information has been completed.
+                Are you sure you want to launch the system?
+            </p>
+
+            <label for="system-launch-password">
+                Admin Password
+            </label>
+
+            <input
+                id="system-launch-password"
+                type="password"
+                name="systemLaunchPassword"
+                autocomplete="current-password"
+                [(ngModel)]="launchPassword"
+                [disabled]="systemLaunchBusy()"
+                (keyup.enter)="confirmSystemLaunch()"
+            />
+
+            @if (launchPasswordError()) {
+                <div class="modal-error">
+                    {{ launchPasswordError() }}
+                </div>
+            }
+
+            <div class="system-launch-modal-actions">
+                <button
+                    type="button"
+                    class="btn-cancel-launch"
+                    [disabled]="systemLaunchBusy()"
+                    (click)="closeLaunchDialog()"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-confirm-launch"
+                    [disabled]="systemLaunchBusy() || !launchPassword.trim()"
+                    (click)="confirmSystemLaunch()"
+                >
+                    {{
+                        systemLaunchBusy()
+                            ? 'Authenticating...'
+                            : 'Confirm & Go Live'
+                    }}
+                </button>
+            </div>
+        </section>
+    </div>
+}
+
+@if (stopDialogOpen()) {
+    <div
+        class="system-launch-modal-backdrop"
+        role="presentation"
+        (click)="closeStopDialog()"
+    >
+        <section
+            class="system-launch-modal lifecycle-modal stop-warning"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stop-dialog-title"
+            (click)="$event.stopPropagation()"
+        >
+            <span class="modal-kicker">Emergency Control</span>
+
+            <h2 id="stop-dialog-title">
+                WARNING: STOPPING SYSTEM LAUNCH
+            </h2>
+
+            <p>
+                Stopping the launch will close active operations and archive
+                today's session. Are you sure you want to proceed?
+            </p>
+
+            <label for="stop-password">Admin Password</label>
+            <input
+                id="stop-password"
+                type="password"
+                name="stopPassword"
+                autocomplete="current-password"
+                [(ngModel)]="stopPassword"
+                [disabled]="systemLaunchBusy()"
+                (keyup.enter)="confirmStopSystem()"
+            />
+
+            @if (stopPasswordError()) {
+                <div class="modal-error">{{ stopPasswordError() }}</div>
+            }
+
+            <div class="system-launch-modal-actions">
+                <button
+                    type="button"
+                    class="btn-cancel-launch"
+                    [disabled]="systemLaunchBusy()"
+                    (click)="closeStopDialog()"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-confirm-stop"
+                    [disabled]="systemLaunchBusy() || !stopPassword.trim()"
+                    (click)="confirmStopSystem()"
+                >
+                    {{
+                        systemLaunchBusy()
+                            ? 'Authenticating...'
+                            : 'Confirm & Stop Launch'
+                    }}
+                </button>
+            </div>
+        </section>
+    </div>
+}

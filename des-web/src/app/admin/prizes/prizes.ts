@@ -74,6 +74,8 @@ export class Prizes implements OnInit {
 
   editingId = signal<number | null>(null);
 
+  prizeModalOpen = signal(false);
+
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
@@ -244,17 +246,18 @@ export class Prizes implements OnInit {
           prize.sort_order
           ??
           0
-        ),
+      ),
     };
 
-    setTimeout(() => {
-      document
-        .getElementById('prize-editor')
-        ?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        });
-    }, 50);
+    this.prizeModalOpen.set(true);
+  }
+
+  openAddPrize(): void {
+    this.editingId.set(null);
+    this.error.set(null);
+    this.success.set(null);
+    this.form = this.createEmptyForm();
+    this.prizeModalOpen.set(true);
   }
 
   reset(): void {
@@ -264,6 +267,8 @@ export class Prizes implements OnInit {
 
     this.form =
       this.createEmptyForm();
+
+    this.prizeModalOpen.set(false);
   }
 
   async save(): Promise<void> {
@@ -454,6 +459,8 @@ export class Prizes implements OnInit {
 
       this.form =
         this.createEmptyForm();
+
+      this.prizeModalOpen.set(false);
 
       await this.load();
 

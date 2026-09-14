@@ -24,9 +24,121 @@
 </div>
 
 
+<div class="booth-toolbar">
+    <div class="search-control">
+        <label class="sr-only" for="booth-search">Search booths</label>
+        <input
+            id="booth-search"
+            type="search"
+            placeholder="Search booth name, number, description, or QR..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="searchTerm.set($event)"
+            (keydown.enter)="$event.preventDefault(); applyBoothFilters()"
+        />
+        <button type="button" aria-label="Search booths" (click)="applyBoothFilters()">
+            <span>🔍 Search</span>
+        </button>
+    </div>
+
+    <div class="filter-menu">
+        <button
+            type="button"
+            class="btn-filter"
+            [class.active]="categoryFilter() || zoneFilter()"
+            [attr.aria-expanded]="showFilters()"
+            (click)="showFilters.set(!showFilters())"
+        >
+            ⚙ Filters
+            @if (categoryFilter() || zoneFilter()) {
+                <span class="filter-count">
+                    {{ (categoryFilter() ? 1 : 0) + (zoneFilter() ? 1 : 0) }}
+                </span>
+            }
+        </button>
+
+        @if (showFilters()) {
+            <div class="filter-panel">
+                <label for="category-filter">Category</label>
+                <select
+                    id="category-filter"
+                    [ngModel]="categoryFilter()"
+                    (ngModelChange)="categoryFilter.set($event)"
+                >
+                    <option value="">All categories</option>
+                    @for (cat of categories; track cat.value) {
+                        <option [value]="cat.value">{{ cat.label }}</option>
+                    }
+                </select>
+
+                <label for="zone-filter">Assigned Zone</label>
+                <select
+                    id="zone-filter"
+                    [ngModel]="zoneFilter()"
+                    (ngModelChange)="zoneFilter.set($event)"
+                >
+                    <option value="">All zones</option>
+                    @for (zone of availableZones; track zone) {
+                        <option [value]="zone">{{ zone }}</option>
+                    }
+                </select>
+
+                <button
+                    type="button"
+                    class="btn-apply-filters"
+                    (click)="applyBoothFilters()"
+                >
+                    Apply Filters
+                </button>
+            </div>
+        }
+    </div>
+
+    @if (searchTerm() || categoryFilter() || zoneFilter()) {
+        <button
+            type="button"
+            class="btn-clear-filters"
+            (click)="searchTerm.set(''); categoryFilter.set(''); zoneFilter.set(''); applyBoothFilters()"
+        >
+            Clear filters
+        </button>
+    }
+</div>
+
+@if (totalBooths() > 10) {
+    <nav class="table-pagination" aria-label="Booth table pages">
+        <span>
+            Page {{ currentPage() }} of {{ lastPage() }} · {{ totalBooths() }} booths
+        </span>
+        <div>
+            <button
+                type="button"
+                [disabled]="currentPage() === 1"
+                (click)="goToPage(currentPage() - 1)"
+            >Previous</button>
+            <button
+                type="button"
+                [disabled]="currentPage() === lastPage()"
+                (click)="goToPage(currentPage() + 1)"
+            >Next</button>
+        </div>
+    </nav>
+}
+
+
 <div class="card">
 
     <table class="data-table">
+
+        <colgroup>
+            <col class="col-logo" />
+            <col class="col-number" />
+            <col class="col-name" />
+            <col class="col-category" />
+            <col class="col-zone" />
+            <col class="col-status" />
+            <col class="col-qr" />
+            <col class="col-actions" />
+        </colgroup>
 
         <thead>
 
@@ -34,6 +146,10 @@
 
                 <th>
                     LOGO
+                </th>
+
+                <th>
+                    BOOTH NUMBER
                 </th>
 
                 <th>
@@ -49,7 +165,11 @@
                 </th>
 
                 <th>
-                    QR IDENTIFIER
+                    STATUS
+                </th>
+
+                <th>
+                    QR CODE
                 </th>
 
                 <th class="text-right">
@@ -64,7 +184,7 @@
         <tbody>
 
             @if (
-                booths().length
+                filteredBooths().length
                 ===
                 0
             ) {
@@ -72,7 +192,7 @@
                 <tr>
 
                     <td
-                        colspan="6"
+                        colspan="8"
                         class="empty-cell"
                     >
 
@@ -89,7 +209,7 @@
             @else {
 
                 @for (
-                    b of booths();
+                    b of filteredBooths();
                     track b.id
                 ) {
 
@@ -100,7 +220,7 @@
                         <td>
 
                             <div class="booth-avatar">
-
+                                @if (b.use_custom_logo && (b.logo_url || b.image_url)) {
                                 <img
                                     [src]="
                                         boothImageSrc(
@@ -118,9 +238,23 @@
                                         )
                                     "
                                 />
+                                }
+                                @else {
+                                    <span class="booth-initials">
+                                        {{ boothInitials(b.booth_name) }}
+                                    </span>
+                                }
 
                             </div>
 
+                        </td>
+
+
+                        <!-- Booth Number -->
+                        <td>
+                            <span class="booth-number-cell">
+                                {{ b.booth_number || '—' }}
+                            </span>
                         </td>
 
 
@@ -134,7 +268,6 @@
                                 }}
 
                             </strong>
-
 
                             @if (
                                 b.description
@@ -220,40 +353,33 @@
                         </td>
 
 
+                        <!-- Status -->
+                        <td>
+                            <span
+                                class="status-badge"
+                                [class.inactive]="b.status === 'inactive'"
+                            >
+                                {{ b.status === 'inactive' ? 'Inactive' : 'Active' }}
+                            </span>
+                        </td>
+
+
                         <!-- QR -->
                         <td>
-
-                            <code class="qr-code-pill">
-
-                                {{
-                                    b.qr_code
-                                }}
-
-                            </code>
+                            <button
+                                type="button"
+                                class="qr-code-pill"
+                                [attr.aria-label]="'View and print QR code ' + qrShortCode(b.qr_code)"
+                                (click)="openPrintQrModal(b)"
+                            >
+                                {{ qrShortCode(b.qr_code) }}
+                            </button>
 
                         </td>
 
 
                         <!-- Actions -->
                         <td class="text-right">
-
-                            <button
-                                class="
-                                    btn-action-text
-                                    btn-qr
-                                "
-
-                                (click)="
-                                    openPrintQrModal(
-                                        b
-                                    )
-                                "
-                            >
-
-                                🖨️ View/Print QR
-
-                            </button>
-
 
                             <button
                                 class="btn-action-text"
@@ -291,6 +417,12 @@
 
                     </tr>
 
+                }
+
+                @for (_ of emptyPageRows(); track $index) {
+                    <tr class="placeholder-row" aria-hidden="true">
+                        <td colspan="8">&nbsp;</td>
+                    </tr>
                 }
 
             }
@@ -362,10 +494,7 @@
                     )
                 "
 
-                placeholder="
-                    e.g. CEST, SETUP,
-                    PAGASA, Frontlearners
-                "
+                placeholder="e.g. CEST, SETUP, PAGASA, Frontlearners"
             />
 
         </div>
@@ -396,6 +525,10 @@
                         )
                     "
                 >
+
+                    <option value="" disabled>
+                        -select-
+                    </option>
 
                     @for (
                         cat of categories;
@@ -443,6 +576,10 @@
                     "
                 >
 
+                    <option value="" disabled>
+                        -select-
+                    </option>
+
                     @for (
                         zone of availableZones;
                         track zone
@@ -469,6 +606,21 @@
         </div>
 
 
+        <div class="form-group">
+            <label>
+                Booth Number
+            </label>
+
+            <input
+                type="text"
+                inputmode="numeric"
+                [ngModel]="boothNumber()"
+                (ngModelChange)="boothNumber.set($event)"
+                placeholder="e.g. 12 or A-04"
+            />
+        </div>
+
+
         <!-- Description -->
         <div class="form-group">
 
@@ -489,12 +641,30 @@
                     )
                 "
 
-                placeholder="
-                    e.g. Small Enterprise
-                    Technology Upgrading Program
-                "
+                placeholder="e.g. Small Enterprise Technology Upgrading Program"
             />
 
+        </div>
+
+
+        <div class="booth-status-card" [class.inactive]="!boothActive()">
+            <div>
+                <strong>Booth Status</strong>
+                <p>
+                    {{ boothActive()
+                        ? 'Active booths can appear on participant Bingo cards.'
+                        : 'Inactive booths will not appear on participant Bingo cards.' }}
+                </p>
+            </div>
+
+            <label class="switch">
+                <input
+                    type="checkbox"
+                    [checked]="boothActive()"
+                    (change)="boothActive.set(!boothActive())"
+                />
+                <span class="slider round"></span>
+            </label>
         </div>
 
 
@@ -564,11 +734,9 @@
                 ">
 
                     <div class="preview-circle">
-
-                        <img
-                            src="TekiOriginal.png"
-                            alt="Official Teki Mascot"
-                        />
+                        <span class="booth-initials">
+                            {{ boothInitials(boothName() || 'Booth') }}
+                        </span>
 
                     </div>
 
@@ -576,14 +744,13 @@
                     <div class="mode-info">
 
                         <strong>
-                            Official DOST Teki Mascot
+                            Automatic Exhibitor Initials
                         </strong>
 
                         <p>
 
-                            Standard DOST avatar
-                            will be displayed on
-                            participant Bingo cards.
+                            A default logo based on the exhibitor name
+                            will be displayed on participant Bingo cards.
 
                         </p>
 
@@ -957,15 +1124,28 @@
 
                 <div class="qr-image-container">
 
+                    @if (
+                        boothQrImageUrl()
+                    ) {
+
                     <img
                         [src]="
-                            'https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&data='
-                            +
-                            booth.qr_code
+                            boothQrImageUrl()
                         "
 
                         alt="Booth QR Code"
                     />
+
+                    }
+
+
+                    @else {
+
+                    <span>
+                        Generating QR code…
+                    </span>
+
+                    }
 
                 </div>
 
@@ -975,7 +1155,7 @@
                     <code class="qr-code-text">
 
                         {{
-                            booth.qr_code
+                            qrShortCode(booth.qr_code)
                         }}
 
                     </code>
@@ -1003,6 +1183,10 @@
 
             <button
                 class="btn-primary"
+
+                [disabled]="
+                    !boothQrImageUrl()
+                "
 
                 (click)="
                     printQrSheet()

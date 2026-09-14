@@ -485,6 +485,27 @@
 
     }
 
+    @if (!loading() && visitorTotal() > 10) {
+        <nav class="visitor-pagination" aria-label="Booth visitor pages">
+            <span>
+                Page {{ visitorPage() }} of {{ visitorLastPage() }} ·
+                {{ visitorTotal() }} booths
+            </span>
+            <div>
+                <button
+                    type="button"
+                    [disabled]="visitorPage() === 1"
+                    (click)="goToVisitorPage(visitorPage() - 1)"
+                >Previous</button>
+                <button
+                    type="button"
+                    [disabled]="visitorPage() === visitorLastPage()"
+                    (click)="goToVisitorPage(visitorPage() + 1)"
+                >Next</button>
+            </div>
+        </nav>
+    }
+
 </div>
 
 

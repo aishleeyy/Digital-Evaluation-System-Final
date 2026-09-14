@@ -1,0 +1,81 @@
+services:
+  certificate:
+    build:
+      context: .
+      dockerfile: deploy/docker/certificate.Dockerfile
+    environment:
+      EVENT_HOST: ${EVENT_HOST:?Set EVENT_HOST in .env.docker}
+    volumes:
+      - ./deploy/certs:/certs
+
+  database:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-rstw2026}
+      MYSQL_USER: ${DB_USERNAME:-rstw_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.docker}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env.docker}
+    command:
+      - --innodb-buffer-pool-size=512M
+      - --max-connections=250
+      - --skip-name-resolve
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.docker
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: https://${EVENT_HOST}:${EVENT_HTTPS_PORT:-8443}
+      LOG_LEVEL: warning
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: 3306
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - api_storage:/var/www/api/storage
+      - booth_uploads:/var/www/api/public/booths
+    healthcheck:
+      test: ["CMD-SHELL", "php-fpm -t >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/docker/web.Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${EVENT_PORT:-8081}:8080"
+      - "${EVENT_HTTPS_PORT:-8443}:8443"
+    depends_on:
+      certificate:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    volumes:
+      - booth_uploads:/var/www/api-public/booths:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+
+volumes:
+  mysql_data:
+  api_storage:
+  booth_uploads:

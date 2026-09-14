@@ -154,7 +154,7 @@
     width: 100% !important;
     height: 100% !important;
     object-fit: cover;
-    transform: scaleX(-1);
+    transform: none;
 }
 
 :host ::ng-deep #admin-authorization-qr-reader img,
@@ -422,4 +422,33 @@
         width: 100%;
     }
 
+}
+.manual-qr-entry {
+    margin-top: 1rem;
+    padding: 0.9rem;
+    border: 1px solid #e7d5bd;
+    border-radius: 10px;
+    background: #fffaf2;
+
+    label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #725e50;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+}
+
+.manual-qr-row {
+    display: flex;
+    gap: 0.55rem;
+
+    input {
+        min-width: 0;
+        flex: 1;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid #dbc7ad;
+        border-radius: 8px;
+        font: inherit;
+    }
 }

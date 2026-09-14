@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RSTW Offline Camera Setup</title>
+  <style>
+    body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;color:#2d2422;background:#fff8ef}
+    main{background:#fff;padding:24px;border-radius:18px;box-shadow:0 12px 36px #5c2c1418}
+    h1{color:#a62920}a{display:inline-block;padding:12px 18px;border-radius:10px;background:#e87522;color:#fff;font-weight:700;text-decoration:none}
+    li{margin:12px 0;line-height:1.5}.warning{padding:12px;background:#fff0d8;border-left:4px solid #e87522}
+  </style>
+</head>
+<body><main>
+  <h1>RSTW Offline Camera Setup</h1>
+  <p class="warning">Use this only when the event has no internet/Cloudflare HTTPS. Installing this certificate trusts the RSTW event server on this device.</p>
+  <p><a href="/offline-ca.crt" download>Download RSTW Offline Certificate</a></p>
+  <h2>iPhone / iPad</h2>
+  <ol>
+    <li>Download and allow the configuration profile.</li>
+    <li>Open Settings → General → VPN &amp; Device Management and install the profile.</li>
+    <li>Open Settings → General → About → Certificate Trust Settings and enable full trust for “RSTW Offline Event CA”.</li>
+    <li>Return to the HTTPS event address and allow camera access.</li>
+  </ol>
+  <h2>Android</h2>
+  <ol>
+    <li>Download the certificate.</li>
+    <li>Open Settings → Security → Encryption &amp; credentials → Install a certificate → CA certificate. Wording varies by manufacturer.</li>
+    <li>Select the downloaded RSTW certificate, then return to the HTTPS event address and allow camera access.</li>
+  </ol>
+  <p>If certificate installation is not allowed by the phone, use the manual booth-code entry shown below the scanner.</p>
+</main></body>
+</html>

@@ -13,6 +13,8 @@ class EvaluationQuestion extends Model
 
     protected $casts = [
         'options' => 'array',
+        'programs_by_date' => 'array',
+        'date_question_id' => 'integer',
         'allow_other' => 'boolean',
         'required' => 'boolean',
         'is_active' => 'boolean',

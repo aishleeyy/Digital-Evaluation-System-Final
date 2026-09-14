@@ -1530,6 +1530,25 @@
     overflow-y: auto;
 }
 
+/* Final desktop placement: keep the complete wheel visible while retaining
+   the promotional content on the right. */
+@media (min-width: 760px) {
+    .spin-page .wheel-stage {
+        position: absolute;
+        top: 52%;
+        left: clamp(28px, 4vw, 72px);
+        width: min(70vh, 42vw, 720px);
+        margin: 0;
+        transform: translateY(-50%);
+    }
+
+    .spin-page .wheel-pointer,
+    .spin-page.fullbleed .wheel-pointer {
+        top: -18px;
+        left: 50%;
+    }
+}
+
 .spin-page.is-leaving {
     pointer-events: none;
     animation: spin-page-pop-off 260ms cubic-bezier(.4, 0, 1, 1) both;
@@ -2109,4 +2128,203 @@
     max-height: calc(100dvh - 2rem);
     transform: translate(-50%, -50%);
     overflow-y: auto;
+}
+
+/* Definitive wheel layout. This block must remain last because the legacy
+   stylesheet contains several earlier desktop compositions. */
+@media (min-width: 760px) {
+    .spin-page.fullbleed .wheel-stage {
+        position: absolute;
+        top: 52%;
+        left: clamp(36px, 5vw, 86px);
+        width: min(68vh, 40vw, 700px);
+        margin: 0;
+        transform: translateY(-50%);
+    }
+
+    .spin-page.fullbleed .wheel {
+        width: 100%;
+        margin: 0;
+    }
+
+    .spin-page.fullbleed .wheel-pointer {
+        top: -20px;
+        left: 50%;
+    }
+}
+
+.spin-page .wheel {
+    transition: transform 5.2s cubic-bezier(0.08, 0.72, 0.08, 1);
+    will-change: transform;
+}
+
+.spin-page .wheel.is-spinning {
+    animation: wheel-spin-energy 720ms ease-in-out infinite alternate;
+}
+
+.spin-page .wheel-stage:has(.wheel.is-spinning) {
+    animation: wheel-stage-pulse 900ms ease-in-out infinite alternate;
+}
+
+@keyframes wheel-spin-energy {
+    from {
+        filter: saturate(1) brightness(1);
+        box-shadow:
+            0 18px 38px rgba(38, 81, 156, 0.22),
+            0 0 22px rgba(53, 169, 214, 0.24);
+    }
+    to {
+        filter: saturate(1.16) brightness(1.04);
+        box-shadow:
+            0 24px 48px rgba(38, 81, 156, 0.3),
+            0 0 38px rgba(255, 122, 26, 0.3);
+    }
+}
+
+@keyframes wheel-stage-pulse {
+    from { filter: drop-shadow(0 0 0 rgba(53, 169, 214, 0)); }
+    to { filter: drop-shadow(0 0 14px rgba(53, 169, 214, 0.22)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spin-page .wheel.is-spinning,
+    .spin-page .wheel-stage:has(.wheel.is-spinning) {
+        animation: none;
+    }
+}
+
+/* Keep the primary action visually identical at every breakpoint. Only its
+   placement changes between the desktop and mobile compositions. */
+.spin-page .spin-button,
+.spin-page.fullbleed .spin-button {
+    width: min(calc(100vw - 2rem), 470px);
+    min-width: 0;
+    min-height: 62px;
+    padding: 0.9rem 1.5rem;
+    border: 2px solid #18243a;
+    border-radius: 999px;
+    background: #dfb9ef;
+    color: #171923;
+    box-shadow: 8px 8px 0 rgba(24, 36, 58, 0.12);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: clamp(0.92rem, 1.2vw, 1.05rem);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: 0.1em;
+    text-align: center;
+    text-transform: uppercase;
+    transition:
+        transform 180ms ease,
+        background-color 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.spin-page .spin-button:hover:not(:disabled),
+.spin-page.fullbleed .spin-button:hover:not(:disabled) {
+    background: #e8c9f4;
+    box-shadow: 5px 5px 0 rgba(24, 36, 58, 0.16);
+    transform: translate(3px, 3px);
+}
+
+.spin-page .spin-button:active:not(:disabled),
+.spin-page.fullbleed .spin-button:active:not(:disabled) {
+    box-shadow: 2px 2px 0 rgba(24, 36, 58, 0.18);
+    transform: translate(6px, 6px);
+}
+
+.spin-page .spin-button:disabled,
+.spin-page.fullbleed .spin-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+    box-shadow: none;
+    transform: none;
+}
+
+/* Mobile kiosk composition: everything scales to one visible viewport. */
+@media (max-width: 759px) {
+    :host {
+        display: block;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .spin-page.fullbleed {
+        box-sizing: border-box;
+        width: 100%;
+        height: 100dvh;
+        min-height: 0;
+        padding: clamp(0.55rem, 1.8dvh, 1rem) 1rem;
+        overflow: hidden;
+        overscroll-behavior: none;
+    }
+
+    .spin-page .wheel-header {
+        flex: 0 0 auto;
+        width: min(100%, 390px);
+        margin: 0 auto clamp(0.45rem, 1.2dvh, 0.8rem);
+    }
+
+    .spin-page .promo-rstw-logo,
+    .spin-page .wheel-header .promo-rstw-logo {
+        width: auto;
+        height: clamp(34px, 6.5dvh, 58px);
+        margin: 0 auto clamp(0.25rem, 0.8dvh, 0.5rem);
+        object-fit: contain;
+    }
+
+    .spin-page .wheel-header h1 {
+        margin: 0;
+        font-size: clamp(2rem, 7.4dvh, 3.65rem);
+        line-height: 0.82;
+    }
+
+    .spin-page .wheel-header .promo-copy {
+        margin: clamp(0.35rem, 1dvh, 0.65rem) 0 0;
+        font-size: clamp(0.58rem, 1.45dvh, 0.74rem);
+        line-height: 1.2;
+    }
+
+    .spin-page .wheel-header .promo-copy + .eyebrow {
+        margin-top: clamp(0.2rem, 0.65dvh, 0.45rem);
+        font-size: clamp(0.56rem, 1.35dvh, 0.7rem);
+    }
+
+    .spin-page .wheel-header .promo-prize {
+        width: min(68%, 230px);
+        margin: clamp(0.25rem, 0.7dvh, 0.45rem) auto 0;
+        padding: clamp(0.25rem, 0.65dvh, 0.45rem) 0.75rem;
+        font-size: clamp(2rem, 6.5dvh, 3.15rem);
+    }
+
+    .spin-page .wheel-main {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .spin-page .wheel-stage {
+        flex: 0 1 auto;
+        width: min(calc(100vw - 2rem), 40dvh, 350px);
+        margin: 0 auto;
+    }
+
+    .spin-page .wheel-pointer,
+    .spin-page.fullbleed .wheel-pointer {
+        top: clamp(-14px, -1.8dvh, -10px);
+        width: clamp(34px, 5.8dvh, 44px);
+        height: clamp(40px, 6.8dvh, 52px);
+    }
+
+    .spin-page .spin-button,
+    .spin-page.fullbleed .spin-button {
+        flex: 0 0 auto;
+        width: min(calc(100vw - 2rem), 470px);
+        min-height: clamp(50px, 7.5dvh, 62px);
+        margin: clamp(0.55rem, 1.5dvh, 1rem) auto 0;
+        padding-block: clamp(0.65rem, 1.4dvh, 0.9rem);
+    }
 }

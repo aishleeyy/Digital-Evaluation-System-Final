@@ -15,6 +15,16 @@
 
   </div>
 
+  <div class="header-actions">
+    <button
+      class="primary add-question-button"
+      type="button"
+      (click)="startAdd()"
+    >
+      + Add Question
+    </button>
+  </div>
+
 </div>
 
 
@@ -292,6 +302,7 @@
       </div>
 
 
+      @if (row.affiliation_other) { <p><strong>Other affiliation:</strong> {{ row.affiliation_other }}</p> }
       <div class="answers-list">
 
         @for (
@@ -318,6 +329,8 @@
               <p>
                 {{ answer.answer || '—' }}
               </p>
+              @if (answer.other_text) { <p><strong>Other — specified:</strong> {{ answer.other_text }}</p> }
+              @if (answer.remarks) { <p><strong>Improvement remarks:</strong> {{ answer.remarks }}</p> }
 
             </div>
 
@@ -346,20 +359,29 @@
       <div>
 
         <h2>
-          Evaluation Question CRUD
+          Evaluation Questions
         </h2>
 
         <p>
 
-          Add, edit, deactivate, reorder,
-          or delete questions for future
-          RSTW events.
+          Review, edit, reorder, or deactivate configured questions.
 
         </p>
 
       </div>
 
     </div>
+
+    @if (questionModalOpen()) {
+    <div class="question-modal-backdrop" (click)="closeQuestionModal()">
+      <div class="question-modal" (click)="$event.stopPropagation()">
+        <div class="question-modal-head">
+          <div>
+            <h2>{{ editingId() ? 'Edit Question' : 'Add Question' }}</h2>
+            <p>Configure the evaluation question and its response options.</p>
+          </div>
+          <button type="button" (click)="closeQuestionModal()" aria-label="Close">×</button>
+        </div>
 
 
     <div class="editor-grid">
@@ -431,6 +453,34 @@
 
       }
 
+
+      @if (usesOptions()) {
+        <label class="wide">
+          Filter options by date of visit
+          <select [(ngModel)]="dateQuestionId" (ngModelChange)="programsByDate = {}">
+            <option [ngValue]="null">No date filter</option>
+            @for (dateQuestion of dateQuestions(); track dateQuestion.id) {
+              <option [ngValue]="dateQuestion.id">{{ dateQuestion.question }}</option>
+            }
+          </select>
+        </label>
+        @if (dateQuestionId) {
+          <div class="wide schedule-editor">
+            <p>Select the programs available on each date. A program may run on more than one day.</p>
+            @for (date of scheduleDates(); track date) {
+              <fieldset>
+                <legend>{{ date }}</legend>
+                @for (program of schedulePrograms(); track program) {
+                  <label class="schedule-option">
+                    <input type="checkbox" [checked]="(programsByDate[date] || []).includes(program)" (change)="toggleScheduledProgram(date, program, $any($event.target).checked)" />
+                    <span>{{ program }}</span>
+                  </label>
+                }
+              </fieldset>
+            }
+          </div>
+        }
+      }
 
       <!-- ORDER -->
       <label>
@@ -524,118 +574,51 @@
       <button
         class="secondary"
         type="button"
-        (click)="startAdd()"
+        (click)="closeQuestionModal()"
       >
-        Clear
+        Cancel
       </button>
 
     </div>
+      </div>
+    </div>
+    }
 
 
     <!-- QUESTION LIST -->
     <div class="question-list">
-
-      @for (
-        question
-        of
-        questions();
-
-        track question.id
-      ) {
-
-        <div
-          class="question-item"
-
-          [class.inactive]="
-            !question.is_active
-          "
-        >
-
-          <span class="order">
-
-            #
-            {{
-              question.sort_order
-            }}
-
-          </span>
-
-
-          <div class="question-copy">
-
-            <strong>
-              {{ question.question }}
-            </strong>
-
-
-            <small>
-
-              {{
-                questionTypeLabel(
-                  question.type
-                )
-              }}
-
-              •
-
-              {{
-                question.required
-                  ?
-                  'Required'
-                  :
-                  'Optional'
-              }}
-
-              •
-
-              {{
-                question.is_active
-                  ?
-                  'Active'
-                  :
-                  'Inactive'
-              }}
-
-            </small>
-
-          </div>
-
-
-          <div class="question-actions">
-          <button
-            class="mini-btn"
-            type="button"
-
-            (click)="
-              edit(
-                question
-              )
-            "
-          >
-            Edit
-          </button>
-
-
-          <button
-            class="
-              mini-btn
-              danger
-            "
-            type="button"
-
-            (click)="
-              deleteQuestion(
-                question
-              )
-            "
-          >
-            Delete
-          </button>
-          </div>
-
-        </div>
-
-      }
+      <table class="questions-table">
+        <thead>
+          <tr>
+            <th>ORDER</th>
+            <th>QUESTION</th>
+            <th>TYPE</th>
+            <th>REQUIRED</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (question of questions(); track question.id) {
+            <tr [class.inactive]="!question.is_active">
+              <td><span class="order">#{{ question.sort_order }}</span></td>
+              <td class="question-copy"><strong>{{ question.question }}</strong></td>
+              <td>{{ questionTypeLabel(question.type) }}</td>
+              <td>{{ question.required ? 'Required' : 'Optional' }}</td>
+              <td>{{ question.is_active ? 'Active' : 'Inactive' }}</td>
+              <td>
+                <div class="question-actions">
+                  <button class="mini-btn" type="button" (click)="edit(question)">Edit</button>
+                  <button class="mini-btn danger" type="button" (click)="deleteQuestion(question)">Delete</button>
+                </div>
+              </td>
+            </tr>
+          }
+          @empty {
+            <tr><td colspan="6" class="empty">No evaluation questions configured.</td></tr>
+          }
+        </tbody>
+      </table>
 
     </div>
 

@@ -22,10 +22,14 @@ class EventDay extends Model
         'opened_at',
         'closed_at',
         'archived_at',
+        'archive_batch_id',
     ];
 
     protected $casts = [
-        'event_date' => 'date',
+        // Event dates are calendar dates, not moments in time. Serializing
+        // as YYYY-MM-DD prevents Manila midnight from becoming the prior
+        // UTC date in API responses.
+        'event_date' => 'date:Y-m-d',
         'opened_at' => 'datetime',
         'closed_at' => 'datetime',
         'archived_at' => 'datetime',

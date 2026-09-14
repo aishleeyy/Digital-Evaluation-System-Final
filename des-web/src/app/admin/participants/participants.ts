@@ -25,6 +25,14 @@ import {
   EventContextService
 } from '../../core/event-context';
 
+import {
+  AuthorizationScanner
+} from '../authorization-scanner/authorization-scanner';
+
+import {
+  AdminAuthorizationService
+} from '../../core/admin-authorization.service';
+
 
 const API_BASE =
   environment.apiBaseUrl;
@@ -97,6 +105,9 @@ interface ParticipantListRow {
 
   total:
     number;
+
+  evaluation_bypass_granted?:
+    boolean;
 
   has_evaluation?:
     boolean;
@@ -254,6 +265,12 @@ interface ParticipantDetail {
 
   } | null;
 
+  evaluation_bypass?: {
+    granted: boolean;
+    granted_at: string | null;
+    granted_by: number | null;
+  };
+
 
   spin?: {
 
@@ -359,7 +376,8 @@ interface ReleaseResponse {
 
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    AuthorizationScanner
   ],
 
   templateUrl:
@@ -385,6 +403,10 @@ export class Participants
     signal(
       true
     );
+
+  participantPage = signal(1);
+  participantLastPage = signal(1);
+  participantTotal = signal(0);
 
 
   dayNumberById =
@@ -492,6 +514,8 @@ export class Participants
     ReturnType<typeof setInterval> | null =
       null;
 
+  private participantListRequestInFlight = false;
+
 
   /*
   |--------------------------------------------------------------------------
@@ -520,11 +544,85 @@ export class Participants
       null
     );
 
+  showEvaluationBypassScanner = signal(false);
+  evaluationBypassBusy = signal(false);
+  evaluationBypassError = signal<string | null>(null);
+  evaluationBypassMessage = signal<string | null>(null);
+
 
   constructor(
     private eventContext:
-      EventContextService
+      EventContextService,
+    private authorizationService:
+      AdminAuthorizationService
   ) {
+  }
+
+  requestEvaluationBypass(): void {
+    const detail = this.selectedDetail();
+
+    if (
+      !detail
+      || detail.progress.is_complete
+      || detail.evaluation
+      || detail.evaluation_bypass?.granted
+    ) {
+      return;
+    }
+
+    this.evaluationBypassError.set(null);
+    this.evaluationBypassMessage.set(null);
+    this.showEvaluationBypassScanner.set(true);
+  }
+
+  closeEvaluationBypassScanner(): void {
+    if (!this.evaluationBypassBusy()) {
+      this.showEvaluationBypassScanner.set(false);
+    }
+  }
+
+  async grantEvaluationBypass(ticket: string): Promise<void> {
+    const detail = this.selectedDetail();
+    this.showEvaluationBypassScanner.set(false);
+
+    if (!detail) {
+      return;
+    }
+
+    this.evaluationBypassBusy.set(true);
+    this.evaluationBypassError.set(null);
+    this.evaluationBypassMessage.set(null);
+
+    try {
+      const response = await fetch(
+        `${API_BASE}/admin/participants/${detail.participant.id}/evaluation-bypass`,
+        {
+          method: 'POST',
+          headers: this.authorizationService.protectedHeaders(ticket, true)
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Unable to grant evaluation access.');
+      }
+
+      this.evaluationBypassMessage.set(
+        data.message || 'Participant may now proceed to the evaluation.'
+      );
+
+      await this.checkParticipant();
+      await this.fetchParticipantsList(true);
+    } catch (error) {
+      this.evaluationBypassError.set(
+        error instanceof Error
+          ? error.message
+          : 'Unable to grant evaluation access.'
+      );
+    } finally {
+      this.evaluationBypassBusy.set(false);
+    }
   }
 
 
@@ -537,8 +635,12 @@ export class Participants
 
     this.participantRefreshTimer =
       setInterval(
-        () => void this.fetchParticipantsList(true),
-        5000
+        () => {
+          if (!document.hidden) {
+            void this.fetchParticipantsList(true);
+          }
+        },
+        15000
       );
   }
 
@@ -726,6 +828,12 @@ export class Participants
   ):
     Promise<void> {
 
+    if (this.participantListRequestInFlight) {
+      return;
+    }
+
+    this.participantListRequestInFlight = true;
+
     if (!silent) {
       this.loadingList.set(true);
     }
@@ -742,7 +850,7 @@ export class Participants
       const response =
         await fetch(
 
-          `${API_BASE}/admin/participants?event_id=${eventId}`,
+          `${API_BASE}/admin/participants?event_id=${eventId}&page=${this.participantPage()}&per_page=50`,
 
           {
             headers:
@@ -777,80 +885,15 @@ export class Participants
             ?
             data
             :
-            [];
+            (Array.isArray(data?.data) ? data.data : []);
 
-
-      /*
-       * Load Verification and Prize Released
-       * independently from the new endpoint.
-       */
-      const enrichedRows =
-        await Promise.all(
-
-          rows.map(
-
-            async (
-              row
-            ):
-              Promise<ParticipantListRow> => {
-
-              const flow =
-                await this.fetchFlowStatus(
-                  row.id
-                );
-
-
-              if (
-                !flow
-              ) {
-
-                return {
-
-                  ...row,
-
-                  prize_name:
-                    row.spin_prize
-                    ??
-                    null,
-
-                  verification_status:
-                    '—',
-
-                  release_status:
-                    '—',
-
-                  released_at:
-                    null
-                };
-              }
-
-
-              return {
-
-                ...row,
-
-                wheel_spun:
-                  flow.wheel_spun,
-
-                prize_name:
-                  flow.prize_name,
-
-                verification_status:
-                  flow.verification_status,
-
-                release_status:
-                  flow.release_status,
-
-                released_at:
-                  flow.released_at
-              };
-            }
-          )
-        );
+      this.participantPage.set(Number(data?.current_page || 1));
+      this.participantLastPage.set(Number(data?.last_page || 1));
+      this.participantTotal.set(Number(data?.total ?? rows.length));
 
 
       this.participants.set(
-        enrichedRows
+        rows
       );
 
     }
@@ -866,10 +909,19 @@ export class Participants
     }
     finally {
 
+      this.participantListRequestInFlight = false;
+
       if (!silent) {
         this.loadingList.set(false);
       }
     }
+  }
+
+  async changeParticipantPage(page: number): Promise<void> {
+    const target = Math.min(Math.max(page, 1), this.participantLastPage());
+    if (target === this.participantPage()) return;
+    this.participantPage.set(target);
+    await this.fetchParticipantsList();
   }
 
 

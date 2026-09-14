@@ -6,6 +6,9 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!.env.docker.example
+deploy/certs/*
+!deploy/certs/.gitkeep
 
 # Local databases and runtime data
 *.sqlite
@@ -23,8 +26,8 @@ public/hot
 public/storage
 storage/logs/
 storage/framework/
+/des-api/storage/framework/
 bootstrap/cache/*.php
-/des-api/storage/framework/views/*.php
 /des-api/bootstrap/cache/*.php
 
 # Test and tool caches
@@ -39,3 +42,5 @@ yarn-error.log*
 .vscode/
 .cursor/
 .codex/
+*.code-workspace
+/des-api/storage/framework/sessions/

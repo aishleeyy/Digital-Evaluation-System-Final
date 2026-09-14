@@ -16,12 +16,19 @@ import {
 } from '@angular/router';
 
 import {
+  FormsModule
+} from '@angular/forms';
+
+import {
   Html5Qrcode
 } from 'html5-qrcode';
+
+import QRCode from 'qrcode';
 
 import {
   environment
 } from '../../environments/environment';
+import { participantSessionHeaders } from '../core/participant-session';
 
 
 const API_BASE =
@@ -54,9 +61,6 @@ export interface BingoBoothItem {
 
   logo_url?:
     string | null;
-
-  qr_code:
-    string;
 
   status:
     | 'assigned'
@@ -115,6 +119,12 @@ interface EvaluationStatus {
   bingo_complete:
     boolean;
 
+  evaluation_allowed:
+    boolean;
+
+  evaluation_bypass_granted:
+    boolean;
+
   evaluation_completed:
     boolean;
 
@@ -151,7 +161,8 @@ interface ScanFeedback {
     true,
 
   imports: [
-    CommonModule
+    CommonModule,
+    FormsModule
   ],
 
   templateUrl:
@@ -395,6 +406,45 @@ export class Bingo
     OnDestroy {
 
 
+  boothInitials(name: string): string {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+
+    if (parts.length === 0) {
+      return 'B';
+    }
+
+    if (parts.length === 1) {
+      if (/^[A-Z0-9]+$/.test(parts[0])) {
+        return parts[0].slice(0, 6);
+      }
+
+      const capitalInitials = parts[0]
+        .match(/[A-Z]/g)
+        ?.join('')
+        .slice(0, 5);
+
+      if (capitalInitials && capitalInitials.length > 1) {
+        return capitalInitials;
+      }
+
+      return parts[0].slice(0, 4).toUpperCase();
+    }
+
+    return parts
+      .map(part => (/^\d/.test(part) ? part : part[0]))
+      .join('')
+      .replace(/[^A-Za-z0-9.]/g, '')
+      .slice(0, 5)
+      .toUpperCase();
+  }
+
+
+  wildcardLabel(booth: BingoBoothItem): string {
+    const number = booth.booth_name.match(/\b([1-4])\s*$/)?.[1];
+    return number ? `WILDCARD ${number}` : 'WILDCARD';
+  }
+
+
   participantId =
     signal(
       ''
@@ -411,6 +461,10 @@ export class Bingo
     signal(
       ''
     );
+
+  showParticipantCode = signal(false);
+
+  private bypassRedirectStarted = false;
 
 
   booths =
@@ -503,6 +557,9 @@ export class Bingo
     );
 
 
+  manualBoothQr = signal('');
+
+
   isScanning =
     signal(
       false
@@ -544,6 +601,15 @@ export class Bingo
       null
     );
 
+  bypassFlowComplete = computed(() => {
+    const status = this.evaluationStatus();
+
+    return Boolean(
+      status?.evaluation_bypass_granted
+      && status.evaluation_completed
+      && status.wheel_spun
+    );
+  });
 
   loadingEvaluationStatus =
     signal(
@@ -557,6 +623,16 @@ export class Bingo
     >(
       null
     );
+
+
+  private claimQrImage =
+    signal(
+      ''
+    );
+
+
+  private claimQrSourceValue =
+    '';
 
 
   loadingPrizeStatus =
@@ -962,7 +1038,8 @@ export class Bingo
         await fetch(
           `${API_BASE}/bingo-card?participant_id=${encodeURIComponent(
             participantId
-          )}`
+          )}`,
+          { headers: participantSessionHeaders({ Accept: 'application/json' }) }
         );
 
 
@@ -1117,16 +1194,6 @@ export class Bingo
                   null,
 
 
-                qr_code:
-                  String(
-                    booth.qr_code
-                    ??
-                    booth.code
-                    ??
-                    ''
-                  ),
-
-
                 status
               };
             }
@@ -1211,17 +1278,36 @@ export class Bingo
     }
     else {
 
-        this.evaluationStatus.set(
-          null
+        await this.refreshEvaluationStatus(
+          false
         );
 
 
-        this.prizeStatus.set(
-          null
-        );
+        /* A bypassed participant still has an incomplete booth count, but
+           may already have evaluated and won a prize. Do not clear that
+           prize while its claim QR is being loaded. */
+        if (
+          this.evaluationStatus()
+            ?.wheel_spun
+        ) {
+          await this.refreshPrizeStatus(
+            false
+          );
+        }
+        else {
+          this.prizeStatus.set(
+            null
+          );
+
+          await this.updateClaimQrImage(
+            null
+          );
+        }
 
 
-        this.stopCompletionStatusRefresh();
+        /* Keep polling incomplete cards so an admin-authorized evaluation
+           bypass takes effect on the participant's open page immediately. */
+        this.startCompletionStatusRefresh();
       }
 
     }
@@ -1282,10 +1368,10 @@ export class Bingo
             participantId
           )}/evaluation/status`,
           {
-            headers: {
+            headers: participantSessionHeaders({
               Accept:
                 'application/json'
-            }
+            })
           }
         );
 
@@ -1313,6 +1399,17 @@ export class Bingo
             data.bingo_complete
           ),
 
+        evaluation_allowed:
+          Boolean(
+            data.evaluation_allowed
+            ?? data.bingo_complete
+          ),
+
+        evaluation_bypass_granted:
+          Boolean(
+            data.evaluation_bypass_granted
+          ),
+
 
         evaluation_completed:
           Boolean(
@@ -1335,6 +1432,23 @@ export class Bingo
             data.wheel_spun
           )
       });
+
+      if (
+        data.evaluation_bypass_granted
+        && !data.evaluation_completed
+        && !this.bypassRedirectStarted
+      ) {
+        this.bypassRedirectStarted = true;
+        await this.router.navigate(['/evaluation']);
+      }
+
+      if (
+        data.evaluation_bypass_granted
+        && data.evaluation_completed
+        && data.wheel_spun
+      ) {
+        void this.refreshPrizeStatus(true);
+      }
 
     }
     catch (
@@ -1405,10 +1519,10 @@ export class Bingo
             participantId
           )}/prize-status`,
           {
-            headers: {
+            headers: participantSessionHeaders({
               Accept:
                 'application/json'
-            }
+            })
           }
         );
 
@@ -1498,6 +1612,13 @@ export class Bingo
       });
 
 
+      void this.updateClaimQrImage(
+        data.claim_qr_value
+        ??
+        null
+      );
+
+
       /*
        * RELEASED:
        * physical prize already handed over.
@@ -1548,23 +1669,53 @@ export class Bingo
   claimQrImageUrl():
     string {
 
-    const qrValue =
-      this.prizeStatus()
-        ?.claimQrValue;
+    return this.claimQrImage();
+  }
 
 
-    if (!qrValue) {
-      return '';
+  private async updateClaimQrImage(
+    value:
+      string | null
+  ):
+    Promise<void> {
+
+    if (!value) {
+      this.claimQrSourceValue = '';
+      this.claimQrImage.set('');
+      return;
     }
 
 
-    return (
-      'https://api.qrserver.com/v1/create-qr-code/'
-      +
-      `?size=360x360&margin=12&data=${encodeURIComponent(
-        qrValue
-      )}`
-    );
+    if (
+      value === this.claimQrSourceValue
+      &&
+      this.claimQrImage()
+    ) {
+      return;
+    }
+
+
+    this.claimQrSourceValue = value;
+
+
+    try {
+      const image = await QRCode.toDataURL(
+        value,
+        {
+          width: 360,
+          margin: 2,
+          errorCorrectionLevel: 'M'
+        }
+      );
+
+      if (this.claimQrSourceValue === value) {
+        this.claimQrImage.set(image);
+      }
+    }
+    catch (error) {
+      console.error('Could not generate prize claim QR:', error);
+      this.claimQrImage.set('');
+    }
   }
 
 
@@ -1589,17 +1740,21 @@ export class Bingo
       setInterval(
         () => {
 
-          if (
-            this.totalCount() > 0
-            &&
-            this.completedCount()
-              >=
-            this.totalCount()
-          ) {
+          if (document.hidden) {
+            return;
+          }
 
-            void this.refreshEvaluationStatus(
-              true
-            );
+          void this.refreshEvaluationStatus(
+            true
+          );
+
+          if (
+            (
+              this.totalCount() > 0
+              && this.completedCount() >= this.totalCount()
+            )
+            || this.bypassFlowComplete()
+          ) {
 
 
             /*
@@ -1616,7 +1771,7 @@ export class Bingo
           }
 
         },
-        3000
+        20000
       );
   }
 
@@ -1656,6 +1811,10 @@ export class Bingo
         '/evaluation'
       ]
     );
+  }
+
+  isBypassedBooth(booth: BingoBoothItem): boolean {
+    return booth.status !== 'completed' && this.bypassFlowComplete();
   }
 
 
@@ -1704,6 +1863,10 @@ export class Bingo
   ):
     void {
 
+    if (this.isBypassedBooth(booth)) {
+      return;
+    }
+
     if (
       booth.status ===
       'completed'
@@ -1724,6 +1887,11 @@ export class Bingo
 
 
     this.scannedQrValue.set(
+      ''
+    );
+
+
+    this.manualBoothQr.set(
       ''
     );
 
@@ -1781,6 +1949,11 @@ export class Bingo
 
 
     this.scannedQrValue.set(
+      ''
+    );
+
+
+    this.manualBoothQr.set(
       ''
     );
 
@@ -2025,6 +2198,20 @@ export class Bingo
   }
 
 
+  submitManualBoothQr(): void {
+    const value = this.manualBoothQr().trim();
+
+    if (!value || this.handlingScan || this.isScanning()) {
+      return;
+    }
+
+    this.handlingScan = true;
+    this.scannedQrValue.set(value);
+    void this.stopCamera();
+    void this.submitScan();
+  }
+
+
   /*
    * =====================================================
    * BOOTH SCAN SUBMISSION
@@ -2078,13 +2265,13 @@ export class Bingo
             method:
               'POST',
 
-            headers: {
+            headers: participantSessionHeaders({
               'Content-Type':
                 'application/json',
 
               Accept:
                 'application/json'
-            },
+            }),
 
             body:
               JSON.stringify(
@@ -2244,6 +2431,33 @@ export class Bingo
             }". Please visit ${
               booth.booth_name
             } to stamp this badge.`
+        });
+
+
+        this.retryCamera();
+
+
+        return;
+      }
+
+
+      if (
+        data.result ===
+        'wrong_zone'
+      ) {
+
+        this.scanFeedback.set({
+
+          type:
+            'invalid',
+
+          title:
+            '⚠️ Wrong Zone!',
+
+          message:
+            data.message
+            ??
+            `This Wild Card only accepts booths from ${data.expected_zone ?? 'its assigned zone'}.`
         });
 
 

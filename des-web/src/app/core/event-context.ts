@@ -1,17 +1,49 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
+export interface EventAvailabilityStatus {
+  is_available: boolean;
+  reason?: string;
+  message?: string;
+  first_event_date?: string;
+  current_day?: any;
+}
+
 interface EventSettingsResponse {
   id?: number;
   status?: string;
   name?: string;
   message?: string;
+  availability?: EventAvailabilityStatus;
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class EventContextService {
+
+  async checkAvailability(): Promise<EventAvailabilityStatus> {
+    try {
+      const res = await fetch(`${environment.apiBaseUrl}/event/availability`, {
+        headers: { Accept: 'application/json' }
+      });
+      if (res.ok) {
+        return (await res.json()) as EventAvailabilityStatus;
+      }
+      const data = await res.json().catch(() => ({}));
+      return {
+        is_available: false,
+        reason: 'error',
+        message: data.message || 'Unable to check event availability.'
+      };
+    } catch {
+      return {
+        is_available: false,
+        reason: 'network_error',
+        message: 'Unable to connect to the event server.'
+      };
+    }
+  }
 
   private cachedEventId:
     number | null =

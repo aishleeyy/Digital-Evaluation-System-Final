@@ -1,5 +1,6 @@
 import {
   Component,
+  OnInit,
   signal
 } from '@angular/core';
 
@@ -16,8 +17,10 @@ import {
 } from '../../environments/environment';
 
 import {
-  EventContextService
+  EventContextService,
+  EventAvailabilityStatus
 } from '../core/event-context';
+import { participantSessionHeaders } from '../core/participant-session';
 
 
 const API_BASE =
@@ -90,7 +93,7 @@ interface ParticipantIdentityResponse {
     './welcome.scss'
   ]
 })
-export class Welcome {
+export class Welcome implements OnInit {
 
   protected readonly loading =
     signal<boolean>(
@@ -103,6 +106,11 @@ export class Welcome {
       null
     );
 
+  protected readonly availability =
+    signal<EventAvailabilityStatus | null>(
+      null
+    );
+
 
   constructor(
     private router:
@@ -111,6 +119,14 @@ export class Welcome {
     private eventContext:
       EventContextService
   ) {
+  }
+
+  async ngOnInit(): Promise<void> {
+    const status = await this.eventContext.checkAvailability();
+    this.availability.set(status);
+    if (!status.is_available && status.message) {
+      this.errorMessage.set(status.message);
+    }
   }
 
 
@@ -138,6 +154,14 @@ export class Welcome {
 
 
     try {
+
+      const avail = await this.eventContext.checkAvailability();
+      this.availability.set(avail);
+      if (!avail.is_available) {
+        this.errorMessage.set(avail.message || 'The event is currently unavailable.');
+        this.loading.set(false);
+        return;
+      }
 
       /*
        * Get the REAL currently-active
@@ -456,6 +480,14 @@ export class Welcome {
 
       participantName
     );
+
+
+    /* Entering through the Bingo registration flow always establishes a
+       digital participant, replacing any stale Plan B kiosk flag. */
+    localStorage.setItem(
+      'participation_mode',
+      'digital'
+    );
   }
 
 
@@ -474,13 +506,13 @@ export class Welcome {
         method:
           'POST',
 
-        headers: {
+        headers: participantSessionHeaders({
           'Content-Type':
             'application/json',
 
           Accept:
             'application/json'
-        },
+        }),
 
         body:
           JSON.stringify(

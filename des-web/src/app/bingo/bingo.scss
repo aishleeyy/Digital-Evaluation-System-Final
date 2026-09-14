@@ -792,6 +792,42 @@
 
 }
 
+.manual-qr-entry {
+    margin-top: 1rem;
+    padding: 0.9rem;
+    border: 1px solid #e7d5bd;
+    border-radius: 10px;
+    background: #fffaf2;
+
+    > span {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #725e50;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+
+    input {
+        min-width: 0;
+        flex: 1;
+        padding: 0.7rem 0.8rem;
+        border: 1px solid #dbc7ad;
+        border-radius: 8px;
+        font: inherit;
+        text-transform: uppercase;
+    }
+
+    button {
+        padding: 0.7rem 1rem;
+        border: 0;
+        border-radius: 8px;
+        background: #9c2424;
+        color: #fff;
+        font-weight: 800;
+        cursor: pointer;
+    }
+}
+
 
 @media (
     max-width: 640px
@@ -1666,10 +1702,8 @@
     text-shadow: 0 0 0.5px #043f25;
 }
 
-/* Mirror only the participant's camera preview. QR decoding still receives
-   the original camera frames from html5-qrcode. */
 :host ::ng-deep #qr-reader video {
-    transform: scaleX(-1) !important;
+    transform: none !important;
     scale: 1 !important;
 }
 
@@ -2084,7 +2118,7 @@
 }
 
 :host ::ng-deep #qr-reader video {
-    transform: scaleX(-1) !important;
+    transform: none !important;
     scale: 1 !important;
 }
 
@@ -2828,8 +2862,8 @@
 }
 
 @keyframes bingoCellReady {
-    from { opacity: 0; transform: translateY(8px) scale(0.9); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 480px) {
@@ -2863,31 +2897,306 @@
     }
 }
 
-/* Final cascade lock for the centered DOST header. */
-.bingo-header .dost-masthead {
-    width: min(100%, 760px);
-    margin-inline: auto;
-    display: grid;
-    grid-template-columns: clamp(58px, 7vw, 86px) minmax(0, 1fr);
-    align-items: center;
-    column-gap: clamp(0.65rem, 1.3vw, 1rem);
+/* Mobile layout lock: every item must occupy its complete grid track.
+   Keep this after the legacy responsive blocks and reveal animations. */
+@media (max-width: 760px) {
+    .bingo-main .bingo-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: stretch;
+        justify-items: stretch;
+        animation: none;
+        transform: none;
+    }
+
+    .bingo-main .bingo-cell,
+    .bingo-main .bingo-cell.completed,
+    .bingo-main .bingo-cell.wildcard.completed {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        justify-self: stretch;
+        align-self: stretch;
+        animation: none;
+        transform: none !important;
+    }
+
+    .bingo-main .bingo-cell:last-child:nth-child(3n + 1) {
+        grid-column: 2;
+    }
 }
 
-.bingo-header .dost-mark { width: 100%; max-width: 86px; justify-self: end; }
-.bingo-header .dost-brand-copy { width: 100%; max-width: 590px; justify-items: center; text-align: center; }
-.bingo-header .dost-brand-copy > strong,
-.bingo-header .dost-theme-line,
-.bingo-header .dost-mission-line { width: 100%; margin-inline: auto; text-align: center; }
+/* Final responsive masthead lock. The mark and department name share one
+   centered horizontal row, with both supporting lines centered beneath it. */
+.bingo-header .dost-masthead {
+    width: min(100%, 1200px);
+    margin-inline: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    text-align: center;
+}
 
-@media (max-width: 600px) {
+.bingo-header .dost-name-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.65rem, 1.25vw, 1rem);
+}
+
+.bingo-header .dost-logo-button {
+    display: block;
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    line-height: 0;
+    cursor: pointer;
+}
+
+.bingo-header .dost-name-row .dost-mark {
+    width: clamp(58px, 6vw, 86px);
+    max-width: none;
+}
+
+.bingo-header .dost-name-row > strong {
+    min-width: 0;
+    font-family: var(--font-display, Arial, sans-serif);
+    font-size: clamp(1.05rem, 3vw, 2.65rem);
+    font-weight: 950;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.bingo-header .dost-brand-copy {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    justify-items: center;
+    text-align: center;
+}
+
+.bingo-header .dost-theme-line,
+.bingo-header .dost-mission-line {
+    width: 100%;
+    max-width: none;
+    margin-inline: auto;
+    text-align: center;
+}
+
+@media (max-width: 760px) {
     .bingo-header .dost-masthead {
-        grid-template-columns: clamp(48px, 15vw, 66px) minmax(0, 1fr);
-        column-gap: 0.5rem;
-        padding-inline: 0.2rem;
+        width: min(100%, 620px);
+        padding-inline: clamp(0.25rem, 2vw, 0.75rem);
     }
-    .bingo-header .dost-brand-copy > strong {
-        max-width: none;
-        font-size: clamp(0.72rem, 3.8vw, 1rem);
-        line-height: 0.98;
+
+    .bingo-header .dost-name-row {
+        gap: clamp(0.35rem, 1.8vw, 0.65rem);
+    }
+
+    .bingo-header .dost-name-row .dost-mark {
+        width: clamp(42px, 11vw, 62px);
+    }
+
+    .bingo-header .dost-name-row > strong {
+        max-width: min(78vw, 500px);
+        font-size: clamp(0.72rem, 3.65vw, 1.15rem);
+        line-height: 1.05;
+        white-space: normal;
+    }
+
+    .bingo-header .dost-theme-line {
+        font-size: clamp(0.58rem, 2.8vw, 0.84rem);
+        line-height: 1.12;
+    }
+
+    .bingo-header .dost-mission-line {
+        font-size: clamp(0.48rem, 2.25vw, 0.68rem);
+        line-height: 1.2;
+    }
+}
+
+.participant-code-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(35, 17, 15, 0.68);
+    backdrop-filter: blur(5px);
+}
+
+.participant-code-modal {
+    position: relative;
+    width: min(100%, 420px);
+    padding: 2rem;
+    border: 1px solid #e6c794;
+    border-radius: 18px;
+    background: #fffaf1;
+    text-align: center;
+    box-shadow: 0 24px 70px rgba(30, 12, 10, 0.34);
+
+    > span {
+        color: #9c2424;
+        font-size: 0.72rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+    }
+
+    h2 {
+        margin: 0.55rem 0;
+        color: #671113;
+        font-family: var(--font-display, Arial, sans-serif);
+        font-size: clamp(2rem, 9vw, 3.4rem);
+        letter-spacing: 0.12em;
+    }
+
+    p {
+        margin: 0;
+        color: #6f5c50;
+        line-height: 1.5;
+    }
+}
+
+.participant-code-close {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: #f1e4d4;
+    color: #671113;
+    font-size: 1.35rem;
+    cursor: pointer;
+}
+
+/* RSTW 2026 rubber-stamp overlay for completed booths. */
+.bingo-main .completed-stamp {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    z-index: 4;
+    width: 102%;
+    height: 102%;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: translate(-50%, -50%) rotate(-8deg);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+}
+
+.bingo-main .completed-stamp::before,
+.bingo-main .completed-stamp::after {
+    display: none;
+}
+
+.bingo-main .completed-stamp img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+}
+
+.bingo-main .bingo-cell.completed .booth-logo,
+.bingo-main .bingo-cell.completed .default-booth-logo {
+    opacity: 0.38;
+}
+
+.bingo-main .bingo-cell.bypassed .booth-logo,
+.bingo-main .bingo-cell.bypassed .default-booth-logo {
+    opacity: 0.3;
+}
+
+.bingo-main .bingo-cell.bypassed {
+    cursor: default;
+}
+
+.bingo-main .bypass-stamp {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    z-index: 4;
+    width: 84%;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    transform: translate(-50%, -50%) rotate(-9deg);
+    border: clamp(3px, 0.42vw, 6px) solid rgba(164, 18, 22, 0.92);
+    border-radius: 50%;
+    color: rgba(164, 18, 22, 0.95);
+    font-family: Impact, var(--font-display, Arial, sans-serif);
+    mix-blend-mode: multiply;
+    pointer-events: none;
+}
+
+.bingo-main .bypass-stamp::before {
+    content: '';
+    position: absolute;
+    inset: 7%;
+    border: clamp(1px, 0.2vw, 3px) solid currentColor;
+    border-radius: 50%;
+    opacity: 0.9;
+}
+
+.bingo-main .bypass-stamp::after {
+    content: '';
+    position: absolute;
+    inset: -1%;
+    border: 1px dashed currentColor;
+    border-radius: 50%;
+    opacity: 0.45;
+}
+
+.bingo-main .bypass-stamp span {
+    position: relative;
+    z-index: 1;
+    width: 112%;
+    padding: 0.2em 0.15em 0.16em;
+    border: clamp(2px, 0.28vw, 4px) solid currentColor;
+    background: rgba(255, 250, 241, 0.88);
+    font-size: clamp(0.66rem, 1.8vw, 1.25rem);
+    font-weight: 900;
+    letter-spacing: 0.055em;
+    line-height: 1.1;
+    text-align: center;
+    text-shadow: 0.5px 0 currentColor;
+}
+
+.bingo-main .bypass-stars {
+    position: absolute;
+    left: 50%;
+    z-index: 1;
+    width: 58%;
+    transform: translateX(-50%);
+    font-family: Arial, sans-serif;
+    font-size: clamp(0.32rem, 0.85vw, 0.62rem);
+    font-style: normal;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-align: center;
+}
+
+.bingo-main .bypass-stars-top {
+    top: 20%;
+}
+
+.bingo-main .bypass-stars-bottom {
+    bottom: 20%;
+}
+
+@media (max-width: 760px) {
+    .bingo-main .completed-stamp {
+        width: 106%;
+        height: 106%;
     }
 }
