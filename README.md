@@ -1,5 +1,11 @@
 # DOST RSTW 2026 — Digital Booth Passport System (DES)
 
+**Setting up on another computer:** start with
+[Portable Event Deployment](deploy/PORTABLE_DEPLOYMENT.md), including its new-database
+initialization steps. That guide covers the production Docker stack and offline
+HTTPS camera setup. The native development instructions below include historical
+details; do not use the development servers for the 800-participant event.
+
 This is the primary reference for installing, configuring, running, and deploying the DES system.
 Development history and the detailed reasoning behind specific decisions are preserved in
 `README_CHECKPOINT.md`, `README_CHECKPOINT2.md`, and `README_CHECKPOINT3.md` at the project root —
@@ -11,7 +17,7 @@ this README is the one you actually need to get the system running.
 
 ## 1. Project Requirements
 
-- **PHP 8.3+** with the `sqlite3` extension (or swap to MySQL/PostgreSQL, see §4)
+- **PHP 8.4.1+** with the `sqlite3` extension (or swap to MySQL/PostgreSQL, see §4)
 - **Composer 2.x**
 - **Node.js** v22.22.3+, v24.15+, or v26+ (Angular CLI's minimum — check with `node -v`)
 - **npm** (ships with Node)

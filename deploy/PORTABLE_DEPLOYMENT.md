@@ -38,7 +38,25 @@ The startup creates an offline certificate for `EVENT_HOST`. Enroll each phone
 at `http://EVENT_HOST:8081/offline-setup.html`, then open the camera-enabled
 event site at `https://EVENT_HOST:8443`.
 
-## Normal controls
+## Initialize a new installation
+
+After the containers start for the first time, run these commands from `rstw2026`
+to create the demo administrator, event, booths, prizes, and updated evaluation form:
+
+```text
+docker compose --env-file .env.docker exec api php artisan db:seed --force
+docker compose --env-file .env.docker exec api php artisan db:seed --class=EvaluationQuestionSeeder --force
+```
+
+Use these commands only for a new database: the seeders reset the demo admin's
+password and replace evaluation question configuration. The initial demo login is
+`admin@dost.gov.ph` / `password`; change it before sharing the event network.
+In Admin, confirm the event dates, open the appropriate event day, and start the
+event before trying participant registration. The seeded event dates are demo
+dates; evaluation choices currently use the approved temporary October 1–3, 2026
+schedule. Existing participant records and uploaded images are not included in Git.
+
+## Daily controls
 
 Start or rebuild:
 

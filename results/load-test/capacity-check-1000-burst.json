@@ -1,0 +1,49 @@
+{
+  "runId": "5d30459f-f8fd-43ef-be8d-f20742073279",
+  "base": "http://127.0.0.1:9080/api",
+  "eventId": 1,
+  "users": 1000,
+  "concurrency": 1000,
+  "rounds": 3,
+  "soakSeconds": 0,
+  "registered": 1000,
+  "uniqueCodes": 1000,
+  "workflowErrors": 0,
+  "seconds": 28.32,
+  "registrationSeconds": 9.934040209,
+  "summary": {
+    "register": {
+      "requests": 1000,
+      "errors": 0,
+      "p50_ms": 4863,
+      "p95_ms": 9370,
+      "p99_ms": 9773,
+      "max_ms": 9873
+    },
+    "generate": {
+      "requests": 1000,
+      "errors": 0,
+      "p50_ms": 8,
+      "p95_ms": 10,
+      "p99_ms": 83,
+      "max_ms": 101
+    },
+    "card": {
+      "requests": 3000,
+      "errors": 0,
+      "p50_ms": 1162,
+      "p95_ms": 5979,
+      "p99_ms": 6036,
+      "max_ms": 6148
+    },
+    "status": {
+      "requests": 3000,
+      "errors": 0,
+      "p50_ms": 135,
+      "p95_ms": 231,
+      "p99_ms": 486,
+      "max_ms": 6050
+    }
+  },
+  "failures": []
+}

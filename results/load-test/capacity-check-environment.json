@@ -1,0 +1,16 @@
+{
+  "source_commit": "24b969f",
+  "environment": "Local development Mac; Nginx + PHP 8.5 FPM + isolated SQLite; load generator on same machine",
+  "php_workers": 16,
+  "worker_start": 8,
+  "registration_queue_rate_per_second": 100,
+  "workflow_concurrency": 100,
+  "burst_concurrency": 1000,
+  "soak_seconds": 120,
+  "limitations": [
+    "Not the Windows i5/8 GB laptop or event Wi-Fi",
+    "No physical camera/QR or prize processing load test",
+    "Two-minute polling run, not full-day endurance test",
+    "Compose uses 16 PHP workers, whereas the standalone API image default is 48"
+  ]
+}

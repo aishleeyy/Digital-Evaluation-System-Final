@@ -1,0 +1,24 @@
+[
+  {
+    "device": "desktop",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "cardReadyMs": 199,
+    "javascriptErrors": [],
+    "failedResponses": 0,
+    "horizontalOverflow": false
+  },
+  {
+    "device": "mobile",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "cardReadyMs": 128,
+    "javascriptErrors": [],
+    "failedResponses": 0,
+    "horizontalOverflow": false
+  }
+]
