@@ -869,6 +869,9 @@
                             previewLogoUrl()
                         ) {
 
+                            <button type="button" class="btn-edit-image" (click)="beginImageEdit()"
+                                [disabled]="isSubmitting()">Edit Image</button>
+
                             <button
                                 type="button"
 
@@ -895,62 +898,50 @@
 
                     </div>
 
-                    @if (
-                        cropSourceUrl()
-                    ) {
-
-                    <div class="crop-editor">
-
-                        <strong>Edit circular photo crop</strong>
-
-                        <label>
-                            Horizontal position
-                            <input
-                                type="range"
-                                min="0"
-                                max="100"
-                                [ngModel]="cropX()"
-                                (ngModelChange)="cropX.set(+$event)"
-                            />
-                        </label>
-
-                        <label>
-                            Vertical position
-                            <input
-                                type="range"
-                                min="0"
-                                max="100"
-                                [ngModel]="cropY()"
-                                (ngModelChange)="cropY.set(+$event)"
-                            />
-                        </label>
-
-                        <label>
-                            Zoom
-                            <input
-                                type="range"
-                                min="1"
-                                max="3"
-                                step="0.05"
-                                [ngModel]="cropZoom()"
-                                (ngModelChange)="cropZoom.set(+$event)"
-                            />
-                        </label>
-
-                        <button
-                            type="button"
-                            class="btn-apply-crop"
-                            (click)="applyImageCrop()"
-                        >
-                            Apply Square Crop
-                        </button>
-
-                        <small>
-                            The saved square image will fill the fixed circle on participant Bingo cards.
-                        </small>
-
+                    <div class="bingo-image-preview">
+                        <strong>Bingo card preview</strong>
+                        <div class="preview-bingo-cell">
+                            <div class="preview-stamp">
+                                @if (cropPreviewUrl() || previewLogoUrl()) {
+                                    <img [src]="cropPreviewUrl() || previewLogoUrl()" alt="Booth image as shown on the bingo card" />
+                                } @else { <span>Image</span> }
+                            </div>
+                            <strong>{{ boothName() || 'Booth name' }}</strong>
+                            <span>{{ selectedZone() || 'Assigned zone' }}</span>
+                        </div>
+                        <small>The same circular image crop appears on participant bingo cards.</small>
                     </div>
-
+                    @if (cropSourceUrl()) {
+                        <div class="crop-editor" [attr.aria-busy]="cropLoading()">
+                            <strong>Adjust booth image</strong>
+                            @if (cropLoading()) { <small>Loading image…</small> }
+                            @if (cropError()) { <small class="image-error" role="alert">{{ cropError() }}</small> }
+                            <label>Image fit
+                                <select [ngModel]="cropFit()" (ngModelChange)="cropFit.set($event); updateCropPreview()">
+                                    <option value="cover">Fill circle</option>
+                                    <option value="contain">Fit image inside square</option>
+                                </select>
+                            </label>
+                            <label>Zoom · {{ cropZoom().toFixed(2) }}×
+                                <input aria-label="Image zoom" type="range" min="0.5" max="3" step="0.05"
+                                    [ngModel]="cropZoom()" (ngModelChange)="cropZoom.set(+$event); updateCropPreview()" />
+                            </label>
+                            <label>Horizontal position
+                                <input aria-label="Horizontal image position" type="range" min="0" max="100"
+                                    [ngModel]="cropX()" (ngModelChange)="cropX.set(+$event); updateCropPreview()" />
+                            </label>
+                            <label>Vertical position
+                                <input aria-label="Vertical image position" type="range" min="0" max="100"
+                                    [ngModel]="cropY()" (ngModelChange)="cropY.set(+$event); updateCropPreview()" />
+                            </label>
+                            <div class="crop-actions">
+                                <button type="button" class="btn-edit-image" (click)="resetImageAdjustments()">Reset</button>
+                                <button type="button" class="btn-edit-image" (click)="cancelImageEdit()">Cancel adjustments</button>
+                                <button type="button" class="btn-apply-crop" [disabled]="cropLoading() || !!cropError() || isSubmitting()"
+                                    (click)="applyImageCrop()">Apply adjustments</button>
+                            </div>
+                            <small>Adjustments are also applied when you save the booth. The circle clips the image corners; zoom out for more space.</small>
+                        </div>
                     }
 
                 </div>
@@ -980,7 +971,7 @@
                 class="btn-primary"
 
                 [disabled]="
-                    isSubmitting()
+                    isSubmitting() || cropLoading() || !!cropError()
                 "
 
                 (click)="

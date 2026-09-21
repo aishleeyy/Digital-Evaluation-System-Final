@@ -652,3 +652,26 @@
     color:
         var(--rstw-ink-muted);
 }
+
+/* Stable column geometry on every visitor page, including the final page. */
+.visitor-table {
+    table-layout: fixed;
+    min-width: 620px;
+
+    th:nth-child(1) { width: 44%; }
+    th:nth-child(2) { width: 22%; }
+    th:nth-child(3) { width: 18%; }
+    th:nth-child(4) { width: 16%; }
+
+    tbody tr { height: 64px; }
+    th, td { vertical-align: middle; text-align: left; }
+    td:first-child strong {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+        line-height: 20px;
+    }
+}
+.visitor-table-wrapper { min-height: 684px; }

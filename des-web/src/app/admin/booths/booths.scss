@@ -1529,3 +1529,85 @@
         width: 100%;
     }
 }
+
+.btn-edit-image {
+    border: 1px solid #d6c6b5;
+    border-radius: 7px;
+    padding: 0.5rem 0.8rem;
+    background: #fff;
+    color: #721b1c;
+    cursor: pointer;
+    font-weight: 700;
+}
+.bingo-image-preview {
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 18px;
+    border-radius: 12px;
+    background: #f2efe4;
+    text-align: center;
+}
+.preview-bingo-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 210px;
+    max-width: 100%;
+    padding: 20px 14px;
+    border: 1px solid #e5decd;
+    border-radius: 15px;
+    background: #fffdf7;
+    box-shadow: 0 4px 12px #342e2010;
+    color: #29372d;
+    strong { overflow-wrap: anywhere; font-size: 14px; }
+    > span { font-size: 12px; color: #756d60; }
+}
+.preview-stamp {
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #fff;
+    flex: 0 0 auto;
+    img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+}
+.bingo-image-preview > small { color: #756d60; font-size: 12px; }
+.crop-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.crop-editor select { width: 100%; min-width: 0; padding: 8px; border: 1px solid #d6c6b5; border-radius: 6px; }
+.crop-editor .image-error { color: #a31b24; }
+
+/* Keep image controls and save actions reachable on short screens. */
+.modal-card {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+}
+.modal-actions {
+    position: sticky;
+    bottom: -1.5rem;
+    z-index: 2;
+    padding-block: 12px;
+    background: #fff;
+    border-top: 1px solid #e8dac5;
+}
+
+@media (max-width: 620px) {
+    .crop-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .crop-editor label:first-of-type { grid-column: 1 / -1; }
+    .bingo-image-preview { padding: 10px; gap: 8px; }
+    .preview-bingo-cell {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr);
+        padding: 12px;
+        text-align: left;
+        gap: 4px 12px;
+    }
+    .preview-stamp { width: 80px; height: 80px; grid-row: span 2; }
+    .preview-bingo-cell strong { align-self: end; font-size: 12px; }
+    .preview-bingo-cell > span { align-self: start; }
+}

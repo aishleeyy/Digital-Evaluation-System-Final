@@ -62,9 +62,9 @@ class EvaluationQuestionSeeder extends Seeder
                 'type' => 'choice',
 
                 'options' => [
-                    'Day 1 (October 1, 2026)',
-                    'Day 2 (October 2, 2026)',
-                    'Day 3 (October 3, 2026)',
+                    'Day 1 (October 26, 2026)',
+                    'Day 2 (October 27, 2026)',
+                    'Day 3 (October 28, 2026)',
                 ],
 
                 'allow_other' => false,
@@ -363,7 +363,7 @@ class EvaluationQuestionSeeder extends Seeder
         }
 
 
-        $dates = ['Day 1 (October 1, 2026)', 'Day 2 (October 2, 2026)', 'Day 3 (October 3, 2026)'];
+        $dates = ['Day 1 (October 26, 2026)', 'Day 2 (October 27, 2026)', 'Day 3 (October 28, 2026)'];
         foreach (\Illuminate\Support\Facades\DB::table('evaluation_questions')->where('event_id', $event->id)->where('question', 'Date of Visit')->where('is_active', true)->get() as $date) {
             $program = \Illuminate\Support\Facades\DB::table('evaluation_questions')->where('event_id', $date->event_id)
                 ->where('question', 'Event/Program Attended/Visited')->where('is_active', true)->first();

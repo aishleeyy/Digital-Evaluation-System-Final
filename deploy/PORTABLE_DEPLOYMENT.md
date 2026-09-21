@@ -53,7 +53,7 @@ password and replace evaluation question configuration. The initial demo login i
 `admin@dost.gov.ph` / `password`; change it before sharing the event network.
 In Admin, confirm the event dates, open the appropriate event day, and start the
 event before trying participant registration. The seeded event dates are demo
-dates; evaluation choices currently use the approved temporary October 1–3, 2026
+dates; evaluation choices currently use the approved October 26–28, 2026
 schedule. Existing participant records and uploaded images are not included in Git.
 
 ## Daily controls
