@@ -11,6 +11,18 @@ class EnsureSystemOperational
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if (!$request->isMethod('GET') && !$request->isMethod('HEAD')) {
+            return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $next) {
+                // Concurrent participants share this lock; reset waits for in-flight operations.
+                Event::query()->orderBy('id')->sharedLock()->get();
+                return $this->operational($request, $next);
+            });
+        }
+        return $this->operational($request, $next);
+    }
+
+    private function operational(Request $request, Closure $next): Response
+    {
         $event = Event::query()
             ->where('status', 'active')
             ->first()

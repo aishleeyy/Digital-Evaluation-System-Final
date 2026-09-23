@@ -85,10 +85,11 @@ Route::post(
 */
 
 Route::middleware(
-    'auth:sanctum'
+    ['auth:sanctum', \App\Http\Middleware\ProtectEventSetup::class, \App\Http\Middleware\RecordOperation::class]
 )
     ->group(
         function () {
+            Route::post('/admin/system-reset', \App\Http\Controllers\Api\SystemResetController::class)->middleware('throttle:5,1');
 
             /*
             |--------------------------------------------------------------------------
@@ -405,6 +406,7 @@ Route::middleware(
                         'daily-summary',
                         'evaluation-summary',
                         'evaluation-responses',
+                        'activity-log',
                     ]
                 )
                 ->whereIn(
@@ -765,7 +767,7 @@ Route::middleware(
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('system.operational')->group(function () {
+Route::middleware(['system.operational', \App\Http\Middleware\RecordOperation::class])->group(function () {
 
 Route::post(
     '/scan/verify',

@@ -1,3 +1,6 @@
+@if (setupLock.locked()) {
+  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
+}
 <div class="view-header">
     <h1>Event Day History</h1>
     <p>
@@ -58,7 +61,7 @@
                                     <button class="btn-reopen" (click)="requestReopen(day)">
                                         Reopen
                                     </button>
-                                    <button class="btn-delete" (click)="requestDelete(day)">
+                                    <button [disabled]="setupLock.locked()" class="btn-delete" (click)="requestDelete(day)">
                                         Delete
                                     </button>
                                 </div>
@@ -132,7 +135,7 @@
                 <button class="btn-cancel" [disabled]="busy()" (click)="cancelDelete()">
                     Cancel
                 </button>
-                <button class="btn-confirm-delete" [disabled]="busy()" (click)="confirmDelete()">
+                <button class="btn-confirm-delete" [disabled]="setupLock.locked() || (busy())" (click)="confirmDelete()">
                     {{ busy() ? 'Deleting...' : 'Yes, Delete Archived Day' }}
                 </button>
             </div>

@@ -1634,6 +1634,21 @@ export class Participants
     );
 
 
+    if (qrValue.trim().toUpperCase().startsWith('RSTW-PARTICIPANT:')) {
+      try {
+        const code = qrValue.trim().slice('RSTW-PARTICIPANT:'.length).trim().toUpperCase();
+        if (!code) { this.prizeScannerError.set('This QR does not contain a participant code.'); return; }
+        await this.stopPrizeClaimCamera();
+        this.lookupCode.set(code);
+        await this.checkParticipant();
+        await this.closePrizeClaimScanner();
+      } finally {
+        this.handlingPrizeScan = false;
+        this.prizeScannerBusy.set(false);
+      }
+      return;
+    }
+
     try {
 
       const response =

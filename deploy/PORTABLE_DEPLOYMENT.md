@@ -38,23 +38,60 @@ The startup creates an offline certificate for `EVENT_HOST`. Enroll each phone
 at `http://EVENT_HOST:8081/offline-setup.html`, then open the camera-enabled
 event site at `https://EVENT_HOST:8443`.
 
-## Initialize a new installation
+## Included event data
 
-After the containers start for the first time, run these commands from `rstw2026`
-to create the demo administrator, event, booths, prizes, and updated evaluation form:
+New Docker installations automatically restore `des-api/database/event-setup/`.
+This package includes the current 38 booths (including booth numbers, zones, QR
+codes, status, and images), 3 event days, 16 evaluation questions with visit dates
+and program filtering, required-booth selection, event settings, and 6 prizes.
+The files in the package are configuration data; participant histories, accounts,
+sessions, authorization QR secrets, and `.env` passwords are not published.
+
+A new administrator is generated on the destination computer. Read its local login:
 
 ```text
-docker compose --env-file .env.docker exec api php artisan db:seed --force
-docker compose --env-file .env.docker exec api php artisan db:seed --class=EvaluationQuestionSeeder --force
+docker compose --env-file .env.docker exec api cat storage/app/setup-credentials.txt
 ```
 
-Use these commands only for a new database: the seeders reset the demo admin's
-password and replace evaluation question configuration. The initial demo login is
-`admin@dost.gov.ph` / `password`; change it before sharing the event network.
-In Admin, confirm the event dates, open the appropriate event day, and start the
-event before trying participant registration. The seeded event dates are demo
-dates; evaluation choices currently use the approved October 26–28, 2026
-schedule. Existing participant records and uploaded images are not included in Git.
+Startup preserves existing databases and existing administrators. It also restores
+missing packaged images when a Docker volume hides the image files from the build.
+Do not run the old demo BoothSeeder or EvaluationQuestionSeeder after restoring:
+they would replace parts of the shared configuration.
+
+The snapshot preserves the current operational event dates and launch state. The
+Date of Visit question uses October 26–28, 2026. Confirm operational event days in
+Admin before using the system for a real event.
+
+## Windows development setup without Docker
+
+Install PHP 8.4.1+ with the extensions Composer requests, Composer 2, and a supported
+Node version (22.22.3+ in the Node 22 line). Download/clone this repository while
+internet is available, then double-click `setup-local.cmd`. This installs locked
+PHP/JavaScript dependencies, migrates the database, and restores the bundled data.
+
+If the other laptop already has an incomplete/demo database, open Command Prompt
+in the repository and run:
+
+```text
+setup-local.cmd -NewCopy
+```
+
+This creates a separate SQLite database and saves the previous `.env` alongside it
+as `.env.before-shared-<timestamp>`. It does not delete the old database. Close any
+running backend before switching databases. The setup then loads the full bundled
+configuration into the new copy. Read `des-api/storage/app/setup-credentials.txt`
+for its generated administrator login, then run `run-local.cmd` and open
+`http://127.0.0.1:4200`. These are development servers; use the production stack for
+the event load.
+
+On a fresh macOS/Linux development checkout, run `sh deploy/setup-local.sh`.
+
+## Refresh the shared configuration before another handoff
+
+After changes in Admin, run `php artisan event:export-setup` inside `des-api` and
+commit `database/event-setup/` to GitHub. Database edits do not automatically change
+Git files. The export includes the current program grouping and booth numbers and
+fails if a referenced booth image cannot be found.
 
 ## Daily controls
 

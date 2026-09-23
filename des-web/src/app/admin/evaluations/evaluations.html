@@ -1,3 +1,6 @@
+@if (setupLock.locked()) {
+  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
+}
 <div class="view-header">
 
   <div>
@@ -16,7 +19,7 @@
   </div>
 
   <div class="header-actions">
-    <button
+    <button [disabled]="setupLock.locked()"
       class="primary add-question-button"
       type="button"
       (click)="startAdd()"
@@ -541,9 +544,9 @@
         class="primary"
         type="button"
 
-        [disabled]="
+        [disabled]="setupLock.locked() || (
           saving()
-        "
+        )"
 
         (click)="
           saveQuestion()
@@ -608,8 +611,8 @@
               <td>{{ question.is_active ? 'Active' : 'Inactive' }}</td>
               <td>
                 <div class="question-actions">
-                  <button class="mini-btn" type="button" (click)="edit(question)">Edit</button>
-                  <button class="mini-btn danger" type="button" (click)="deleteQuestion(question)">Delete</button>
+                  <button [disabled]="setupLock.locked()" class="mini-btn" type="button" (click)="edit(question)">Edit</button>
+                  <button [disabled]="setupLock.locked()" class="mini-btn danger" type="button" (click)="deleteQuestion(question)">Delete</button>
                 </div>
               </td>
             </tr>

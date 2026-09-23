@@ -1,10 +1,16 @@
 # DOST RSTW 2026 — Digital Booth Passport System (DES)
 
-**Setting up on another computer:** start with
-[Portable Event Deployment](deploy/PORTABLE_DEPLOYMENT.md), including its new-database
-initialization steps. That guide covers the production Docker stack and offline
-HTTPS camera setup. The native development instructions below include historical
-details; do not use the development servers for the 800-participant event.
+**Setting up on another computer:** the repository now includes the current event
+configuration and booth images. On Windows, run `setup-local.cmd`, then
+`run-local.cmd`. If the laptop already has incomplete/demo data, run
+`setup-local.cmd -NewCopy` to preserve that database and create a complete new copy.
+The generated admin login is in `des-api/storage/app/setup-credentials.txt`.
+Install PHP 8.4.1+, Composer, and Node first; setup needs internet to install dependencies.
+
+For production Docker setup and offline HTTPS camera access, use
+[Portable Event Deployment](deploy/PORTABLE_DEPLOYMENT.md). New Docker databases load
+the same bundled configuration automatically. The older native-development notes
+below include historical details; the portable guide is authoritative for handoff.
 
 This is the primary reference for installing, configuring, running, and deploying the DES system.
 Development history and the detailed reasoning behind specific decisions are preserved in
@@ -118,13 +124,13 @@ cd des-api
 php artisan migrate
 ```
 
-To also seed a demo admin account, demo booths, and Day 1/2/3 rows for a demo event:
+To restore the bundled current event configuration into an empty database:
 
 ```bash
 php artisan migrate --seed
 ```
 
-Seeded admin login: `admin@dost.gov.ph` / `password` — **change this before any real event.**
+The new local admin login is generated in `storage/app/setup-credentials.txt`. Existing event data and admin accounts are preserved.
 
 ---
 

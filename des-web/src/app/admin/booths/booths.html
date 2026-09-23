@@ -1,3 +1,6 @@
+@if (setupLock.locked()) {
+  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
+}
 <div class="view-header">
 
     <div>
@@ -14,7 +17,7 @@
     </div>
 
 
-    <button
+    <button [disabled]="setupLock.locked()"
         class="btn-primary"
         (click)="openAddModal()"
     >
@@ -381,7 +384,7 @@
                         <!-- Actions -->
                         <td class="text-right">
 
-                            <button
+                            <button [disabled]="setupLock.locked()"
                                 class="btn-action-text"
 
                                 (click)="
@@ -396,7 +399,7 @@
                             </button>
 
 
-                            <button
+                            <button [disabled]="setupLock.locked()"
                                 class="
                                     btn-action-text
                                     btn-danger
@@ -970,9 +973,9 @@
             <button
                 class="btn-primary"
 
-                [disabled]="
+                [disabled]="setupLock.locked() || (
                     isSubmitting() || cropLoading() || !!cropError()
-                "
+                )"
 
                 (click)="
                     saveBooth()

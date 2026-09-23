@@ -44,3 +44,6 @@ yarn-error.log*
 .codex/
 *.code-workspace
 /des-api/storage/framework/sessions/
+
+# Generated administrator credentials stay on the destination computer
+/des-api/storage/app/setup-credentials.txt

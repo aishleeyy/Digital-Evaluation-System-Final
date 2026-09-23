@@ -442,7 +442,9 @@ class SystemLaunchService
 
         $invalidPrizes = $activePrizes->filter(fn (Prize $prize) =>
             trim((string) $prize->name) === ''
-            || (int) $prize->probability_weight < 1
+            || $prize->is_unlimited
+            || $prize->current_inventory < 0
+            || $prize->current_inventory > $prize->initial_inventory
             || !in_array(
                 $prize->type,
                 [
@@ -467,7 +469,7 @@ class SystemLaunchService
             $issues[] = $this->issue(
                 'prizes_unavailable',
                 'Prizes & Wheel',
-                'No configured prize is currently available; add inventory or enable an unlimited result.',
+                'No configured prize is currently available; add a finite inventory quantity, including for Thank You outcomes.',
                 '/admin/prizes'
             );
         }

@@ -1,575 +1,135 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
 import { environment } from '../../../environments/environment';
 import { EventContextService } from '../../core/event-context';
+import { EventSetupLock } from '../../core/event-setup-lock';
 
 const API_BASE = environment.apiBaseUrl;
-
 type PrizeType = 'actual' | 'thank_you';
-
-interface PrizeRow {
-  id: number;
-  event_id: number;
-
+interface PrizeForm {
   name: string;
-  description: string | null;
-
+  description: string;
   type: PrizeType;
-
   initial_inventory: number;
   current_inventory: number;
-
-  is_unlimited: boolean;
-
-  probability_weight: number;
-  probability_percent: number;
-
   is_active: boolean;
   sort_order: number;
-
+}
+interface PrizeRow extends Omit<PrizeForm, 'description'> {
+  id: number;
+  event_id: number;
+  description: string | null;
+  probability_percent: number;
   available: boolean;
   claimed: number;
 }
 
-interface PrizeForm {
-  name: string;
-  description: string;
-
-  type: PrizeType;
-
-  initial_inventory: number;
-  current_inventory: number;
-
-  is_unlimited: boolean;
-
-  probability_weight: number;
-  is_active: boolean;
-
-  sort_order: number;
-}
-
 @Component({
-  selector: 'app-admin-prizes',
-
-  standalone: true,
-
-  imports: [
-    CommonModule,
-    FormsModule,
-  ],
-
-  templateUrl: './prizes.html',
-  styleUrls: ['./prizes.scss'],
+  selector: 'app-admin-prizes', standalone: true, imports: [CommonModule, FormsModule],
+  templateUrl: './prizes.html', styleUrls: ['./prizes.scss'],
 })
 export class Prizes implements OnInit {
-
+  readonly setupLock = inject(EventSetupLock);
+  private readonly eventContext = inject(EventContextService);
   prizes = signal<PrizeRow[]>([]);
-
-  eventId = signal(1);
-
+  eventId = signal(0);
   loading = signal(true);
   saving = signal(false);
-
   editingId = signal<number | null>(null);
-
   prizeModalOpen = signal(false);
-
   error = signal<string | null>(null);
   success = signal<string | null>(null);
+  form: PrizeForm = this.emptyForm();
 
-  form: PrizeForm = this.createEmptyForm();
-
-  constructor(
-    private eventContext: EventContextService
-  ) {
-  }
-
-  ngOnInit(): void {
-    void this.bootstrap();
-  }
-
+  ngOnInit(): void { void this.bootstrap(); }
   private async bootstrap(): Promise<void> {
-    this.loading.set(true);
-
     try {
-      const activeEventId =
-        await this.eventContext.getActiveEventId();
-
-      this.eventId.set(activeEventId);
-
+      await this.setupLock.refresh();
+      this.eventId.set(await this.eventContext.getActiveEventId());
       await this.load();
-    } catch (error) {
-      console.error(error);
-
-      this.error.set(
-        'Unable to initialize Prize Management.'
-      );
-    } finally {
-      this.loading.set(false);
-    }
+    } catch (error) { this.error.set(error instanceof Error ? error.message : 'Unable to load prizes.'); }
+    finally { this.loading.set(false); }
   }
-
-  private headers(
-    json: boolean = false
-  ): Record<string, string> {
-
-    const token =
-      localStorage.getItem('admin_token')
-      ||
-      localStorage.getItem('des_admin_token')
-      ||
-      '';
-
-    const headers: Record<string, string> = {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-    };
-
-    if (json) {
-      headers['Content-Type'] =
-        'application/json';
-    }
-
-    return headers;
+  private headers(): Record<string, string> {
+    const token = localStorage.getItem('admin_token') || localStorage.getItem('des_admin_token') || '';
+    return { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
   }
-
   async load(): Promise<void> {
-    this.error.set(null);
-
-    try {
-      const response = await fetch(
-        `${API_BASE}/admin/prizes?event_id=${this.eventId()}`,
-        {
-          method: 'GET',
-          headers: this.headers(),
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        this.error.set(
-          data?.message
-          ||
-          'Unable to load prizes.'
-        );
-
-        return;
-      }
-
-      /*
-       * Support either:
-       *
-       * [
-       *   {...},
-       *   {...}
-       * ]
-       *
-       * OR
-       *
-       * {
-       *   data: [...]
-       * }
-       */
-      const rows: PrizeRow[] =
-        Array.isArray(data)
-          ? data
-          : Array.isArray(data?.data)
-            ? data.data
-            : [];
-
-      this.prizes.set(rows);
-
-    } catch (error) {
-      console.error(error);
-
-      this.error.set(
-        'Network error while loading prizes.'
-      );
-    }
+    const response = await fetch(`${API_BASE}/admin/prizes?event_id=${this.eventId()}`, { headers: this.headers() });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || 'Unable to load prizes.');
+    this.prizes.set(data);
   }
-
-  edit(
-    prize: PrizeRow
-  ): void {
-
-    this.error.set(null);
-    this.success.set(null);
-
-    this.editingId.set(prize.id);
-
+  edit(prize: PrizeRow): void {
+    if (this.setupLock.locked()) return;
+    this.error.set(null); this.success.set(null); this.editingId.set(prize.id);
     this.form = {
-      name: prize.name,
-
-      description:
-        prize.description
-        ||
-        '',
-
-      type: prize.type,
-
-      initial_inventory:
-        Number(
-          prize.initial_inventory
-          ??
-          0
-        ),
-
-      current_inventory:
-        Number(
-          prize.current_inventory
-          ??
-          0
-        ),
-
-      is_unlimited:
-        Boolean(
-          prize.is_unlimited
-        ),
-
-      probability_weight:
-        Number(
-          prize.probability_weight
-          ??
-          1
-        ),
-
-      is_active:
-        Boolean(
-          prize.is_active
-        ),
-
-      sort_order:
-        Number(
-          prize.sort_order
-          ??
-          0
-      ),
+      name: prize.name, description: prize.description || '', type: prize.type,
+      initial_inventory: prize.initial_inventory, current_inventory: prize.current_inventory,
+      is_active: prize.is_active, sort_order: prize.sort_order,
     };
-
     this.prizeModalOpen.set(true);
   }
-
   openAddPrize(): void {
-    this.editingId.set(null);
-    this.error.set(null);
-    this.success.set(null);
-    this.form = this.createEmptyForm();
-    this.prizeModalOpen.set(true);
+    if (this.setupLock.locked()) return;
+    this.reset(); this.success.set(null); this.prizeModalOpen.set(true);
   }
-
   reset(): void {
-    this.editingId.set(null);
-
-    this.error.set(null);
-
-    this.form =
-      this.createEmptyForm();
-
-    this.prizeModalOpen.set(false);
+    this.editingId.set(null); this.error.set(null);
+    this.form = this.emptyForm(); this.prizeModalOpen.set(false);
   }
-
+  setInitialQuantity(value: number): void {
+    this.form.initial_inventory = value;
+    if (this.editingId() === null) this.form.current_inventory = value;
+  }
+  previewChance(): number {
+    if (!this.form.is_active || this.form.current_inventory <= 0) return 0;
+    const others = this.prizes().filter(p => p.id !== this.editingId() && p.available)
+      .reduce((total, p) => total + p.current_inventory, 0);
+    return 100 * this.form.current_inventory / (others + this.form.current_inventory);
+  }
   async save(): Promise<void> {
-    this.error.set(null);
-    this.success.set(null);
-
-    const prizeName =
-      this.form.name.trim();
-
-    if (!prizeName) {
-      this.error.set(
-        'Prize name is required.'
-      );
-
-      return;
+    if (this.setupLock.locked() || this.saving()) return;
+    this.error.set(null); this.success.set(null);
+    const initial = Number(this.form.initial_inventory);
+    const remaining = Number(this.form.current_inventory);
+    if (!this.form.name.trim()) { this.error.set('Prize name is required.'); return; }
+    if (!Number.isInteger(initial) || !Number.isInteger(remaining) || initial < 0 || remaining < 0 || remaining > initial) {
+      this.error.set('Use whole quantities. Remaining stock must be between zero and the initial quantity.'); return;
     }
-
-    const probabilityWeight =
-      Number(
-        this.form.probability_weight
-      );
-
-    if (
-      !Number.isFinite(
-        probabilityWeight
-      )
-      ||
-      probabilityWeight < 1
-    ) {
-      this.error.set(
-        'Probability weight must be at least 1.'
-      );
-
-      return;
-    }
-
-    const initialInventory =
-      Number(
-        this.form.initial_inventory
-      );
-
-    const currentInventory =
-      Number(
-        this.form.current_inventory
-      );
-
-    if (
-      !this.form.is_unlimited
-      &&
-      (
-        initialInventory < 0
-        ||
-        currentInventory < 0
-      )
-    ) {
-      this.error.set(
-        'Prize quantities cannot be negative.'
-      );
-
-      return;
-    }
-
     this.saving.set(true);
-
-    const editingId =
-      this.editingId();
-
-    const payload = {
-      event_id:
-        this.eventId(),
-
-      name:
-        prizeName,
-
-      description:
-        this.form.description.trim()
-        ||
-        null,
-
-      type:
-        this.form.type,
-
-      initial_inventory:
-        this.form.is_unlimited
-          ? 0
-          : initialInventory,
-
-      current_inventory:
-        this.form.is_unlimited
-          ? 0
-          : currentInventory,
-
-      is_unlimited:
-        Boolean(
-          this.form.is_unlimited
-        ),
-
-      probability_weight:
-        probabilityWeight,
-
-      is_active:
-        Boolean(
-          this.form.is_active
-        ),
-
-      sort_order:
-        Number(
-          this.form.sort_order
-          ||
-          0
-        ),
-    };
-
+    const id = this.editingId();
     try {
-      let response: Response;
-
-      if (editingId !== null) {
-        response = await fetch(
-          `${API_BASE}/admin/prizes/${editingId}`,
-          {
-            method: 'PUT',
-
-            headers:
-              this.headers(true),
-
-            body:
-              JSON.stringify(
-                payload
-              ),
-          }
-        );
-      } else {
-        response = await fetch(
-          `${API_BASE}/admin/prizes`,
-          {
-            method: 'POST',
-
-            headers:
-              this.headers(true),
-
-            body:
-              JSON.stringify(
-                payload
-              ),
-          }
-        );
-      }
-
-      const data =
-        await response.json();
-
+      const response = await fetch(`${API_BASE}/admin/prizes${id === null ? '' : `/${id}`}`, {
+        method: id === null ? 'POST' : 'PUT', headers: this.headers(),
+        body: JSON.stringify({ ...this.form, name: this.form.name.trim(), description: this.form.description.trim() || null,
+          initial_inventory: initial, current_inventory: remaining, event_id: this.eventId(), is_unlimited: false }),
+      });
+      const data = await response.json();
       if (!response.ok) {
-        /*
-         * Laravel validation error support.
-         */
-        if (data?.errors) {
-          const messages =
-            Object
-              .values(data.errors)
-              .flat()
-              .join(' ');
-
-          this.error.set(
-            messages
-            ||
-            data?.message
-            ||
-            'Unable to save prize.'
-          );
-        } else {
-          this.error.set(
-            data?.message
-            ||
-            'Unable to save prize.'
-          );
-        }
-
-        return;
+        if (data.error === 'EVENT_SETUP_LOCKED') await this.setupLock.refresh();
+        throw new Error(data.errors ? Object.values(data.errors).flat().join(' ') : data.message || 'Unable to save prize.');
       }
-
-      this.success.set(
-        editingId !== null
-          ? 'Prize successfully updated.'
-          : 'Prize successfully added.'
-      );
-
-      this.editingId.set(null);
-
-      this.form =
-        this.createEmptyForm();
-
-      this.prizeModalOpen.set(false);
-
-      await this.load();
-
-    } catch (error) {
-      console.error(error);
-
-      this.error.set(
-        'Network error while saving prize.'
-      );
-    } finally {
-      this.saving.set(false);
-    }
+      this.reset(); await this.load(); this.success.set(id === null ? 'Prize added.' : 'Prize updated.');
+    } catch (error) { this.error.set(error instanceof Error ? error.message : 'Unable to save prize.'); }
+    finally { this.saving.set(false); }
   }
-
-  async remove(
-    prize: PrizeRow
-  ): Promise<void> {
-
-    const confirmed =
-      window.confirm(
-        `Are you sure you want to delete "${prize.name}"?`
-      );
-
-    if (!confirmed) {
-      return;
-    }
-
-    this.error.set(null);
-    this.success.set(null);
-
+  async remove(prize: PrizeRow): Promise<void> {
+    if (this.setupLock.locked() || this.saving() || !window.confirm(`Remove "${prize.name}"? Existing spin history will be preserved.`)) return;
+    this.saving.set(true); this.error.set(null); this.success.set(null);
     try {
-      const response =
-        await fetch(
-          `${API_BASE}/admin/prizes/${prize.id}`,
-          {
-            method: 'DELETE',
-
-            headers:
-              this.headers(),
-          }
-        );
-
-      let data: any = {};
-
-      try {
-        data =
-          await response.json();
-      } catch {
-        data = {};
-      }
-
+      const response = await fetch(`${API_BASE}/admin/prizes/${prize.id}`, { method: 'DELETE', headers: this.headers() });
+      const data = await response.json();
       if (!response.ok) {
-        this.error.set(
-          data?.message
-          ||
-          'Unable to delete prize.'
-        );
-
-        return;
+        if (data.error === 'EVENT_SETUP_LOCKED') await this.setupLock.refresh();
+        throw new Error(data.message || 'Unable to remove prize.');
       }
-
-      this.success.set(
-        data?.message
-        ||
-        'Prize successfully removed.'
-      );
-
-      if (
-        this.editingId()
-        ===
-        prize.id
-      ) {
-        this.editingId.set(null);
-
-        this.form =
-          this.createEmptyForm();
-      }
-
-      await this.load();
-
-    } catch (error) {
-      console.error(error);
-
-      this.error.set(
-        'Network error while deleting prize.'
-      );
-    }
+      await this.load(); this.success.set(data.message || 'Prize removed.');
+    } catch (error) { this.error.set(error instanceof Error ? error.message : 'Unable to remove prize.'); }
+    finally { this.saving.set(false); }
   }
-
-  private createEmptyForm(): PrizeForm {
-    return {
-      name: '',
-
-      description: '',
-
-      type: 'actual',
-
-      initial_inventory: 1,
-
-      current_inventory: 1,
-
-      is_unlimited: false,
-
-      probability_weight: 10,
-
-      is_active: true,
-
-      sort_order:
-        this.prizes().length + 1,
-    };
+  private emptyForm(): PrizeForm {
+    return { name: '', description: '', type: 'actual', initial_inventory: 1, current_inventory: 1, is_active: true, sort_order: this.prizes().length + 1 };
   }
 }

@@ -2,42 +2,17 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
+use App\Services\EventSetupSnapshot;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        User::updateOrCreate(
-            [
-                'email' => 'admin@dost.gov.ph',
-            ],
-            [
-                'name' => 'DOST Admin',
-
-                'password' => Hash::make(
-                    'password'
-                ),
-
-                'is_admin' => true,
-            ]
-        );
-
-        $this->call([
-            BoothSeeder::class,
-            EvaluationPrizeSeeder::class,
-        ]);
-
-        /*
-         * IMPORTANT:
-         *
-         * Event days are intentionally NOT generated here.
-         *
-         * An empty event_days table is completely valid.
-         *
-         * Deleted Event Days must remain deleted.
-         */
+        $snapshot = app(EventSetupSnapshot::class);
+        $restored = $snapshot->restore($snapshot->directory(), true);
+        $credentials = $snapshot->ensureAdmin();
+        $this->command?->info($restored ? 'Shared event configuration restored.' : 'Existing event configuration preserved.');
+        if ($credentials) $this->command?->info('New local admin login: '.$credentials);
     }
 }

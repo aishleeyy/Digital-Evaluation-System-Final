@@ -464,6 +464,19 @@ export class Bingo
     );
 
   showParticipantCode = signal(false);
+  participantQr = signal('');
+  participantQrError = signal('');
+  async openParticipantCode(): Promise<void> {
+    this.participantQr.set('');
+    this.participantQrError.set('');
+    this.showParticipantCode.set(true);
+    const code = this.participantCode();
+    if (!code) return;
+    try {
+      this.participantQr.set(await QRCode.toDataURL(`RSTW-PARTICIPANT:${code}`, { width: 256, margin: 4, errorCorrectionLevel: 'M' }));
+    } catch { this.participantQrError.set('QR unavailable. Show your participant code to event staff.'); }
+  }
+
 
   private bypassRedirectStarted = false;
 

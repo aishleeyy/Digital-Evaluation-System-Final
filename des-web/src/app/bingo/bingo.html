@@ -40,7 +40,7 @@
                     type="button"
                     class="dost-logo-button"
                     aria-label="Show participant code"
-                    (click)="showParticipantCode.set(true)"
+                    (click)="openParticipantCode()"
                 >
                     <img
                         class="dost-mark"
@@ -908,6 +908,11 @@
         >×</button>
         <span>PARTICIPANT CODE</span>
         <h2 id="participant-code-title">{{ participantCode() || 'Unavailable' }}</h2>
+        @if (participantQr()) {
+          <img [src]="participantQr()" alt="Participant lookup QR code" width="256" height="256" style="max-width: 100%; height: auto" />
+          <p>Show this QR to event staff to find your participant record.</p>
+        }
+        @if (participantQrError()) { <p role="alert">{{ participantQrError() }}</p> }
     </section>
 </div>
 }

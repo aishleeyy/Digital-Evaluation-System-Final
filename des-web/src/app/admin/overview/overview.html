@@ -611,3 +611,20 @@
     </div>
 
 </div>
+
+@if (centralTendency(); as stats) {
+<section class="statistics-panel">
+  <h2>Central Tendency</h2>
+  <p>Respects the selected registration day. Booth visits include digital participants with zero visits. Ratings are shown per question on a 1–5 scale.</p>
+  <div class="statistics-table-wrap"><table>
+    <thead><tr><th>Measure</th><th>Responses</th><th>Mean</th><th>Median</th><th>Mode</th></tr></thead>
+    <tbody>
+      <tr><td>Completed booths per digital participant</td><td>{{ stats.booth_visits.count }}</td><td>{{ stats.booth_visits.mean ?? '—' }}</td><td>{{ stats.booth_visits.median ?? '—' }}</td><td>{{ modes(stats.booth_visits.modes) }}</td></tr>
+      @for (rating of stats.evaluation_ratings; track $index) {
+        <tr><td>{{ rating.question }}</td><td>{{ rating.count }}</td><td>{{ rating.mean ?? '—' }}</td><td>{{ rating.median ?? '—' }}</td><td>{{ modes(rating.modes) }}</td></tr>
+      }
+    </tbody>
+  </table></div>
+  <p>Mean = average; median = middle value; mode = most frequent value(s). No mode means no repeated values or no data.</p>
+</section>
+}

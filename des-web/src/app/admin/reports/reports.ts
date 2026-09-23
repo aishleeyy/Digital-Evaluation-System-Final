@@ -80,6 +80,7 @@ type ReportFormat =
 export class Reports implements OnInit {
 
   readonly reportDefs: ReportDef[] = [
+    { key: 'activity-log', title: 'Activity Log', description: 'Recorded setup changes, registrations, booth visits, evaluations, spins, and releases, including deleted records and before/after details.' },
 
     {
       key: 'participants',

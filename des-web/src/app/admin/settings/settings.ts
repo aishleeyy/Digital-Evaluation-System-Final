@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { EventSetupLock } from '../../core/event-setup-lock';
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -69,6 +71,30 @@ interface ScannerRequest {
   styleUrls: ['./settings.scss']
 })
 export class Settings implements OnInit {
+  resetOpen = signal(false);
+  resetting = signal(false);
+  resetPassword = '';
+  resetConfirmation = '';
+  resetError = signal('');
+  async resetSystem(): Promise<void> {
+    if (this.resetting() || this.resetConfirmation !== 'RESET EVERYTHING') return;
+    this.resetting.set(true);
+    this.resetError.set('');
+    try {
+      const response = await fetch(`${API_BASE}/admin/system-reset`, {
+        method: 'POST', headers: this.authHeaders(true),
+        body: JSON.stringify({ password: this.resetPassword, confirmation: this.resetConfirmation })
+      });
+      const data = await response.json();
+      if (!response.ok) { this.resetError.set(data.message || 'Unable to reset the system.'); return; }
+      // Remove stale participant sessions and cached event IDs on this browser.
+      for (const key of ['participant_id', 'participant_code', 'participant_name', 'participation_mode', 'des_participant_session']) localStorage.removeItem(key);
+      window.location.assign('/admin/settings');
+    } catch { this.resetError.set('Unable to reset the system. Check the connection and try again.'); }
+    finally { this.resetting.set(false); this.resetPassword = ''; }
+  }
+
+  readonly setupLock = inject(EventSetupLock);
 
   isLoading = signal(true);
   isSaving = signal(false);
@@ -207,6 +233,7 @@ export class Settings implements OnInit {
 
   ngOnInit():
     void {
+    void this.setupLock.refresh();
 
     void Promise.all([
       this.loadSettings(),

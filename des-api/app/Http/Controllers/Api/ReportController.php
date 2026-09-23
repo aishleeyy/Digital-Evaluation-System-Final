@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use Illuminate\Support\Facades\DB;
+
 use App\Http\Controllers\Controller;
 use App\Models\{
     Booth,
@@ -111,6 +113,8 @@ class ReportController extends Controller
 
         $rows =
             match ($report) {
+
+                'activity-log' => $this->activityReport($eventId, $eventDay),
 
                 'participants' =>
                     $this->participantsReport(
@@ -251,6 +255,21 @@ class ReportController extends Controller
     /**
      * Booth filter options.
      */
+    private function activityReport(int $eventId, ?EventDay $eventDay)
+    {
+        return DB::table('activity_logs')
+            ->where(fn ($query) => $query->where('event_id', $eventId)->orWhereNull('event_id'))
+            ->when($eventDay, fn ($query) => $query->whereDate('created_at', $eventDay->event_date))
+            ->orderBy('id')->get()->map(fn ($row) => [
+                'Timestamp' => $row->created_at,
+                'Actor' => $row->admin_id ? 'Admin #'.$row->admin_id : 'Participant / system',
+                'Action' => $row->action,
+                'Record' => $row->subject_type.' #'.$row->subject_id,
+                'Before' => $row->before ?? '',
+                'After' => $row->after ?? '',
+            ]);
+    }
+
     public function filterOptions(
         Request $request
     ) {
@@ -268,7 +287,7 @@ class ReportController extends Controller
 
 
         $booths =
-            Booth::where(
+            Booth::withTrashed()->where(
                 'event_id',
                 $eventId
             )
@@ -616,7 +635,7 @@ class ReportController extends Controller
         array $filters
     ): Collection {
 
-        return Booth::where(
+        return Booth::withTrashed()->where(
             'event_id',
             $eventId
         )

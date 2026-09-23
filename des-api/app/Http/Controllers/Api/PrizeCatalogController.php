@@ -15,13 +15,14 @@ class PrizeCatalogController extends Controller
         $eventId = (int) $request->query('event_id', 1);
         $prizes = Prize::query()
             ->where('event_id', $eventId)
+            ->withCount(['gameSessions as claimed' => fn ($query) => $query->where('wheel_spun', true)])
             ->orderBy('sort_order')
             ->orderBy('id')
             ->get();
 
-        $totalWeight = $prizes
+        $totalInventory = $prizes
             ->filter(fn (Prize $prize) => $prize->isAvailable())
-            ->sum('probability_weight');
+            ->sum('current_inventory');
 
         return response()->json(
             $prizes->map(fn (Prize $prize) => [
@@ -36,13 +37,11 @@ class PrizeCatalogController extends Controller
                 'current_inventory' => $prize->current_inventory,
                 'is_unlimited' => $prize->is_unlimited,
                 'probability_weight' => $prize->probability_weight,
-                'probability_percent' => $prize->isAvailable() && $totalWeight > 0
-                    ? round(($prize->probability_weight / $totalWeight) * 100, 2)
-                    : 0,
+                'probability_percent' => app(\App\Services\PrizeInventory::class)->percentage($prize, $totalInventory),
                 'is_active' => $prize->is_active,
                 'sort_order' => $prize->sort_order,
                 'available' => $prize->isAvailable(),
-                'claimed' => $prize->gameSessions()->where('wheel_spun', true)->count(),
+                'claimed' => $prize->claimed,
             ])->values()
         );
     }
@@ -86,13 +85,14 @@ class PrizeCatalogController extends Controller
             'type' => ['required', Rule::in([Prize::TYPE_ACTUAL, Prize::TYPE_THANK_YOU])],
             'initial_inventory' => ['required', 'integer', 'min:0'],
             'current_inventory' => ['nullable', 'integer', 'min:0'],
-            'is_unlimited' => ['sometimes', 'boolean'],
-            'probability_weight' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'is_unlimited' => ['sometimes', 'boolean', 'declined'],
+            'probability_weight' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
-        $data['is_unlimited'] = (bool) ($data['is_unlimited'] ?? false);
+        $data['is_unlimited'] = false;
+        $data['probability_weight'] = 1;
         $data['is_active'] = (bool) ($data['is_active'] ?? true);
         $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
 
@@ -108,13 +108,17 @@ class PrizeCatalogController extends Controller
 
         if ($normalizedName === 'thank you') {
             $data['type'] = Prize::TYPE_THANK_YOU;
-            $data['is_unlimited'] = true;
-            $data['initial_inventory'] = 0;
-            $data['current_inventory'] = 0;
         }
 
         if (!array_key_exists('current_inventory', $data) || $data['current_inventory'] === null) {
             $data['current_inventory'] = $existing?->current_inventory ?? $data['initial_inventory'];
+        }
+
+        if ($existing && (int) $data['event_id'] !== (int) $existing->event_id) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['event_id' => 'A prize cannot be moved to another event.']);
+        }
+        if ($data['current_inventory'] > $data['initial_inventory']) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['current_inventory' => 'Remaining quantity cannot exceed the initial quantity.']);
         }
 
         return $data;

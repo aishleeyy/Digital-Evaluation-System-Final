@@ -675,3 +675,9 @@
     }
 }
 .visitor-table-wrapper { min-height: 684px; }
+
+.statistics-panel { background: white; border-radius: 16px; padding: 24px; margin-top: 24px; }
+.statistics-panel p { color: #596170; font-size: 14px; }
+.statistics-table-wrap { overflow-x: auto; }
+.statistics-panel table { width: 100%; border-collapse: collapse; }
+.statistics-panel th, .statistics-panel td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }

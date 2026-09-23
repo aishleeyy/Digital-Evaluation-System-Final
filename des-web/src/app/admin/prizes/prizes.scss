@@ -369,8 +369,8 @@ tbody tr:hover {
 }
 
 
-.btn-edit:hover,
-.btn-delete:hover,
+.btn-edit:hover:not(:disabled),
+.btn-delete:hover:not(:disabled),
 .btn-primary:hover:not(
     :disabled
 ),
@@ -668,4 +668,10 @@ input:disabled {
         width: 100%;
     }
 
+}
+
+.btn-edit:disabled,
+.btn-delete:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }

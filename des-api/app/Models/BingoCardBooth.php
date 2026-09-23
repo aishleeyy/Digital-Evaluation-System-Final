@@ -47,7 +47,7 @@ class BingoCardBooth extends Model
     {
         return $this->belongsTo(
             Booth::class
-        );
+        )->withTrashed();
     }
 
     /**
@@ -61,6 +61,6 @@ class BingoCardBooth extends Model
         return $this->belongsTo(
             Booth::class,
             'scanned_booth_id'
-        );
+        )->withTrashed();
     }
 }

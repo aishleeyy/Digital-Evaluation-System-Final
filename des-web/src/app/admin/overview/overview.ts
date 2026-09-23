@@ -76,6 +76,9 @@ type ReportFormat =
 })
 export class Overview
   implements OnInit, OnDestroy {
+  centralTendency = signal<any>(null);
+  modes(values: number[] | undefined): string { return values?.length ? values.join(', ') : 'No mode'; }
+
 
   private refreshTimer:
     ReturnType<typeof setInterval> | null =
@@ -435,6 +438,7 @@ export class Overview
       /*
        * Total Participants
        */
+      this.centralTendency.set(data.central_tendency ?? null);
       this.totalParticipants.set(
         Number(
           data.total_participants

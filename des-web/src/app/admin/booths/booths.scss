@@ -528,7 +528,7 @@
 
     cursor: pointer;
 
-    &:hover {
+    &:hover:not(:disabled) {
         color: #671113;
         text-decoration: underline;
     }
@@ -536,7 +536,7 @@
     &.btn-danger {
         color: #d52831;
 
-        &:hover {
+        &:hover:not(:disabled) {
             color: #a8141d;
         }
     }
@@ -544,7 +544,7 @@
     &.btn-qr {
         color: #7a5a18;
 
-        &:hover {
+        &:hover:not(:disabled) {
             color: #5e410e;
         }
     }
@@ -1610,4 +1610,9 @@
     .preview-stamp { width: 80px; height: 80px; grid-row: span 2; }
     .preview-bingo-cell strong { align-self: end; font-size: 12px; }
     .preview-bingo-cell > span { align-self: start; }
+}
+
+.btn-action-text:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }

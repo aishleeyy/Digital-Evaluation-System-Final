@@ -1,3 +1,6 @@
+@if (setupLock.locked()) {
+  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
+}
 <div class="prizes-page">
 
 
@@ -16,15 +19,13 @@
 
 
             <p>
-                Manage prize inventory and
-                server-side weighted probability.
-                Prize selection is securely handled
-                by Laravel.
+                Set finite quantities for prizes and Thank You outcomes.
+                Chances update automatically as inventory is used.
             </p>
 
         </div>
 
-        <button class="btn-primary add-prize-button" type="button" (click)="openAddPrize()">
+        <button [disabled]="setupLock.locked()" class="btn-primary add-prize-button" type="button" (click)="openAddPrize()">
             + Add Prize
         </button>
 
@@ -59,10 +60,8 @@
 
 
                     <p>
-                        Higher weight means a prize
-                        is more likely to be selected.
-                        High-value prizes should normally
-                        use a lower weight.
+                        Each remaining unit has an equal chance.
+                        Out-of-stock and inactive outcomes are excluded.
                     </p>
 
                 </div>
@@ -121,12 +120,10 @@
                             </th>
 
                             <th>
-                                CLAIMED
+                                DRAWN
                             </th>
 
-                            <th>
-                                WEIGHT
-                            </th>
+
 
                             <th>
                                 CALCULATED %
@@ -182,10 +179,6 @@
                                 <td>
 
                                     {{
-                                        prize.is_unlimited
-                                            ?
-                                        '∞'
-                                            :
                                         prize.initial_inventory
                                     }}
 
@@ -195,10 +188,6 @@
                                 <td>
 
                                     {{
-                                        prize.is_unlimited
-                                            ?
-                                        '∞'
-                                            :
                                         prize.current_inventory
                                     }}
 
@@ -214,13 +203,7 @@
                                 </td>
 
 
-                                <td>
 
-                                    {{
-                                        prize.probability_weight
-                                    }}
-
-                                </td>
 
 
                                 <td class="probability">
@@ -229,7 +212,7 @@
                                         prize.probability_percent
                                             |
                                         number:
-                                            '1.0-2'
+                                            '1.0-4'
                                     }}%
 
                                 </td>
@@ -284,7 +267,7 @@
 
                                   <div class="action-buttons">
 
-                                    <button
+                                    <button [disabled]="setupLock.locked()"
                                         class="btn-edit"
 
                                         (click)="
@@ -299,7 +282,7 @@
                                     </button>
 
 
-                                    <button
+                                    <button [disabled]="setupLock.locked()"
                                         class="btn-delete"
 
                                         (click)="
@@ -454,9 +437,7 @@
 
                         min="0"
 
-                        [(ngModel)]="
-                            form.initial_inventory
-                        "
+                        [ngModel]="form.initial_inventory" (ngModelChange)="setInitialQuantity($event)"
                     />
 
                 </label>
@@ -477,31 +458,13 @@
                             form.current_inventory
                         "
 
-                        [disabled]="
-                            form.is_unlimited
-                        "
+                        [disabled]="editingId() === null"
                     />
 
                 </label>
 
 
-                <label>
 
-                    <span>
-                        Probability Weight
-                    </span>
-
-                    <input
-                        type="number"
-
-                        min="1"
-
-                        [(ngModel)]="
-                            form.probability_weight
-                        "
-                    />
-
-                </label>
 
 
                 <label>
@@ -523,21 +486,7 @@
                 </label>
 
 
-                <label class="checkbox-field">
 
-                    <input
-                        type="checkbox"
-
-                        [(ngModel)]="
-                            form.is_unlimited
-                        "
-                    />
-
-                    <span>
-                        Unlimited inventory
-                    </span>
-
-                </label>
 
 
                 <label class="checkbox-field">
@@ -559,32 +508,8 @@
             </div>
 
 
-            <div class="probability-note">
-
-                <strong>
-                    Example:
-                </strong>
-
-                ₱500 weight
-
-                <strong>
-                    1
-                </strong>
-
-                and No Prize weight
-
-                <strong>
-                    50
-                </strong>
-
-                means No Prize is much more
-                likely to be selected.
-
-                The percentage is calculated
-                automatically from all active
-                and available prizes.
-
-            </div>
+            <p>Preview chance: {{ previewChance() | number: '1.0-4' }}%</p>
+            <div class="probability-note">Chance = remaining quantity ÷ total remaining active quantities × 100. Every spin uses one unit, including Thank You. For example, 10 prizes and 90 Thank You outcomes give a 10% prize chance.</div>
 
 
             @if (
@@ -606,9 +531,9 @@
                 <button
                     class="btn-primary"
 
-                    [disabled]="
+                    [disabled]="setupLock.locked() || (
                         saving()
-                    "
+                    )"
 
                     (click)="
                         save()

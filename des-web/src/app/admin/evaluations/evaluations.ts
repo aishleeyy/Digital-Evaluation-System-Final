@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { EventSetupLock } from '../../core/event-setup-lock';
 import {
   CommonModule
 } from '@angular/common';
@@ -119,6 +121,7 @@ interface QuestionForm {
 })
 export class Evaluations
   implements OnInit {
+  readonly setupLock = inject(EventSetupLock);
 
 
   evaluations =
@@ -229,6 +232,7 @@ export class Evaluations
 
   ngOnInit():
     void {
+    void this.setupLock.refresh();
 
     void this.bootstrap();
   }

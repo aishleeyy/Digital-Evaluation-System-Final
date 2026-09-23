@@ -107,3 +107,6 @@ body {
         animation-duration: 1ms;
     }
 }
+
+.setup-lock-notice { padding: 14px 18px; background: #fff5db; border: 1px solid #dcc175; border-radius: 8px; color: #654e12; margin-bottom: 20px; }
+button:disabled { cursor: not-allowed; }

@@ -387,7 +387,7 @@ td small {
 }
 
 
-.mini-btn:hover,
+.mini-btn:hover:not(:disabled),
 .primary:hover:not(:disabled),
 .secondary:hover {
     transform: translateY(-1px);
@@ -1521,3 +1521,8 @@ input:checked
 .schedule-editor .schedule-option { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0; }
 .schedule-option input { width: auto; margin-top: 4px; flex-shrink: 0; }
 .answer-content p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.mini-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}

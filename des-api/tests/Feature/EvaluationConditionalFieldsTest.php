@@ -141,8 +141,9 @@ class EvaluationConditionalFieldsTest extends TestCase
         $payload['answers'][3]['remarks'] = 'Improve seating';
         $this->submit($payload)->assertCreated();
     }
-    public function test_admin_can_edit_day_assignments_but_cannot_assign_an_unknown_program(): void
+    public function test_admin_can_edit_day_assignments_before_launch_but_cannot_assign_an_unknown_program(): void
     {
+        Event::where('id', $this->participant->event_id)->update(['is_live' => false, 'system_status' => Event::SYSTEM_NOT_LIVE]);
         $admin = User::create(['name' => 'Admin', 'email' => 'schedule@example.test', 'password' => 'test-secret', 'is_admin' => true]);
         Sanctum::actingAs($admin);
         $payload = $this->program->toArray();

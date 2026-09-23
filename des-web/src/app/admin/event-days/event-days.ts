@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { EventSetupLock } from '../../core/event-setup-lock';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -26,6 +28,7 @@ interface EventDayRow {
   styleUrls: ['./event-days.scss']
 })
 export class EventDays implements OnInit {
+  readonly setupLock = inject(EventSetupLock);
   readonly days = signal<EventDayRow[]>([]);
   readonly loading = signal(true);
   readonly busy = signal(false);
@@ -39,6 +42,7 @@ export class EventDays implements OnInit {
   constructor(private readonly eventContext: EventContextService) {}
 
   ngOnInit(): void {
+    void this.setupLock.refresh();
     void this.load();
   }
 

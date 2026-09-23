@@ -5,6 +5,7 @@ mkdir -p storage/framework/cache storage/framework/sessions storage/framework/vi
 chown -R www-data:www-data storage bootstrap/cache public/booths
 
 php artisan migrate --force
+php artisan event:restore-setup --if-empty
 php artisan optimize
 
 exec "$@"

@@ -21,7 +21,7 @@
         <button class="btn-action" type="button" (click)="
                 openPrizeClaimScanner()
             ">
-            ▣ SCAN PRIZE QR
+            ▣ SCAN PARTICIPANT / PRIZE QR
         </button>
 
 
@@ -1259,7 +1259,7 @@ showPrizeScanner()
                         margin: 4px 0;
                         color: #70171c;
                     ">
-                    Scan Participant Prize QR
+                    Scan Participant or Prize QR
                 </h2>
 
             </div>
@@ -1276,12 +1276,8 @@ showPrizeScanner()
 
         <p>
 
-            Scan the QR shown on the
-            participant's Bingo card after
-            they win an actual prize.
-
-            A Thank You / No Prize result
-            does not have a claim QR.
+            Scan the participant QR under the DOST logo to find their code and record.
+            Scan a prize claim QR to verify a winning prize.
 
         </p>
 
@@ -1291,7 +1287,7 @@ showPrizeScanner()
 
         <div class="prize-manual-entry">
             <label for="manual-prize-qr">
-                Or enter the prize QR code manually
+                Or enter the participant or prize QR code manually
             </label>
             <div class="prize-manual-row">
                 <input id="manual-prize-qr" type="text" autocomplete="off" placeholder="Paste or type QR code"
@@ -1315,7 +1311,7 @@ showPrizeScanner()
                     color: #145b91;
                     border-radius: 10px;
                 ">
-            Verifying Prize Claim QR…
+            Reading QR code…
         </div>
 
         }

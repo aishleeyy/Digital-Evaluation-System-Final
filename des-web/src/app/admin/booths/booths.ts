@@ -1,3 +1,5 @@
+import { inject } from '@angular/core';
+import { EventSetupLock } from '../../core/event-setup-lock';
 import {
   Component,
   OnInit,
@@ -78,6 +80,7 @@ export interface BoothRow {
   ]
 })
 export class Booths implements OnInit {
+  readonly setupLock = inject(EventSetupLock);
 
   booths =
     signal<BoothRow[]>(
@@ -357,6 +360,7 @@ export class Booths implements OnInit {
 
 
   ngOnInit(): void {
+    void this.setupLock.refresh();
 
     void this.loadBooths();
   }

@@ -1,8 +1,10 @@
-import { Component, HostListener, OnInit, signal } from '@angular/core';
+import { Component, HostListener, OnInit, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { environment } from '../../../environments/environment';
+
+import { EventSetupLock } from '../../core/event-setup-lock';
 
 const API_BASE = environment.apiBaseUrl;
 
@@ -43,6 +45,7 @@ interface SystemLaunchStatus {
     styleUrls: ['./dashboard.scss']
 })
 export class AdminDashboard implements OnInit {
+    private readonly setupLock = inject(EventSetupLock);
     pageEntering = true;
     private activeRouteComponent: unknown = null;
 
@@ -119,6 +122,7 @@ export class AdminDashboard implements OnInit {
 
             if (data.status) {
                 this.systemLaunchStatus.set(data.status);
+                await this.setupLock.refresh();
             }
 
             this.systemLaunchIssues.set(
@@ -197,6 +201,7 @@ export class AdminDashboard implements OnInit {
             if (!response.ok) {
                 if (data.status) {
                     this.systemLaunchStatus.set(data.status);
+                await this.setupLock.refresh();
                 }
 
                 this.stopPasswordError.set(
@@ -208,6 +213,7 @@ export class AdminDashboard implements OnInit {
             }
 
             this.systemLaunchStatus.set(data.status);
+                await this.setupLock.refresh();
             this.systemLaunchSuccess.set(
                 data.detail ?? data.message
             );
@@ -276,6 +282,7 @@ export class AdminDashboard implements OnInit {
 
                 if (data.status) {
                     this.systemLaunchStatus.set(data.status);
+                await this.setupLock.refresh();
                     this.launchDialogOpen.set(false);
                     this.launchPassword = '';
                 }
@@ -289,6 +296,7 @@ export class AdminDashboard implements OnInit {
             }
 
             this.systemLaunchStatus.set(data.status);
+                await this.setupLock.refresh();
             this.systemLaunchIssues.set([]);
             this.systemLaunchMessage.set(null);
             this.systemLaunchSuccess.set(
@@ -326,6 +334,7 @@ export class AdminDashboard implements OnInit {
 
             if (response.ok) {
                 this.systemLaunchStatus.set(data);
+                await this.setupLock.refresh();
             }
             else {
                 this.systemLaunchMessage.set(

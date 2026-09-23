@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 class Booth extends Model
 {
-    use HasFactory;
+    use HasFactory, \Illuminate\Database\Eloquent\SoftDeletes;
 
     protected $guarded = [];
 
@@ -59,7 +59,7 @@ class Booth extends Model
             if (empty($booth->qr_code)) {
 
                 $maxId =
-                    (int) static::max('id');
+                    (int) static::withTrashed()->max('id');
 
                 $booth->qr_code =
                     'DOST-RSTW-BOOTH-'

@@ -62,7 +62,7 @@ class EventController extends Controller
                 'start_date' => now(),
                 'end_date'   => now()->addDays(2),
                 'status'     => 'active',
-            ]);
+            ])->fresh();
         }
 
         $data = $request->validate([
@@ -77,7 +77,7 @@ class EventController extends Controller
             'total_required_booths' => 'nullable|integer|min:1',
             // Flexible mode: exact array of booth IDs the admin has checked as required.
             'required_booth_ids'    => 'nullable|array',
-            'required_booth_ids.*'  => 'integer|exists:booths,id',
+            'required_booth_ids.*' => ['integer', Rule::exists('booths', 'id')->where('event_id', $event->id)->whereNull('deleted_at')],
         ]);
 
         $quotaCenterpiece = (int) ($data['quota_centerpiece'] ?? $event->quota_centerpiece ?? 1);
@@ -160,6 +160,7 @@ class EventController extends Controller
 
     public function destroy(Event $event): JsonResponse
     {
+        abort_if(\App\Models\Participant::where('event_id', $event->id)->exists(), 409, 'Events with participant history cannot be deleted. Use system reset to erase all data.');
         $event->delete();
 
         return response()->json(['message' => 'Event deleted successfully.']);
@@ -208,6 +209,7 @@ class EventController extends Controller
     {
         return [
             'id'                             => $event->id,
+            'setup_locked' => Event::where('system_status', Event::SYSTEM_LIVE)->orWhere(fn ($query) => $query->whereNull('system_status')->where('is_live', true))->exists(),
             'name'                           => $event->name,
             'venue'                          => $event->venue,
             'status'                         => $event->status,

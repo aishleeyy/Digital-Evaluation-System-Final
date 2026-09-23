@@ -1,3 +1,6 @@
+@if (setupLock.locked()) {
+  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
+}
 <div class="view-header">
 
     <div>
@@ -318,9 +321,9 @@
                     saveSettings()
                 "
 
-                [disabled]="
+                [disabled]="setupLock.locked() || (
                     isSaving()
-                "
+                )"
             >
 
                 {{
@@ -639,9 +642,9 @@
                             saveSettings()
                         "
 
-                        [disabled]="
+                        [disabled]="setupLock.locked() || (
                             isSaving()
-                        "
+                        )"
                     >
 
                         {{
@@ -1602,3 +1605,18 @@
 </div>
 
 }
+
+<section class="reset-system-card">
+  <h2>Reset Everything</h2>
+  <p>Erase all events, booths, prizes, participants, evaluations, visits, reports, and activity history. Admin accounts remain so you can set up a new event. This cannot be undone.</p>
+  <button type="button" (click)="resetOpen.set(true)">Reset system…</button>
+  @if (resetOpen()) {
+    <form (ngSubmit)="resetSystem()">
+      <label>Admin password <input type="password" name="resetPassword" [(ngModel)]="resetPassword" autocomplete="current-password" required /></label>
+      <label>Type RESET EVERYTHING <input name="resetConfirmation" [(ngModel)]="resetConfirmation" autocomplete="off" required /></label>
+      @if (resetError()) { <p role="alert">{{ resetError() }}</p> }
+      <button type="submit" [disabled]="resetting() || resetConfirmation !== 'RESET EVERYTHING' || !resetPassword">{{ resetting() ? 'Resetting…' : 'Permanently erase all event data' }}</button>
+      <button type="button" [disabled]="resetting()" (click)="resetOpen.set(false); resetPassword = ''; resetConfirmation = ''">Cancel</button>
+    </form>
+  }
+</section>

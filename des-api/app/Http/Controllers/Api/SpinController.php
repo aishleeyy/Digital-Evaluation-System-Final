@@ -273,120 +273,12 @@ class SpinController extends Controller
                     /*
                      * Lock currently eligible prizes.
                      */
-                    $prizes =
-                        Prize::query()
-                            ->where(
-                                'event_id',
-                                $eventId
-                            )
-                            ->where(
-                                'is_active',
-                                true
-                            )
-                            ->where(
-                                'probability_weight',
-                                '>',
-                                0
-                            )
-                            ->where(
-                                function (
-                                    $query
-                                ) {
-                                    $query
-                                        ->where(
-                                            'is_unlimited',
-                                            true
-                                        )
-                                        ->orWhere(
-                                            'current_inventory',
-                                            '>',
-                                            0
-                                        );
-                                }
-                            )
-                            ->orderBy(
-                                'sort_order'
-                            )
-                            ->orderBy(
-                                'id'
-                            )
-                            ->lockForUpdate()
-                            ->get();
-
-                    if (
-                        $prizes
-                            ->isEmpty()
-                    ) {
-                        return [
-                            'error' =>
-                                'No active prizes are currently available.',
-
-                            'status' =>
-                                409,
-                        ];
+                    $inventory = app(\App\Services\PrizeInventory::class);
+                    $prizes = $inventory->available($eventId, true);
+                    if ($prizes->isEmpty()) {
+                        return ['error' => 'All prize outcomes are out of stock.', 'status' => 409];
                     }
-
-                    $totalWeight =
-                        (int)
-                        $prizes->sum(
-                            'probability_weight'
-                        );
-
-                    if (
-                        $totalWeight <= 0
-                    ) {
-                        return [
-                            'error' =>
-                                'Prize probabilities are not configured correctly.',
-
-                            'status' =>
-                                409,
-                        ];
-                    }
-
-                    /*
-                    |--------------------------------------------------------------------------
-                    | WEIGHTED RANDOM SELECTION
-                    |--------------------------------------------------------------------------
-                    */
-
-                    $ticket =
-                        random_int(
-                            1,
-                            $totalWeight
-                        );
-
-                    $runningWeight =
-                        0;
-
-                    $selected =
-                        null;
-
-                    foreach (
-                        $prizes->values()
-                        as
-                        $index => $prize
-                    ) {
-                        $runningWeight +=
-                            (int)
-                            $prize
-                                ->probability_weight;
-
-                        if (
-                            $ticket
-                            <=
-                            $runningWeight
-                        ) {
-                            $selected =
-                                $prize;
-
-                            break;
-                        }
-                    }
-
-                    $selected ??=
-                        $prizes
-                            ->last();
+                    $selected = $inventory->draw($prizes);
 
                     $wheelPrizes = $this->alternatingWheelPrizes($prizes);
                     $matchingSlots = $wheelPrizes
@@ -409,21 +301,7 @@ class SpinController extends Controller
                      * Reserve inventory immediately
                      * when the participant wins it.
                      */
-                    if (
-                        !$selected->isThankYouResult()
-                        &&
-                        !$selected
-                            ->is_unlimited
-                        &&
-                        $selected
-                            ->current_inventory
-                        >
-                        0
-                    ) {
-                        $selected->decrement(
-                            'current_inventory'
-                        );
-                    }
+                    $selected->decrement('current_inventory');
 
                     $isActualPrize =
                         !$selected->isThankYouResult();
@@ -606,44 +484,9 @@ class SpinController extends Controller
     private function availablePrizes(
         int $eventId
     ) {
-        return Prize::query()
-            ->where(
-                'event_id',
-                $eventId
-            )
-            ->where(
-                'is_active',
-                true
-            )
-            ->where(
-                'probability_weight',
-                '>',
-                0
-            )
-            ->where(
-                function (
-                    $query
-                ) {
-                    $query
-                        ->where(
-                            'is_unlimited',
-                            true
-                        )
-                        ->orWhere(
-                            'current_inventory',
-                            '>',
-                            0
-                        );
-                }
-            )
-            ->orderBy(
-                'sort_order'
-            )
-            ->orderBy(
-                'id'
-            )
-            ->get();
+        return app(\App\Services\PrizeInventory::class)->available($eventId);
     }
+
 
     /**
      * Build equal-angle display slots in a strict Prize / Thank You pattern.

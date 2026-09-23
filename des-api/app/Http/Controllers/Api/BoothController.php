@@ -563,24 +563,14 @@ class BoothController extends Controller
             );
 
 
-        $oldLogo =
-            $booth->logo_url;
-
-
         $booth->delete();
-
-
-        $this->deleteOldBoothImage(
-            $oldLogo
-        );
-
 
         return response()->json([
             'success' =>
                 true,
 
             'message' =>
-                'Booth deleted successfully.',
+                'Booth archived. All visits, ratings, and report history were preserved.',
         ]);
     }
 

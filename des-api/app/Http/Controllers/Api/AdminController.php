@@ -538,6 +538,7 @@ class AdminController extends Controller
         */
 
         return response()->json([
+            'central_tendency' => app(\App\Services\DashboardStatistics::class)->forEvent($eventId, $eventDay?->id),
             'event_id' =>
                 $eventId,
 

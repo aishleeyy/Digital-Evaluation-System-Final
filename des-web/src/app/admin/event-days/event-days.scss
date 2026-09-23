@@ -226,3 +226,9 @@
         flex-direction: column;
     }
 }
+
+.btn-delete:disabled,
+.btn-confirm-delete:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}

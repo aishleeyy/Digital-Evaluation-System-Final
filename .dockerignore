@@ -13,3 +13,8 @@
 **/database/*.sqlite*
 backup des-api
 php84
+
+**/storage/app/setup-credentials.txt
+
+**/.env.*
+!**/.env.example
