@@ -210,6 +210,8 @@
 
         <div
           class="privacy-card"
+          id="evaluation-privacy"
+          tabindex="-1"
           [class.validation-error]="invalidFields().has('privacy')"
         >
 
@@ -361,6 +363,8 @@
             <!-- Affiliation -->
             <label
               class="field-group"
+              id="evaluation-affiliation"
+              tabindex="-1"
               [class.validation-error]="invalidFields().has('affiliation')"
             >
 
@@ -413,7 +417,7 @@
 
 
             @if (affiliation() === 'Other') {
-              <label class="field-group" [class.validation-error]="invalidFields().has('affiliation_other')">
+              <label class="field-group" id="evaluation-affiliation-other" tabindex="-1" [class.validation-error]="invalidFields().has('affiliation_other')">
                 <span>Please specify your affiliation <strong class="required-mark">*</strong></span>
                 <input type="text" required maxlength="255" [ngModel]="affiliationOther()" (ngModelChange)="affiliationOther.set($event)" placeholder="Enter your affiliation" />
               </label>
@@ -422,12 +426,14 @@
             <!-- Contact -->
             <label
               class="field-group"
+              id="evaluation-contact"
+              tabindex="-1"
               [class.validation-error]="invalidFields().has('contact')"
             >
 
               <span>
                 Contact Number
-                <strong class="required-mark">*</strong>
+                <small class="optional-mark">(optional)</small>
               </span>
 
 
@@ -437,8 +443,6 @@
                 inputmode="numeric"
 
                 pattern="[0-9]{11}"
-
-                required
 
                 [ngModel]="
                   contactNumber()
@@ -511,6 +515,8 @@
 
               <div
                 class="question-card"
+                [attr.id]="'evaluation-question-' + question.id"
+                tabindex="-1"
                 [class.validation-error]="invalidQuestionIds().has(question.id)"
               >
 
@@ -821,6 +827,8 @@
 
               <div
                 class="question-card"
+                [attr.id]="'evaluation-question-' + question.id"
+                tabindex="-1"
                 [class.validation-error]="invalidQuestionIds().has(question.id)"
               >
 

@@ -34,6 +34,7 @@ class AdminAuthController extends Controller
         $token = $user->createToken('des-admin')->plainTextToken;
         \Illuminate\Support\Facades\DB::table('activity_logs')->insert([
             'event_id' => null, 'admin_id' => $user->id, 'action' => 'login',
+            'actor_label' => trim((string) $user->name) ?: 'Admin #'.$user->id,
             'subject_type' => 'User', 'subject_id' => $user->id, 'created_at' => now(),
         ]);
 

@@ -111,32 +111,17 @@
                         "
                     >
 
-                        @for (
-                            choice
-                            of
-                            wheelChoices();
-
-                            track choice.slot
-                        ) {
-
+                        @for (prize of wheelPrizeLabels(); track prize.key) {
                             <span
-                                class="wheel-choice"
-
-                                [style.left.%]="
-                                    choiceLeft(
-                                        choice.slot
-                                    )
-                                "
-
-                                [style.top.%]="
-                                    choiceTop(
-                                        choice.slot
-                                    )
-                                "
+                                class="wheel-choice prize-name-label"
+                                [style.font-size.px]="prizeLabelFontSize()"
+                                [style.left.%]="prizeLabelLeft(prize.slot)"
+                                [style.top.%]="prizeLabelTop(prize.slot)"
+                                [style.transform]="prizeLabelTransform(prize.slot)"
+                                [attr.title]="prize.label"
                             >
-                                {{ choice.label }}
+                                {{ prize.label }}
                             </span>
-
                         }
 
 
@@ -171,7 +156,6 @@
                         </div>
 
                     </div>
-
 
                     <div
                         class="wheel-stand"
@@ -284,11 +268,11 @@
                 <div class="no-prizes-card">
 
                     <h2>
-                        No Active Prizes
+                        Spins Currently Paused
                     </h2>
 
                     <p>
-                        No prizes are currently available.
+                        {{ poolMessage() || 'No prizes are currently available.' }}
                     </p>
 
                 </div>

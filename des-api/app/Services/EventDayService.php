@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Models\Event;
 use App\Models\EventDay;
+use App\Models\Prize;
 use Carbon\Carbon;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,88 +21,65 @@ class EventDayService
             ->get();
     }
 
-    /**
-     * Create or reopen the authoritative Philippine calendar date.
-     * The browser never supplies this date.
-     */
-    public function activateToday(Event $event): array
+    /** Return today's scheduled day; the launch transaction opens it. */
+    public function dayForLaunch(Event $event): ?EventDay
     {
-        $today = Carbon::now('Asia/Manila')->toDateString();
+        return EventDay::query()
+            ->where('event_id', $event->id)
+            ->whereDate('event_date', Carbon::today('Asia/Manila')->toDateString())
+            ->whereIn('status', [EventDay::STATUS_UPCOMING, EventDay::STATUS_OPEN, EventDay::STATUS_CLOSED])
+            ->orderByRaw('CASE WHEN status = ? THEN 0 ELSE 1 END', [EventDay::STATUS_OPEN])
+            ->first();
+    }
 
-        return DB::transaction(function () use ($event, $today) {
-            $day = EventDay::query()
-                ->where('event_id', $event->id)
-                ->whereDate('event_date', $today)
-                ->lockForUpdate()
-                ->first();
-
-            $created = false;
-
-            if (!$day) {
-                $nextNumber = max(
-                    1,
-                    (int) EventDay::query()
-                        ->where('event_id', $event->id)
-                        ->max('day_number') + 1
-                );
-
-                try {
-                    $day = EventDay::create([
-                        'event_id' => $event->id,
-                        'day_number' => $nextNumber,
-                        'event_date' => $today,
-                        'status' => EventDay::STATUS_UPCOMING,
-                    ]);
-                    $created = true;
-                } catch (QueryException $exception) {
-                    // A concurrent launch may have won the unique
-                    // (event_id, event_date) insert. Reuse that row.
-                    $day = EventDay::query()
-                        ->where('event_id', $event->id)
-                        ->whereDate('event_date', $today)
-                        ->lockForUpdate()
-                        ->first();
-
-                    if (!$day) {
-                        throw $exception;
-                    }
-                }
+    /** Open today's scheduled day automatically as part of system launch. */
+    public function openDayForLaunch(EventDay $day): EventDay
+    {
+        return DB::transaction(function () use ($day) {
+            $event = Event::query()->lockForUpdate()->findOrFail($day->event_id);
+            $status = $event->system_status ?? ($event->is_live ? Event::SYSTEM_LIVE : Event::SYSTEM_NOT_LIVE);
+            if ($status === Event::SYSTEM_LIVE) {
+                throw ValidationException::withMessages([
+                    'event_day' => ['Stop the system before changing the open Event Day.'],
+                ]);
             }
 
-            $otherOpenDay = EventDay::query()
+            $lockedDay = EventDay::query()->where('event_id', $event->id)->lockForUpdate()->findOrFail($day->id);
+            if ($lockedDay->status === EventDay::STATUS_ARCHIVED) {
+                throw ValidationException::withMessages([
+                    'event_day' => ['Archived days must be reopened through Event Day History.'],
+                ]);
+            }
+            if (!in_array($lockedDay->status, [EventDay::STATUS_UPCOMING, EventDay::STATUS_OPEN, EventDay::STATUS_CLOSED], true)) {
+                throw ValidationException::withMessages([
+                    'event_day' => ['Only today’s scheduled Event Day can be opened by launch.'],
+                ]);
+            }
+            if ($lockedDay->getRawOriginal('event_date') !== Carbon::today('Asia/Manila')->toDateString()) {
+                throw ValidationException::withMessages([
+                    'event_day' => ['Only the Event Day scheduled for today can be opened by launch.'],
+                ]);
+            }
+
+            // Clear any stale pre-launch selection before opening today's day.
+            EventDay::query()
                 ->where('event_id', $event->id)
                 ->where('status', EventDay::STATUS_OPEN)
-                ->where('id', '!=', $day->id)
+                ->where('id', '!=', $lockedDay->id)
                 ->lockForUpdate()
-                ->first();
+                ->get()
+                ->each(fn (EventDay $openDay) => $openDay->update([
+                    'status' => EventDay::STATUS_UPCOMING,
+                    'opened_at' => null,
+                ]));
 
-            if ($otherOpenDay) {
-                throw ValidationException::withMessages([
-                    'event_day' => [
-                        "Day {$otherOpenDay->day_number} is already OPEN. Stop it before launching another Event Day.",
-                    ],
-                ]);
-            }
+            $lockedDay->update([
+                'status' => EventDay::STATUS_OPEN,
+                'opened_at' => Carbon::now('Asia/Manila'),
+                'closed_at' => null,
+            ]);
 
-            $reopened = $day->status !== EventDay::STATUS_OPEN;
-
-            if ($reopened) {
-                $day->update([
-                    'status' => EventDay::STATUS_OPEN,
-                    'opened_at' => Carbon::now('Asia/Manila'),
-                    'closed_at' => null,
-                    'archived_at' => null,
-                ]);
-            }
-
-            $this->renumberDays($event);
-
-            return [
-                'day' => $day->fresh(),
-                'created' => $created,
-                'reopened' => !$created && $reopened,
-                'date' => $today,
-            ];
+            return $lockedDay->fresh();
         });
     }
 
@@ -118,6 +95,12 @@ class EventDayService
                     'event_day' => [
                         'Only an archived Event Day can be reopened.',
                     ],
+                ]);
+            }
+
+            if ($lockedDay->getRawOriginal('event_date') < Carbon::today('Asia/Manila')->toDateString()) {
+                throw ValidationException::withMessages([
+                    'event_day' => ['An Event Day cannot be reopened after its scheduled date has passed.'],
                 ]);
             }
 
@@ -154,15 +137,38 @@ class EventDayService
                 ->lockForUpdate()
                 ->findOrFail($day->id);
 
-            if ($lockedDay->status !== EventDay::STATUS_ARCHIVED) {
+            $event = Event::findOrFail($lockedDay->event_id);
+
+            $hasActivity = collect([
+                ['participants', 'registered_event_day_id'],
+                ['bingo_card_booths', 'event_day_id'],
+                ['prize_releases', 'event_day_id'],
+                ['manual_cards', 'event_day_id'],
+            ])->contains(fn (array $reference) => DB::table($reference[0])
+                ->where($reference[1], $lockedDay->id)
+                ->exists());
+
+            $prizes = Prize::query()
+                ->where('event_day_id', $lockedDay->id)
+                ->lockForUpdate()
+                ->get();
+            $hasDraws = $prizes->isNotEmpty()
+                && DB::table('game_sessions')->whereIn('prize_id', $prizes->pluck('id'))->exists();
+
+            if ($hasActivity || $hasDraws) {
                 throw ValidationException::withMessages([
                     'event_day' => [
-                        'Only an archived Event Day can be deleted.',
+                        'This Event Day has participant, scan, or prize history and cannot be deleted. Archive it to keep its history.',
                     ],
                 ]);
             }
 
-            $event = Event::findOrFail($lockedDay->event_id);
+            $archive = app(EventDataArchive::class);
+            foreach ($prizes as $prize) {
+                $archive->archiveModel($prize, 'event_day_removed');
+            }
+            $archive->archiveModel($lockedDay, 'event_day_removed');
+            Prize::query()->where('event_day_id', $lockedDay->id)->delete();
             $lockedDay->delete();
             $this->renumberDays($event);
 
@@ -215,27 +221,18 @@ class EventDayService
             ];
         }
 
-        $today = Carbon::now('Asia/Manila')->toDateString();
-        $todayRow = EventDay::query()
+            $openDay = EventDay::query()
             ->where('event_id', $event->id)
-            ->whereDate('event_date', $today)
-            ->first();
+            ->where('status', EventDay::STATUS_OPEN)
+            ->orderByDesc('id')
+                ->first();
 
-        if (!$todayRow) {
+        if (!$openDay) {
             return [
                 'is_available' => false,
-                'reason' => 'no_event_day_today',
-                'message' => 'No Event Day is active for today.',
+                'reason' => 'no_open_event_day',
+                'message' => 'No Event Day is open. Launch the system on a scheduled Event Day to open it automatically.',
                 'current_day' => null,
-            ];
-        }
-
-        if ($todayRow->status !== EventDay::STATUS_OPEN) {
-            return [
-                'is_available' => false,
-                'reason' => 'closed',
-                'message' => "Event Day {$todayRow->day_number} is currently closed.",
-                'current_day' => $todayRow,
             ];
         }
 
@@ -243,7 +240,7 @@ class EventDayService
             'is_available' => true,
             'reason' => 'open',
             'message' => null,
-            'current_day' => $todayRow,
+            'current_day' => $openDay,
         ];
     }
 

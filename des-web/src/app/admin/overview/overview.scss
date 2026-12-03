@@ -615,6 +615,32 @@
     }
 }
 
+.integration-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.integration-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    flex: 0 0 22px;
+    color: #e87518;
+}
+
+.integration-icon svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 
 .integration-ok {
     margin: 0;
@@ -681,3 +707,243 @@
 .statistics-table-wrap { overflow-x: auto; }
 .statistics-panel table { width: 100%; border-collapse: collapse; }
 .statistics-panel th, .statistics-panel td { padding: 12px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+
+.progress-summary { display: grid; grid-template-columns: minmax(240px, .8fr) minmax(0, 1.4fr); gap: 24px; margin: 24px 0; }
+.passport-progress, .tendency-summary { background: white; border: 1px solid #eadfd6; border-radius: 24px; padding: 26px; }
+.progress-summary h2 { margin: 6px 0 12px; font-size: 21px; color: #42191a; }
+.progress-kicker { font-size: 10px; text-transform: uppercase; letter-spacing: .14em; color: #976c29; font-weight: 800; }
+.progress-summary p { font-size: 13px; color: #766a62; line-height: 1.6; }
+.passport-progress > p { text-align: center; margin-bottom: 0; }
+.tendency-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 30px 0; }
+.tendency-values > div { display: flex; flex-direction: column; gap: 12px; padding: 18px 12px; border-radius: 18px; background: #faf6f0; }
+.tendency-values span { color: #6f2428; font-weight: 700; font-size: 13px; }
+.tendency-values strong { font-size: 27px; overflow-wrap: anywhere; color: #42191a; font-variant-numeric: tabular-nums; }
+.tendency-values small { font-size: 11px; color: #766a62; }
+.sample-note { border-top: 1px solid #eee5de; padding-top: 16px; }
+@media (max-width: 1050px) { .progress-summary { grid-template-columns: 1fr; } }
+@media (max-width: 420px) { .tendency-values { gap: 6px; } .tendency-values strong { font-size: 21px; } .tendency-summary { padding: 18px; } }
+
+.evaluation-gauge { position: relative; width: min(100%, 280px); margin: 22px auto 10px; }
+.evaluation-gauge svg { display: block; width: 100%; overflow: visible; }
+.evaluation-gauge path { fill: none; stroke-width: 22px; stroke-linecap: round; }
+.gauge-track { stroke: #f2e9e2; }
+.gauge-value { stroke: #8b272d; }
+.evaluation-gauge > div { position: absolute; bottom: 8px; width: 100%; text-align: center; }
+.evaluation-gauge strong { display: block; font-size: 38px; color: #42191a; }
+.evaluation-gauge span { font-size: 12px; color: #766a62; }
+.evaluation-measures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; margin-top: 20px; }
+.evaluation-measures span, .evaluation-measures b { display: block; overflow-wrap: anywhere; }
+.evaluation-measures span { color: #766a62; font-size: 12px; margin-bottom: 6px; }
+
+/* Compact visual language from the approved dashboard reference. */
+.view-header {
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+.view-header h1 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: #2d070b;
+    font-size: 24px;
+}
+.view-header .subtitle { color: #77716c; font-size: 12px; }
+.live-data-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: #ffe29b;
+    color: #714304;
+    font: 800 9px/1 var(--font-body);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+.live-data-badge i { width: 5px; height: 5px; border-radius: 50%; background: #f5821f; }
+.last-updated { display: block; margin-top: 5px; color: #99918b; font-size: 10px; }
+.header-actions .btn-action {
+    min-height: 36px;
+    padding: 8px 13px;
+    border: 1px solid #ded8d1;
+    border-radius: 6px;
+    background: #fff;
+    color: #4f4742;
+    box-shadow: 0 1px 2px rgba(35, 20, 15, .04);
+    font-size: 11px;
+}
+.header-actions .btn-pdf { border: 1px solid #ded8d1; background: #fff; color: #4f4742; }
+.day-selector { gap: 7px; margin-bottom: 18px; }
+.day-selector .day-pill { padding: 6px 12px; border-radius: 999px; font-size: 10px; }
+.day-selector .day-pill.active { background: #176c88; }
+.metrics-grid { gap: 14px; margin-bottom: 18px; }
+.metric-card {
+    min-height: 120px;
+    box-sizing: border-box;
+    padding: 16px 18px;
+    border-color: #e5dfd8;
+    border-radius: 11px;
+    box-shadow: 0 2px 8px rgba(49, 31, 25, .025);
+}
+.metric-card .metric-label { margin-bottom: 12px; color: #615b57; font-size: 9px; letter-spacing: .02em; }
+.metric-card .metric-value { margin-bottom: 10px; font-size: 27px; line-height: 1; }
+.metric-caption { color: #8d8580; font-size: 10px; }
+.progress-summary { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin: 18px 0; }
+.progress-summary.evaluation-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+.passport-progress,
+.tendency-summary {
+    min-height: 320px;
+    box-sizing: border-box;
+    padding: 22px 26px;
+    border-color: #ddd6ce;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(49, 31, 25, .025);
+}
+.progress-summary h2 { margin-top: 12px; font-size: 19px; }
+.progress-kicker { color: #625c57; font-size: 9px; letter-spacing: .04em; }
+.evaluation-gauge { width: min(100%, 240px); margin-top: 12px; }
+.gauge-track { stroke: #e9e5e1; }
+.gauge-value { stroke: #981827; }
+.evaluation-measures { padding-top: 12px; border-top: 1px solid #eee8e2; }
+.tendency-values { gap: 12px; margin: 14px 0 22px; }
+.tendency-values > div { min-height: 130px; box-sizing: border-box; gap: 9px; padding: 16px; border-radius: 9px; background: #f5f3ef; }
+.tendency-values span { color: #8d1520; font-size: 11px; }
+.tendency-values strong { font-size: 20px; }
+.booth-visitors-card { border-color: #ddd6ce; border-radius: 14px; box-shadow: 0 2px 8px rgba(49, 31, 25, .025); }
+.section-heading { padding: 20px 26px 12px; border-bottom: 0; }
+.section-heading h2 { font-size: 18px; }
+.visitor-table-wrapper { min-height: 430px; padding: 0 26px; }
+.visitor-table tbody tr { height: 44px; }
+.visitor-table th { background: #f3f1ed; color: #625c57; font-size: 9px; }
+.visitor-table th,
+.visitor-table td { padding-block: 9px; }
+.analytics-grid { gap: 18px; }
+.analytics-grid .card { border-radius: 12px; box-shadow: none; }
+
+@media (max-width: 1050px) {
+    .progress-summary { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+    .view-header { flex-direction: column; }
+    .header-actions { width: 100%; }
+    .header-actions .btn-action { flex: 1; }
+    .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.evaluation-summary-grid > .passport-progress { min-width: 0; padding: 26px; }
+.evaluation-summary-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.evaluation-summary-heading h2 { margin-bottom: 0; }
+.evaluation-help-button, .evaluation-modal-close { display: inline-grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 1px solid #e5d8cf; border-radius: 50%; background: #fff; color: #831722; font: inherit; font-weight: 800; cursor: pointer; }
+.evaluation-help-button:hover, .evaluation-modal-close:hover { background: #f8efeb; }
+.evaluation-modal-backdrop { position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center; padding: 20px; background: rgba(39, 22, 20, .56); backdrop-filter: blur(3px); }
+.evaluation-details-modal { width: min(760px, 100%); max-height: min(88vh, 900px); overflow-y: auto; padding: 24px; border: 1px solid #e8ddd4; border-radius: 18px; background: #fffdfa; box-shadow: 0 22px 70px rgba(40, 16, 16, .25); }
+.evaluation-modal-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.evaluation-modal-heading h2 { margin: 5px 0 0; color: #351417; font-size: 21px; }
+.evaluation-modal-close { border-radius: 10px; font-size: 23px; }
+.evaluation-modal-source, .evaluation-modal-method p { color: #766a62; font-size: 12px; line-height: 1.6; }
+.evaluation-modal-method { margin-top: 18px; padding: 14px; border-radius: 10px; background: #f7f4f0; color: #4d3834; font-size: 12px; }
+.evaluation-modal-method p { margin: 5px 0 0; }
+.evaluation-modal-done { display: block; min-width: 100px; margin: 16px 0 0 auto; padding: 9px 16px; border: 0; border-radius: 8px; background: #821724; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+.evaluation-summary .evaluation-gauge { width: min(100%, 300px); margin: 24px auto; }
+.evaluation-summary .evaluation-measures > div + div { border-left: 1px solid #e8e3de; }
+.evaluation-summary > p { text-align: center; }
+.evaluation-source { margin-top: 16px; font-size: 12px; color: #6c625d; }
+.evaluation-source summary { cursor: pointer; color: #821724; }
+.evaluation-source p { text-align: left; }
+.evaluation-dashboard-details { margin-top: 18px; padding-top: 14px; border-top: 1px solid #eee8e2; }
+.evaluation-dashboard-details h3 { margin: 16px 0 8px; color: #351417; font-size: 13px; }
+.evaluation-dashboard-details > p { margin: 7px 0; color: #766a62; font-size: 11px; text-align: left; }
+.evaluation-question-label { color: #766a62; font-size: 10px; text-align: left !important; }
+.evaluation-distribution { display: grid; grid-template-columns: minmax(70px, 1fr) minmax(55px, 1.1fr) auto; align-items: center; gap: 8px; margin: 7px 0; color: #5a4b46; font-size: 10px; }
+.distribution-track { height: 7px; overflow: hidden; border-radius: 99px; background: #eee9e5; }
+.distribution-track i { display: block; height: 100%; border-radius: inherit; background: #8e1725; }
+.evaluation-distribution b { min-width: 67px; text-align: right; color: #7e1723; font-size: 10px; }
+.evaluation-rating-table { display: grid; gap: 6px; }
+.evaluation-rating-table > div { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 8px; border-radius: 7px; background: #f7f5f2; font-size: 10px; }
+.evaluation-rating-table > div > span { color: #5a4b46; }
+.evaluation-rating-table b { color: #821724; white-space: nowrap; }
+.evaluation-rating-table small { grid-column: 1; color: #867a73; }
+.evaluation-rating-table em { margin-left: 4px; color: #a56615; font-style: normal; font-size: 9px; font-weight: 700; }
+.evaluation-experience-score { font-size: 12px !important; }
+.evaluation-experience-score strong { color: #821724; font-size: 20px; }
+.booth-journey { display: flex; flex-direction: column; }
+.journey-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.journey-badge { background: #f1efeb; color: #625c57; padding: 4px 9px; border-radius: 5px; font-size: 10px; text-transform: uppercase; font-weight: 700; }
+.progress-summary .journey-description { margin: 0 0 18px; text-align: left; }
+.journey-columns { display: flex; justify-content: space-between; gap: 16px; color: #776c65; font-size: 11px; padding: 0 14px 8px; }
+.journey-feed { list-style: none; padding: 0 4px 0 0; margin: 0; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.journey-feed:focus-visible { outline: 2px solid #981827; outline-offset: 3px; }
+.journey-feed li { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 14px; margin-bottom: 9px; border-radius: 10px; background: #f7f5f2; }
+.journey-participant { flex-shrink: 0; }
+.journey-participant strong { display: block; font-size: 13px; color: #821724; letter-spacing: .04em; }
+.journey-participant time { display: block; margin-top: 5px; color: #766a62; font-size: 10px; }
+.journey-booth { text-align: right; overflow-wrap: anywhere; font-size: 12px; color: #503b35; }
+.journey-empty { padding: 40px 18px; background: #f7f5f2; border-radius: 10px; color: #766a62; font-size: 13px; text-align: center; }
+.journey-footer { margin-top: auto; padding-top: 18px; color: #766a62; font-size: 11px; line-height: 1.7; }
+.journey-footer small { display: block; font-size: 10px; }
+.journey-warning { color: #8a5410; }
+.top-users-card { display: flex; flex-direction: column; }
+.affiliation-rank-list { display: grid; gap: 8px; padding: 0; margin: 2px 0 0; list-style: none; }
+.affiliation-rank-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 42px; padding: 7px 10px; border-radius: 9px; background: #f7f5f2; }
+.affiliation-rank-badge { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #e9e5e1; color: #625c57; font-size: 12px; font-weight: 800; }
+.affiliation-rank-badge.rank-one { background: #f9e8e9; color: #a51d2b; }
+.affiliation-rank-badge.rank-two { background: #e5effb; color: #1768b5; }
+.affiliation-rank-badge.rank-three { background: #fff0dd; color: #bd6400; }
+.affiliation-rank-list strong { min-width: 0; color: #503b35; font-size: 12px; }
+.affiliation-rank-count { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; color: #6f625a; }
+.affiliation-rank-count b { color: #42191a; font-size: 14px; }
+.affiliation-rank-count small { font-size: 9px; }
+@media (max-width: 1050px) {
+    .progress-summary.evaluation-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+    .progress-summary.evaluation-summary-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .evaluation-summary-grid > .passport-progress { padding: 20px 16px; }
+    .journey-feed li { gap: 10px; padding: 12px; }
+}
+
+/* Keep the three overview insight cards compact and aligned as one row. */
+.evaluation-summary-grid > .passport-progress {
+    height: 326px;
+    min-height: 326px;
+    padding: 17px 18px;
+    overflow: hidden;
+}
+.evaluation-summary-heading { min-height: 40px; }
+.evaluation-summary-heading h2,
+.progress-summary h2 { margin: 5px 0 7px; font-size: 17px; line-height: 1.25; }
+.evaluation-summary-description,
+.progress-summary .journey-description { min-height: 34px; margin: 0 0 8px; text-align: left; font-size: 11px; line-height: 1.45; }
+.evaluation-summary .evaluation-gauge { width: min(100%, 190px); margin: 0 auto 2px; }
+.evaluation-summary .evaluation-gauge > div { bottom: 5px; }
+.evaluation-summary .evaluation-gauge strong { font-size: 31px; }
+.evaluation-summary .evaluation-gauge span { font-size: 10px; }
+.evaluation-summary .evaluation-measures { gap: 5px; margin-top: 5px; padding-top: 8px; }
+.evaluation-summary .evaluation-measures span { margin-bottom: 3px; font-size: 10px; }
+.evaluation-summary .evaluation-measures b { font-size: 12px; }
+.evaluation-summary > p { margin: 7px 0 0; font-size: 10px; line-height: 1.35; }
+.journey-feed { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; padding-right: 4px; }
+.journey-feed li { min-height: 40px; box-sizing: border-box; flex-direction: column; justify-content: center; gap: 2px; padding: 5px 10px; margin: 0 0 6px; text-align: center; }
+.journey-booth { width: 100%; color: #503b35; font-size: 11px; line-height: 1.25; text-align: center; overflow-wrap: anywhere; }
+.journey-feed time { color: #897d76; font-size: 9px; line-height: 1.2; }
+.journey-empty { padding: 13px 10px; font-size: 11px; }
+.journey-footer { padding-top: 8px; font-size: 10px; line-height: 1.45; }
+.journey-footer small { font-size: 9px; }
+.affiliation-rank-list { flex: 1 1 auto; min-height: 0; max-height: 174px; overflow-y: auto; padding: 0 4px 0 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #d9cfc5 #f7f5f2; }
+.affiliation-rank-list::-webkit-scrollbar { width: 6px; }
+.affiliation-rank-list::-webkit-scrollbar-track { border-radius: 6px; background: #f7f5f2; }
+.affiliation-rank-list::-webkit-scrollbar-thumb { border-radius: 6px; background: #d9cfc5; }
+.affiliation-rank-list li { min-height: 36px; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; padding: 5px 8px; }
+.affiliation-rank-badge { width: 24px; height: 24px; font-size: 11px; }
+.affiliation-rank-list strong { font-size: 11px; }
+.affiliation-rank-count { gap: 3px; }
+.affiliation-rank-count b { font-size: 12px; }
+.affiliation-rank-count small { font-size: 8px; }
+.top-users-card .journey-footer { margin-top: auto; }
+@media (max-width: 480px) {
+    .evaluation-summary-grid > .passport-progress { padding: 16px; }
+}

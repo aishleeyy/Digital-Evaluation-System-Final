@@ -29,6 +29,10 @@ class SystemLaunchController extends Controller
             ]);
         }
 
+        if ($systemLaunchService->closeExpiredDay($event)) {
+            $event = $event->fresh();
+        }
+
         return response()->json(
             $systemLaunchService->statusPayload($event)
         );
@@ -71,6 +75,10 @@ class SystemLaunchController extends Controller
                 'string',
                 'max:255',
             ],
+            'new_day_prizes' => [
+                'nullable',
+                'in:' . SystemLaunchService::PRIZES_COPY . ',' . SystemLaunchService::PRIZES_EMPTY,
+            ],
         ]);
 
         $admin = $request->user();
@@ -89,7 +97,8 @@ class SystemLaunchController extends Controller
             ], 422);
         }
 
-        $validation = $systemLaunchService->validate($event);
+        $prizeChoice = $data['new_day_prizes'] ?? null;
+        $validation = $systemLaunchService->validate($event, $prizeChoice);
 
         if (!$validation['ready']) {
             return response()->json($validation, 422);
@@ -106,7 +115,7 @@ class SystemLaunchController extends Controller
             ], 422);
         }
 
-        $result = $systemLaunchService->launch($event, $admin);
+        $result = $systemLaunchService->launch($event, $admin, $prizeChoice);
 
         if (!$result['validation']['ready']) {
             return response()->json(
@@ -117,16 +126,33 @@ class SystemLaunchController extends Controller
 
         return response()->json([
             'message' => 'SYSTEM IS NOW LIVE',
-            'detail' => $result['created_event_day']
-                ? 'Today\'s Event Day was created and opened.'
-                : ($result['reopened_event_day']
-                    ? 'Today\'s archived Event Day was reopened.'
-                    : 'Today\'s Event Day is already open.'),
+            'detail' => $this->launchDetail($result),
             'status' => $systemLaunchService->statusPayload(
                 $result['event']
             ),
             'opened_event_day' => $result['opened_event_day'],
         ]);
+    }
+
+    private function launchDetail(array $result): string
+    {
+        if ($result['already_live']) {
+            return "Today's Event Day is already open.";
+        }
+        if (!($result['created_event_day'] ?? false)) {
+            return 'Today’s scheduled Event Day was opened automatically when the system launched.';
+        }
+
+        $day = $result['opened_event_day'];
+        $created = "Day {$day->day_number} was created for today";
+        if (($result['prize_choice'] ?? null) === SystemLaunchService::PRIZES_EMPTY) {
+            return "{$created} with no prizes yet. Add prizes in Prize Management; they reach the wheel right away.";
+        }
+
+        $source = $result['prize_source'] ?? null;
+        $from = ($source['type'] ?? null) === 'day' ? " from Day {$source['day_number']}" : '';
+
+        return "{$created} with {$result['prizes_added']} prize(s) copied{$from}, quantities reset to their starting amounts.";
     }
 
     public function stop(
@@ -169,7 +195,7 @@ class SystemLaunchController extends Controller
 
         return response()->json([
             'message' => 'SYSTEM STATUS: STOPPED',
-            'detail' => 'Active operations were stopped and the open Event Day was archived.',
+            'detail' => 'Active operations were stopped and the open Event Day was closed for inventory history.',
             'status' => $systemLaunchService->statusPayload(
                 $result['event']
             ),

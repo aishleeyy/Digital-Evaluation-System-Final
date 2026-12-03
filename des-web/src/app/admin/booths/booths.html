@@ -1,5 +1,5 @@
 @if (setupLock.locked()) {
-  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
+  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting. Booth status (Active / Inactive) can still be changed from the table.</p>
 }
 <div class="view-header">
 
@@ -127,6 +127,8 @@
     </nav>
 }
 
+
+<p class="booth-status-notice" [class.is-error]="statusNoticeIsError()" role="status" aria-live="polite">{{ statusNotice() }}</p>
 
 <div class="card">
 
@@ -358,12 +360,13 @@
 
                         <!-- Status -->
                         <td>
-                            <span
-                                class="status-badge"
-                                [class.inactive]="b.status === 'inactive'"
-                            >
-                                {{ b.status === 'inactive' ? 'Inactive' : 'Active' }}
-                            </span>
+                            <app-status-menu
+                                [value]="b.status === 'inactive' ? 'inactive' : 'active'"
+                                [options]="boothStatusOptions"
+                                [busy]="statusSavingId() === b.id"
+                                [ariaLabel]="'Status for ' + b.booth_name"
+                                (selected)="setBoothStatus(b, $event)"
+                            />
                         </td>
 
 
@@ -647,27 +650,6 @@
                 placeholder="e.g. Small Enterprise Technology Upgrading Program"
             />
 
-        </div>
-
-
-        <div class="booth-status-card" [class.inactive]="!boothActive()">
-            <div>
-                <strong>Booth Status</strong>
-                <p>
-                    {{ boothActive()
-                        ? 'Active booths can appear on participant Bingo cards.'
-                        : 'Inactive booths will not appear on participant Bingo cards.' }}
-                </p>
-            </div>
-
-            <label class="switch">
-                <input
-                    type="checkbox"
-                    [checked]="boothActive()"
-                    (change)="boothActive.set(!boothActive())"
-                />
-                <span class="slider round"></span>
-            </label>
         </div>
 
 

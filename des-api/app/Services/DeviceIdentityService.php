@@ -131,30 +131,23 @@ class DeviceIdentityService
 
         /*
         |--------------------------------------------------------------------------
-        | 2. CROSS-BROWSER DEVICE FINGERPRINT
+        | 2. CROSS-BROWSER DEVICE FINGERPRINT (AUDIT ONLY - NO SILENT MERGE)
         |--------------------------------------------------------------------------
         |
-        | A different browser or browser profile has a different local UUID, but
-        | the same physical device normally produces the same hardware fingerprint.
-        | Resolve that identity before creating another participant and card.
+        | Browser fingerprints (screen dimensions, cores, OS, pixelRatio, timezone)
+        | are NOT unique to a human or physical device; hundreds of participants
+        | carrying identical phone models (e.g. iPhone 13, Galaxy A15, Redmi)
+        | share the exact same hardware fingerprint in the browser.
         |
-        | findByFingerprint() deliberately returns an ambiguous result instead of
-        | guessing when a fingerprint is already associated with multiple people.
+        | Merging participants by hardware fingerprint caused severe collisions:
+        | different attendees with the same phone model received the same participant
+        | code and pre-stamped bingo cards, or were blocked by ambiguous 409 errors.
+        |
+        | We retain the hardware fingerprint in ParticipantDevice strictly for
+        | audit / anti-fraud telemetry, but each distinct browser device_id receives
+        | its own independent participant record and clean bingo card.
         |
         */
-
-        if ($hardwareHash) {
-            $fingerprintMatch = $this->findByFingerprint(
-                $event,
-                $hardwareHash,
-                $deviceHash,
-                $ipAddress
-            );
-
-            if ($fingerprintMatch !== null) {
-                return $fingerprintMatch;
-            }
-        }
 
 
         /*

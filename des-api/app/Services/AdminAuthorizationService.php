@@ -21,6 +21,7 @@ class AdminAuthorizationService
     public const ACTION_ADMIN_UPDATE = 'admin.update';
     public const ACTION_ADMIN_DELETE = 'admin.delete';
     public const ACTION_PARTICIPANT_EVALUATION_BYPASS = 'participant.evaluation_bypass';
+    public const ACTION_EVENT_DAY_CREATE = 'event_day.create';
 
     public const ALLOWED_ACTIONS = [
         self::ACTION_MANUAL_CREATE,
@@ -30,6 +31,7 @@ class AdminAuthorizationService
         self::ACTION_ADMIN_UPDATE,
         self::ACTION_ADMIN_DELETE,
         self::ACTION_PARTICIPANT_EVALUATION_BYPASS,
+        self::ACTION_EVENT_DAY_CREATE,
     ];
 
     public function sharedQrPayload(): array

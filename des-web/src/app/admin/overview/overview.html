@@ -2,25 +2,14 @@
 
     <div>
 
-        <h1>
-            RSTW 2026 – Live Overview
-        </h1>
+        <h1>RSTW 2026 – Live Overview <span class="live-data-badge"><i></i> Live data</span></h1>
 
         <p class="subtitle">
             Real-time attendance, booth visits,
             and prize data
         </p>
 
-        <div class="live-status" aria-live="polite">
-            <span class="live-dot"></span>
-            <strong>LIVE</strong>
-            <span>
-                Refreshes every 5 seconds
-                @if (lastUpdated()) {
-                    · Updated {{ lastUpdated() }}
-                }
-            </span>
-        </div>
+        @if (lastUpdated()) { <span class="last-updated">Updated {{ lastUpdated() }}</span> }
 
     </div>
 
@@ -58,7 +47,7 @@
             @else {
 
             <span>
-                ↓ Excel
+                ▣&nbsp; Export Excel
             </span>
 
             }
@@ -97,7 +86,7 @@
             @else {
 
             <span>
-                ↓ PDF
+                ▤&nbsp; PDF Report
             </span>
 
             }
@@ -188,6 +177,8 @@
     <!-- Total Participants -->
     <div class="metric-card">
 
+        <div class="metric-label">TOTAL PARTICIPANTS</div>
+
         <div class="metric-value maroon">
 
             {{
@@ -198,17 +189,15 @@
         </div>
 
 
-        <div class="metric-label">
-
-            TOTAL PARTICIPANTS
-
-        </div>
+        <div class="metric-caption">Active registered</div>
 
     </div>
 
 
     <!-- Completed Passports -->
     <div class="metric-card">
+
+        <div class="metric-label">COMPLETED BINGO</div>
 
         <div class="metric-value maroon">
 
@@ -220,17 +209,15 @@
         </div>
 
 
-        <div class="metric-label">
-
-            COMPLETED BINGO
-
-        </div>
+        <div class="metric-caption">All booths scanned</div>
 
     </div>
 
 
     <!-- Booth Visits -->
     <div class="metric-card">
+
+        <div class="metric-label">TOTAL BOOTH VISITS</div>
 
         <div class="metric-value gold">
 
@@ -242,17 +229,15 @@
         </div>
 
 
-        <div class="metric-label">
-
-            TOTAL BOOTH VISITS
-
-        </div>
+        <div class="metric-caption">Passport scans logged</div>
 
     </div>
 
 
     <!-- Prizes Released -->
     <div class="metric-card">
+
+        <div class="metric-label">PRIZES RELEASED</div>
 
         <div class="metric-value green">
 
@@ -264,17 +249,15 @@
         </div>
 
 
-        <div class="metric-label">
-
-            PRIZES RELEASED
-
-        </div>
+        <div class="metric-caption">Wheel rewards claimed</div>
 
     </div>
 
 
     <!-- Prizes Pending -->
     <div class="metric-card">
+
+        <div class="metric-label">PRIZES PENDING</div>
 
         <div class="metric-value amber">
 
@@ -286,17 +269,15 @@
         </div>
 
 
-        <div class="metric-label">
-
-            PRIZES PENDING
-
-        </div>
+        <div class="metric-caption">Awaiting claim</div>
 
     </div>
 
 
     <!-- Evaluations -->
     <div class="metric-card">
+
+        <div class="metric-label">EVALUATIONS</div>
 
         <div class="metric-value maroon">
 
@@ -308,11 +289,7 @@
         </div>
 
 
-        <div class="metric-label">
-
-            EVALUATIONS
-
-        </div>
+        <div class="metric-caption">Submitted feedback</div>
 
     </div>
 
@@ -324,6 +301,118 @@
 | Booth Visitors
 |--------------------------------------------------------------------------
 -->
+
+<section class="progress-summary evaluation-summary-grid">
+    <div class="passport-progress evaluation-summary">
+        <div class="evaluation-summary-heading"><div><span class="progress-kicker">Evaluation insights · 1–5 scale</span><h2>Evaluation Summary</h2></div><button type="button" class="evaluation-help-button" aria-label="More information about evaluation summary" title="Evaluation summary information" (click)="evaluationDetailsOpen.set(true)">?</button></div>
+        <p class="evaluation-summary-description">Summary of submitted evaluation ratings.</p>
+        @if (centralTendency()?.evaluation_overall; as summary) {
+            <div class="evaluation-gauge" role="img" [attr.aria-label]="summary.count ? 'Overall mean ' + summary.mean + ' out of 5' : 'No evaluation responses'">
+                <svg viewBox="0 0 240 135" aria-hidden="true">
+                    <path class="gauge-track" d="M 20 120 A 100 100 0 0 1 220 120" pathLength="100"/>
+                    <path class="gauge-value" d="M 20 120 A 100 100 0 0 1 220 120" pathLength="100" [attr.stroke-dasharray]="(summary.mean ?? 0) / 5 * 100 + ' 100'"/>
+                </svg>
+                <div><strong>{{ summary.count ? (summary.mean | number:'1.2-2') : '—' }}</strong><span>Overall Mean</span></div>
+            </div>
+            <div class="evaluation-measures">
+                <div><span>Mean</span><b>{{ summary.count ? (summary.mean | number:'1.2-2') : '—' }}</b></div>
+                <div><span>Median</span><b>{{ summary.count ? (summary.median | number:'1.2-2') : '—' }}</b></div>
+                <div><span>Mode</span><b>{{ summary.count ? modes(summary.modes) : '—' }}</b></div>
+            </div>
+            <p>{{ summary.count ? summary.count + ' scored answers · Equal weight per answer' : 'No evaluation responses yet.' }}</p>
+        } @else {
+            <p>{{ loading() ? 'Loading evaluation summary…' : 'Evaluation summary unavailable.' }}</p>
+        }
+    </div>
+    <div class="passport-progress booth-journey">
+        <div class="journey-heading"><span class="progress-kicker">Booth progress</span><span class="journey-badge">Bingo journey</span></div>
+        <h2>Recent Booth Scans</h2>
+        <p class="journey-description">Latest booths completed by participants.</p>
+        @if (loading()) {
+            <div class="journey-empty" role="status">Loading booth activity…</div>
+        } @else if (recentScans().length) {
+            <ol class="journey-feed" tabindex="0" aria-label="Latest 20 completed booth scans">
+                @for (scan of recentScans(); track scan.id) {
+                    <li>
+                        @if (scan.participant_code) {
+                            <span class="journey-participant">{{ scan.participant_code }}</span>
+                        }
+                        <span class="journey-booth">{{ scan.booth_name }}</span>
+                        <time [attr.datetime]="scan.scanned_at">{{ scan.scanned_at | date:'h:mm a' }}</time>
+                    </li>
+                }
+            </ol>
+        } @else {
+            <div class="journey-empty">{{ refreshFailed() ? 'Booth activity is unavailable. Retrying automatically…' : 'No completed booth scans for this selection yet.' }}</div>
+        }
+        <div class="journey-footer" role="status">
+            @if (refreshFailed()) {
+                <span class="journey-warning">Refresh failed. Showing the last available activity.</span>
+            } @else {
+                <span>Updates every 15 seconds{{ lastUpdated() ? ' · Updated ' + lastUpdated() : '' }}</span>
+            }
+            <small>Latest 20 digital scans · Day filter follows participant registration day.</small>
+        </div>
+    </div>
+    <div class="passport-progress top-users-card">
+        <div class="journey-heading"><span class="progress-kicker">Participant’s affiliation</span><span class="journey-badge">Top affiliations</span></div>
+        <h2>Participant Affiliation Ranking</h2>
+        <p class="journey-description">Affiliations ranked by number of registered participants for this event day.</p>
+        @if (loading()) {
+            <div class="journey-empty">Loading affiliation data…</div>
+        } @else if (centralTendency()?.top_affiliations?.length) {
+            <ol class="affiliation-rank-list">
+                @for (row of centralTendency().top_affiliations; track row.affiliation; let i = $index) {
+                    <li>
+                        <span class="affiliation-rank-badge" [class.rank-one]="i === 0" [class.rank-two]="i === 1" [class.rank-three]="i === 2">{{ i + 1 }}</span>
+                        <strong>{{ row.affiliation }}</strong>
+                        <span class="affiliation-rank-count"><b>{{ row.participant_count }}</b><small>participants</small></span>
+                    </li>
+                }
+            </ol>
+        } @else { <div class="journey-empty">No participant affiliation data available for this selection.</div> }
+        <div class="journey-footer"><small>Ranked by number of registered participants per affiliation for the selected event day.</small></div>
+    </div>
+</section>
+
+@if (evaluationDetailsOpen()) {
+    <div class="evaluation-modal-backdrop" (click)="evaluationDetailsOpen.set(false)">
+        <section class="evaluation-details-modal" role="dialog" aria-modal="true" aria-labelledby="evaluation-details-title" (click)="$event.stopPropagation()">
+            <header class="evaluation-modal-heading"><div><span class="progress-kicker">Evaluation insights · 1–5 scale</span><h2 id="evaluation-details-title">Evaluation Summary Details</h2></div><button type="button" class="evaluation-modal-close" aria-label="Close evaluation details" (click)="evaluationDetailsOpen.set(false)">×</button></header>
+            <p class="evaluation-modal-source">Answers come from evaluation answers submitted for this event. The selected day follows participant registration day. Counts below are valid answers, not participant counts. Blank answers and text comments are excluded from rating calculations.</p>
+            <div class="evaluation-dashboard-details">
+            <h3>How did participants hear about the event?</h3>
+            @for (item of centralTendency()?.evaluation_discovery ?? []; track item.question) {
+                <p class="evaluation-question-label">{{ item.question }} · {{ item.count }} valid answers</p>
+                @for (response of item.responses; track response.answer) {
+                    <div class="evaluation-distribution"><span>{{ response.answer }}</span><span class="distribution-track"><i [style.width.%]="response.percentage ?? 0"></i></span><b>{{ response.count }} · {{ response.percentage | number:'1.0-1' }}%</b></div>
+                }
+            } @empty { <p>No valid discovery answers for this selection.</p> }
+
+            <h3>Rating criteria · highest to lowest</h3>
+            <div class="evaluation-rating-table">
+                @for (rating of centralTendency()?.evaluation_ratings ?? []; track rating.question_id; let i = $index) {
+                    <div><span>{{ rating.question }} @if (i === 0 && rating.count) { <em>Highest</em> } @if (i === (centralTendency()?.evaluation_ratings?.length ?? 0) - 1 && rating.count) { <em>Lowest</em> }</span><b>{{ rating.mean | number:'1.2-2' }} / 5</b><small>{{ rating.count }} answers</small></div>
+                } @empty { <p>No scored rating answers for this selection.</p> }
+            </div>
+
+            <h3>Overall experience</h3>
+            @if (centralTendency()?.evaluation_experience; as experience) {
+                <p class="evaluation-experience-score"><strong>{{ experience.count ? (experience.mean | number:'1.2-2') : '—' }}</strong> / 5 · {{ experience.count }} valid answers</p>
+            }
+
+            <h3>{{ centralTendency()?.evaluation_attend_again?.question || 'Attend this event again?' }}</h3>
+            @if (centralTendency()?.evaluation_attend_again; as attendance) {
+                @for (response of attendance.responses; track response.answer) {
+                    <div class="evaluation-distribution"><span>{{ response.answer }}</span><span class="distribution-track"><i [style.width.%]="response.percentage ?? 0"></i></span><b>{{ response.count }} · {{ response.percentage | number:'1.0-1' }}%</b></div>
+                } @empty { <p>No valid answers for this question.</p> }
+            } @else { <p>No matching question is configured for this event.</p> }
+            </div>
+            <footer class="evaluation-modal-method"><strong>How the scores are calculated</strong><p>Numeric ratings keep their submitted 1–5 values. Satisfaction choices map Poor = 1, Needs Improvement = 2, Satisfactory = 3, Very Satisfactory = 4, and Outstanding = 5. Averages use valid scored answers; response percentages use valid nonblank responses for that question.</p></footer>
+            <button type="button" class="evaluation-modal-done" (click)="evaluationDetailsOpen.set(false)">Close</button>
+        </section>
+    </div>
+}
 
 <div class="booth-visitors-card">
 
@@ -520,7 +609,8 @@
     <!-- Game -->
     <div class="card">
 
-        <h3>
+        <h3 class="integration-title">
+            <span class="integration-icon wheel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="m12 3.5 2 6.5M20.5 12 14 14M12 20.5 10 14M3.5 12 10 10M12 1v3M23 12h-3M12 23v-3M1 12h3"/></svg></span>
             Spin the Wheel Integration
         </h3>
 
@@ -567,7 +657,8 @@
     <!-- Evaluation -->
     <div class="card">
 
-        <h3>
+        <h3 class="integration-title">
+            <span class="integration-icon evaluation-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/><path d="m8 14 3.5-.7L21 4a2.12 2.12 0 0 0-3-3l-9.5 9.5L8 14Z"/></svg></span>
             Evaluation System Integration
         </h3>
 
@@ -611,20 +702,3 @@
     </div>
 
 </div>
-
-@if (centralTendency(); as stats) {
-<section class="statistics-panel">
-  <h2>Central Tendency</h2>
-  <p>Respects the selected registration day. Booth visits include digital participants with zero visits. Ratings are shown per question on a 1–5 scale.</p>
-  <div class="statistics-table-wrap"><table>
-    <thead><tr><th>Measure</th><th>Responses</th><th>Mean</th><th>Median</th><th>Mode</th></tr></thead>
-    <tbody>
-      <tr><td>Completed booths per digital participant</td><td>{{ stats.booth_visits.count }}</td><td>{{ stats.booth_visits.mean ?? '—' }}</td><td>{{ stats.booth_visits.median ?? '—' }}</td><td>{{ modes(stats.booth_visits.modes) }}</td></tr>
-      @for (rating of stats.evaluation_ratings; track $index) {
-        <tr><td>{{ rating.question }}</td><td>{{ rating.count }}</td><td>{{ rating.mean ?? '—' }}</td><td>{{ rating.median ?? '—' }}</td><td>{{ modes(rating.modes) }}</td></tr>
-      }
-    </tbody>
-  </table></div>
-  <p>Mean = average; median = middle value; mode = most frequent value(s). No mode means no repeated values or no data.</p>
-</section>
-}

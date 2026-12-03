@@ -25,6 +25,8 @@ import {
   EventContextService
 } from '../../core/event-context';
 
+import { StatusMenu, StatusMenuOption } from '../status-menu/status-menu';
+
 
 const API_BASE =
   environment.apiBaseUrl;
@@ -70,7 +72,8 @@ export interface BoothRow {
 
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    StatusMenu
   ],
 
   templateUrl: './booths.html',
@@ -218,7 +221,36 @@ export class Booths implements OnInit {
     );
 
 
-  boothActive = signal<boolean>(true);
+  readonly boothStatusOptions: StatusMenuOption[] = [
+    { value: 'active', label: 'Active', hint: 'Shown on Bingo cards and can be scanned.', tone: 'positive' },
+    { value: 'inactive', label: 'Inactive', hint: 'No personnel. Every participant assigned this booth gets its stamp automatically.', tone: 'muted' },
+  ];
+  readonly statusSavingId = signal<number | null>(null);
+  readonly statusNotice = signal('');
+  readonly statusNoticeIsError = signal(false);
+
+  async setBoothStatus(booth: BoothRow, status: string): Promise<void> {
+    if (this.statusSavingId() !== null) return;
+    this.statusSavingId.set(booth.id);
+    this.statusNotice.set('');
+    try {
+      const response = await fetch(`${API_BASE}/admin/booths/${booth.id}/status`, {
+        method: 'PATCH',
+        headers: { ...(this.authHeaders() as Record<string, string>), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'Unable to change the booth status.');
+      this.booths.update(rows => rows.map(row => row.id === booth.id ? { ...row, status: data.booth?.status ?? status } : row));
+      this.statusNoticeIsError.set(false);
+      this.statusNotice.set(data.message || 'Booth status updated.');
+    } catch (error) {
+      this.statusNoticeIsError.set(true);
+      this.statusNotice.set(error instanceof Error ? error.message : 'Unable to change the booth status.');
+    } finally {
+      this.statusSavingId.set(null);
+    }
+  }
 
 
   useCustomLogo =
@@ -536,7 +568,6 @@ export class Booths implements OnInit {
     );
 
 
-    this.boothActive.set(true);
 
 
     this.useCustomLogo.set(
@@ -625,7 +656,6 @@ export class Booths implements OnInit {
     );
 
 
-    this.boothActive.set(booth.status !== 'inactive');
 
 
     /*
@@ -1315,12 +1345,6 @@ export class Booths implements OnInit {
         'description',
         this.boothDesc()
           .trim()
-      );
-
-
-      formData.append(
-        'status',
-        this.boothActive() ? 'active' : 'inactive'
       );
 
 

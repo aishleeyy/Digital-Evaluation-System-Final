@@ -53,6 +53,40 @@
 </div>
 
 <!-- =============================================
+     PHYSICAL USB SCANNER FOR PRIZE RELEASE
+============================================= -->
+<section class="usb-prize-station-card" aria-label="Physical USB Scanner Station">
+    <div class="station-header">
+        <div class="station-badge">
+            <span class="station-dot"></span>
+            <strong>Physical Scanner Prize Release</strong>
+        </div>
+        <span class="station-subtitle">Scan winning participant QR badge or prize claim code to verify & release</span>
+    </div>
+
+    <app-usb-scanner-input
+        #stationScannerInput
+        inputId="station-usb-scanner"
+        label="Physical USB QR Scanner"
+        placeholder="Scan participant badge or prize QR with USB scanner..."
+        contextHint="Fast keyboard-wedge input. Reads participant badge QR, spin claim QR, or participant code. Enter / Tab supported."
+        [busy]="prizeScannerBusy() || releaseConfirmBusy()"
+        (scan)="onAdminPhysicalScan($event)"
+    />
+
+    @if (stationAlert(); as alert) {
+        <div class="station-alert" [class.success]="alert.type === 'success'" [class.error]="alert.type === 'error'" [class.warning]="alert.type === 'warning'" role="alert">
+            <span class="alert-icon">{{ alert.type === 'success' ? '✓' : alert.type === 'warning' ? '⚠' : '✕' }}</span>
+            <div class="alert-content">
+                <strong>{{ alert.title }}</strong>
+                <span>{{ alert.message }}</span>
+            </div>
+            <button type="button" class="alert-dismiss" (click)="clearStationAlert()" aria-label="Dismiss alert">×</button>
+        </div>
+    }
+</section>
+
+<!-- =============================================
      PARTICIPANT LOOKUP
 ============================================= -->
 
@@ -286,9 +320,11 @@ as detail
             </span>
 
             <span class="meta-val">
-                {{
-                detailReleaseStatus()
-                }}
+                @if (detailReleaseStatus() === 'PENDING') {
+                    <button type="button" class="detail-prize-pending" (click)="openDetailReleaseConfirmation($event)">PENDING</button>
+                } @else {
+                    {{ detailReleaseStatus() }}
+                }
             </span>
 
         </div>
@@ -747,9 +783,11 @@ as detail
             </span>
 
             <span class="meta-val">
-                {{
-                detailReleaseStatus()
-                }}
+                @if (detailReleaseStatus() === 'PENDING') {
+                    <button type="button" class="detail-prize-pending" (click)="openDetailReleaseConfirmation($event)">PENDING</button>
+                } @else {
+                    {{ detailReleaseStatus() }}
+                }
             </span>
 
         </div>
@@ -1285,19 +1323,14 @@ showPrizeScanner()
         <div id="prize-claim-reader" class="prize-scanner-reader">
         </div>
 
-        <div class="prize-manual-entry">
-            <label for="manual-prize-qr">
-                Or enter the participant or prize QR code manually
-            </label>
-            <div class="prize-manual-row">
-                <input id="manual-prize-qr" type="text" autocomplete="off" placeholder="Paste or type QR code"
-                    [(ngModel)]="manualPrizeQr" (keyup.enter)="verifyManualPrizeQr()" />
-                <button type="button" [disabled]="!manualPrizeQr.trim() || prizeScannerBusy()"
-                    (click)="verifyManualPrizeQr()">
-                    Submit Code
-                </button>
-            </div>
-        </div>
+        <app-usb-scanner-input
+            inputId="manual-prize-qr"
+            label="Physical USB Scanner / Manual Entry"
+            placeholder="Scan participant badge or prize QR with USB scanner..."
+            contextHint="Plug in your USB barcode/QR scanner and pull the trigger. Supports Enter and Tab suffix."
+            [busy]="prizeScannerBusy()"
+            (scan)="verifyPrizeQr($event)"
+        />
 
 
         @if (
@@ -1407,17 +1440,32 @@ as row
 
         </div>
 
+        @if (row.verification_status === 'CLAIMED' || releaseClaimVerified()) {
+            <div class="release-verified-badge" role="status">
+                <span class="badge-check">✓</span>
+                <span>QR Claim Verified — Ready for Physical Release</span>
+            </div>
+        } @else {
+            <div class="release-scan-box">
+                <span class="scan-prompt-title">Scan participant QR to verify before release:</span>
+                <app-usb-scanner-input
+                    #modalScannerInput
+                    inputId="modal-prize-scanner"
+                    label="Participant / Prize QR Scanner"
+                    placeholder="Scan participant QR badge or prize code..."
+                    contextHint="Point physical USB scanner and trigger. Verifies and releases immediately."
+                    [busy]="releaseConfirmBusy()"
+                    (scan)="onModalPrizeScan($event, row)"
+                />
+            </div>
+        }
+
 
         @if (
         releaseConfirmError()
         ) {
 
-        <p style="
-                    color: #a21f1f;
-                    background: #fff0f0;
-                    padding: 10px;
-                    border-radius: 10px;
-                ">
+        <p class="release-error-banner" role="alert">
             {{ releaseConfirmError() }}
         </p>
 

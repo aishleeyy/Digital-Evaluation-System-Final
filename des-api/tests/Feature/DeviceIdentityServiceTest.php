@@ -13,7 +13,7 @@ class DeviceIdentityServiceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_another_browser_on_the_same_device_reuses_the_participant(): void
+    public function test_different_devices_with_same_hardware_fingerprint_get_distinct_participants(): void
     {
         $event = Event::create([
             'name' => 'RSTW 2026',
@@ -24,26 +24,42 @@ class DeviceIdentityServiceTest extends TestCase
 
         $service = app(DeviceIdentityService::class);
 
+        // Two attendees with the same model of phone (identical hardware fingerprint)
         $first = $service->findOrRegisterParticipant(
             $event,
-            'chrome-browser-device-id',
-            'same-physical-device-fingerprint'
+            'attendee-1-phone-device-id',
+            'same-phone-model-hardware-fingerprint'
         );
 
         $second = $service->findOrRegisterParticipant(
             $event,
-            'firefox-browser-device-id',
-            'same-physical-device-fingerprint'
+            'attendee-2-phone-device-id',
+            'same-phone-model-hardware-fingerprint'
         );
 
+        // Both attendees must receive their own distinct participant accounts
         $this->assertSame('new', $first['status']);
-        $this->assertSame('existing', $second['status']);
-        $this->assertSame('fingerprint', $second['match_type']);
-        $this->assertSame(
+        $this->assertSame('new', $second['status']);
+        $this->assertNotEquals(
             $first['participant']->id,
             $second['participant']->id
         );
-        $this->assertSame(1, Participant::count());
+        $this->assertSame(2, Participant::count());
         $this->assertSame(2, ParticipantDevice::count());
+
+        // When Attendee 1 returns on their own device, their own participant account is resumed
+        $returning = $service->findOrRegisterParticipant(
+            $event,
+            'attendee-1-phone-device-id',
+            'same-phone-model-hardware-fingerprint'
+        );
+
+        $this->assertSame('existing', $returning['status']);
+        $this->assertSame('device_id', $returning['match_type']);
+        $this->assertSame(
+            $first['participant']->id,
+            $returning['participant']->id
+        );
+        $this->assertSame(2, Participant::count());
     }
 }

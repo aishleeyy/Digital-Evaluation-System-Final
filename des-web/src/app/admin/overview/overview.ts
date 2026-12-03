@@ -76,8 +76,11 @@ type ReportFormat =
 })
 export class Overview
   implements OnInit, OnDestroy {
+  readonly evaluationDetailsOpen = signal(false);
+  recentScans = signal<{ id: number; participant_code: string; booth_name: string; scanned_at: string }[]>([]);
+  refreshFailed = signal(false);
   centralTendency = signal<any>(null);
-  modes(values: number[] | undefined): string { return values?.length ? values.join(', ') : 'No mode'; }
+  modes(values: number[] | undefined): string { return values?.length ? values.join(' & ') : 'No dominant mode'; }
 
 
   private refreshTimer:
@@ -85,6 +88,7 @@ export class Overview
       null;
 
   private metricsRequestInFlight = false;
+  private metricsRefreshQueued = false;
 
   /*
   |--------------------------------------------------------------------------
@@ -378,6 +382,7 @@ export class Overview
     Promise<void> {
 
     if (this.metricsRequestInFlight) {
+      this.metricsRefreshQueued = true;
       return;
     }
 
@@ -420,6 +425,7 @@ export class Overview
 
 
       if (!response.ok) {
+        this.refreshFailed.set(true);
 
         console.error(
           'Dashboard API returned:',
@@ -438,6 +444,8 @@ export class Overview
       /*
        * Total Participants
        */
+      this.refreshFailed.set(false);
+      this.recentScans.set(Array.isArray(data.recent_booth_scans) ? data.recent_booth_scans : []);
       this.centralTendency.set(data.central_tendency ?? null);
       this.totalParticipants.set(
         Number(
@@ -599,6 +607,7 @@ export class Overview
       );
 
     } catch (error) {
+      this.refreshFailed.set(true);
 
       console.error(
         'Failed to load overview statistics:',
@@ -613,6 +622,11 @@ export class Overview
         this.loading.set(
           false
         );
+      }
+
+      if (this.metricsRefreshQueued) {
+        this.metricsRefreshQueued = false;
+        void this.fetchOverviewMetrics(true);
       }
     }
   }

@@ -1024,13 +1024,13 @@
                 "event_id": 1,
                 "question": "Event/Program Attended/Visited",
                 "type": "multi_choice",
-                "options": "[\"Opening Ceremony\",\"Project Showcase\",\"Lunch with the Press\",\"SmarteKTalkS on Additive Manufacturing (Advanced Manufacturing Center) for PamSU students Day 1 (Lecture)\",\"Official Opening of the Curiosity Carnival CL: Science for the Youth\",\"Launching of DOST Pampanga iHub\",\"Project Launching of Smart Traffic Management System and Bright City SSC Journey Dinner Engagement with the DOST Officials\",\"International Conference on Research in Artificial Intelligence, Technology, and Engineering (ICREAITE 2026) Day 1\",\"Science Career System Plenary Session: \\\"Be a Career Scientist!\\\" in Central Luzon\",\"Ready-CEST Go\",\"SmarteKTalkS on Additive Manufacturing for PamSU students Day 2 (Printing Competition)\",\"Mt. Pinatubo 35 Years Hence: A Night of Technology-driven Resilience at the Villa Bacolor with the DOST Officials\",\"Tara, Usap SETUP Tayo!\",\"ICREAITE Awarding & Closing Ceremonies, RSTW Hosting Turnover Ceremony\",\"PRAISE CL Ceremonies\"]",
+                "options": "[\"Registration\", \"Opening Ceremonies\", \"Project Launching of Smart Traffic Management System and Bright City SSC Journey Dinner Engagement with the DOST Officials (By invitation)\", \"S&T Exhibits and Techno Bazaar\", \"AMCEN: The Next Layer of Innovation Day 1 (Lecture)\", \"International Conference on Research in Artificial Intelligence, Technology, and Engineering (iCREATE 2026) Day 1\", \"Ready.. CEST.. Go!\", \"Scholar’s Summit: Beyond Knowledge: Empowering Young Innovators through Science and Service for an AI-Enabled and Resilient Future\", \"AMCEN: The Next Layer of Innovation Day 2 (Printing Competition)\", \"Groundbreaking Ceremony of PAGASA–BPSU Doppler Radar Station, Abucay, Bataan\", \"Mt. Pinatubo 35 Years Hence: A Night of Technology-driven Resilience at the Villa Bacolor with the DOST Officials (By invitation)\", \"Tara! Usap SETUP Tayo Forum: #AINaTo sa SETUP: Unlocking AI and Digital Technologies for Future-Ready MSMEs\", \"International Conference on Research in Artificial Intelligence, Technology, and Engineering (iCREATE 2026) Day 2\", \"MOOCOV Olympics\", \"iCREATE 2026 Awarding and Closing Ceremonies\", \"DOST PRAISE CL Ceremonies\", \"RSTW Closing Ceremonies and RSTW Hosting Turnover Ceremony\"]",
                 "allow_other": 0,
                 "required": 1,
                 "is_active": 1,
                 "sort_order": 2,
                 "date_question_id": 12,
-                "programs_by_date": "{\"Day 1 (October 26, 2026)\":[\"Opening Ceremony\",\"Project Showcase\",\"Lunch with the Press\",\"SmarteKTalkS on Additive Manufacturing (Advanced Manufacturing Center) for PamSU students Day 1 (Lecture)\",\"Official Opening of the Curiosity Carnival CL: Science for the Youth\",\"Launching of DOST Pampanga iHub\",\"Project Launching of Smart Traffic Management System and Bright City SSC Journey Dinner Engagement with the DOST Officials\"],\"Day 2 (October 27, 2026)\":[\"International Conference on Research in Artificial Intelligence, Technology, and Engineering (ICREAITE 2026) Day 1\",\"Science Career System Plenary Session: \\\"Be a Career Scientist!\\\" in Central Luzon\",\"Ready-CEST Go\",\"SmarteKTalkS on Additive Manufacturing for PamSU students Day 2 (Printing Competition)\",\"Mt. Pinatubo 35 Years Hence: A Night of Technology-driven Resilience at the Villa Bacolor with the DOST Officials\"],\"Day 3 (October 28, 2026)\":[\"Tara, Usap SETUP Tayo!\",\"ICREAITE Awarding & Closing Ceremonies, RSTW Hosting Turnover Ceremony\",\"PRAISE CL Ceremonies\"]}",
+                "programs_by_date": "{\"Day 1 (October 26, 2026)\": [\"Registration\", \"Opening Ceremonies\", \"Project Launching of Smart Traffic Management System and Bright City SSC Journey Dinner Engagement with the DOST Officials (By invitation)\", \"S&T Exhibits and Techno Bazaar\", \"AMCEN: The Next Layer of Innovation Day 1 (Lecture)\"], \"Day 2 (October 27, 2026)\": [\"International Conference on Research in Artificial Intelligence, Technology, and Engineering (iCREATE 2026) Day 1\", \"Ready.. CEST.. Go!\", \"Scholar’s Summit: Beyond Knowledge: Empowering Young Innovators through Science and Service for an AI-Enabled and Resilient Future\", \"AMCEN: The Next Layer of Innovation Day 2 (Printing Competition)\", \"Groundbreaking Ceremony of PAGASA–BPSU Doppler Radar Station, Abucay, Bataan\", \"Mt. Pinatubo 35 Years Hence: A Night of Technology-driven Resilience at the Villa Bacolor with the DOST Officials (By invitation)\", \"S&T Exhibits and Techno Bazaar\"], \"Day 3 (October 28, 2026)\": [\"Tara! Usap SETUP Tayo Forum: #AINaTo sa SETUP: Unlocking AI and Digital Technologies for Future-Ready MSMEs\", \"International Conference on Research in Artificial Intelligence, Technology, and Engineering (iCREATE 2026) Day 2\", \"MOOCOV Olympics\", \"iCREATE 2026 Awarding and Closing Ceremonies\", \"DOST PRAISE CL Ceremonies\", \"RSTW Closing Ceremonies and RSTW Hosting Turnover Ceremony\", \"S&T Exhibits and Techno Bazaar\"]}",
                 "created_at": "2026-08-25 02:15:46",
                 "updated_at": "2026-08-25 09:16:22"
             },
@@ -1090,11 +1090,12 @@
                 "initial_inventory": 2,
                 "current_inventory": 1,
                 "is_unlimited": 0,
-                "probability_weight": 2,
+                "probability_weight": 1,
                 "sort_order": 1,
                 "is_active": 1,
                 "created_at": "2026-08-25 00:22:52",
-                "updated_at": "2026-09-15 06:50:07"
+                "updated_at": "2026-09-15 06:50:07",
+                "value_tier": "Grand Prize"
             },
             {
                 "id": 2,
@@ -1105,11 +1106,12 @@
                 "initial_inventory": 7,
                 "current_inventory": 7,
                 "is_unlimited": 0,
-                "probability_weight": 5,
+                "probability_weight": 2,
                 "sort_order": 2,
                 "is_active": 1,
                 "created_at": "2026-08-25 00:22:52",
-                "updated_at": "2026-09-02 16:52:06"
+                "updated_at": "2026-09-02 16:52:06",
+                "value_tier": "High Value"
             },
             {
                 "id": 8,
@@ -1120,11 +1122,12 @@
                 "initial_inventory": 150,
                 "current_inventory": 138,
                 "is_unlimited": 0,
-                "probability_weight": 15,
+                "probability_weight": 8,
                 "sort_order": 6,
                 "is_active": 1,
                 "created_at": "2026-08-25 00:32:02",
-                "updated_at": "2026-09-08 05:34:12"
+                "updated_at": "2026-09-08 05:34:12",
+                "value_tier": "Consolation"
             },
             {
                 "id": 13,
@@ -1135,11 +1138,12 @@
                 "initial_inventory": 12,
                 "current_inventory": 12,
                 "is_unlimited": 0,
-                "probability_weight": 20,
+                "probability_weight": 8,
                 "sort_order": 9,
                 "is_active": 1,
                 "created_at": "2026-08-25 06:59:33",
-                "updated_at": "2026-09-02 16:51:52"
+                "updated_at": "2026-09-02 16:51:52",
+                "value_tier": "Consolation"
             },
             {
                 "id": 18,
@@ -1150,11 +1154,12 @@
                 "initial_inventory": 0,
                 "current_inventory": 0,
                 "is_unlimited": 1,
-                "probability_weight": 100,
+                "probability_weight": 10,
                 "sort_order": 8,
                 "is_active": 1,
                 "created_at": "2026-08-27 03:37:40",
-                "updated_at": "2026-09-02 16:50:51"
+                "updated_at": "2026-09-02 16:50:51",
+                "value_tier": "No Prize"
             },
             {
                 "id": 19,
@@ -1165,11 +1170,12 @@
                 "initial_inventory": 6,
                 "current_inventory": 4,
                 "is_unlimited": 0,
-                "probability_weight": 10,
+                "probability_weight": 4,
                 "sort_order": 3,
                 "is_active": 1,
                 "created_at": "2026-08-28 09:40:12",
-                "updated_at": "2026-09-02 16:52:02"
+                "updated_at": "2026-09-02 16:52:02",
+                "value_tier": "Medium Value"
             }
         ],
         "rewards": []

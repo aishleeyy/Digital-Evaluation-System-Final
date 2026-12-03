@@ -5,6 +5,7 @@ import {
 import {
   Component,
   OnInit,
+  inject,
   signal
 } from '@angular/core';
 
@@ -25,6 +26,10 @@ import {
   AdminProtectedAction
 } from '../../core/admin-authorization.service';
 
+
+import { EventContextService } from '../../core/event-context';
+
+interface ManualPrizeOption { id: number; name: string; type: string; is_active: boolean; }
 
 const API_BASE =
   environment.apiBaseUrl;
@@ -315,12 +320,19 @@ export class ManualCards
       null;
 
 
-  /*
-   * Prize is manually entered because
-   * Manual Card is the physical fallback.
-   */
-  prizeName =
-    '';
+  private readonly eventContext = inject(EventContextService);
+  prizeOptions = signal<ManualPrizeOption[]>([]);
+  prizeSelection = '';
+  prizeName = '';
+
+  selectPrize(value: string): void {
+    this.prizeSelection = value;
+    this.prizeName = this.prizeOptions().find(prize => String(prize.id) === value)?.name ?? '';
+  }
+
+  get contactNumberInvalid(): boolean {
+    return this.contactNumber !== '' && !/^09[0-9]{9}$/.test(this.contactNumber);
+  }
 
   contactNumber =
     '';
@@ -419,7 +431,8 @@ export class ManualCards
       const [
         cardsResponse,
         daysResponse,
-        adminsResponse
+        adminsResponse,
+        prizesResponse
       ] =
         await Promise.all([
 
@@ -445,7 +458,11 @@ export class ManualCards
               headers:
                 this.authHeaders()
             }
-          )
+          ),
+          this.eventContext.getActiveEventId().then(eventId => fetch(
+            `${API_BASE}/admin/prizes?event_id=${eventId}`,
+            { headers: this.authHeaders() }
+          ))
 
         ]);
 
@@ -485,6 +502,10 @@ export class ManualCards
         );
       }
 
+
+      if (!prizesResponse.ok) throw new Error(await this.readError(prizesResponse));
+      const prizeData: ManualPrizeOption[] = await prizesResponse.json();
+      this.prizeOptions.set(prizeData.filter(prize => prize.is_active));
 
       const cardsData =
         await cardsResponse.json();
@@ -806,6 +827,7 @@ export class ManualCards
         null;
 
 
+      this.prizeSelection = '';
       this.prizeName =
         '';
 
@@ -872,6 +894,10 @@ export class ManualCards
         ||
         '';
 
+      this.prizeSelection = String(this.prizeOptions().find(
+        prize => prize.name.toLowerCase() === this.prizeName.trim().toLowerCase()
+      )?.id ?? (this.prizeName ? 'other' : ''));
+
       this.contactNumber =
         card.contact_number
         ||
@@ -914,6 +940,7 @@ export class ManualCards
     );
 
 
+    this.prizeSelection = '';
     this.prizeName =
       '';
 
@@ -994,6 +1021,11 @@ export class ManualCards
       return;
     }
 
+
+    if (this.contactNumberInvalid) {
+      this.errorMessage.set('Contact No. must be exactly 11 digits starting with 09.');
+      return;
+    }
 
     if (
       ![
@@ -1166,6 +1198,7 @@ export class ManualCards
       );
 
 
+      this.prizeSelection = '';
       this.prizeName =
         '';
 
@@ -1417,48 +1450,6 @@ export class ManualCards
 
       null
     );
-  }
-
-
-  formatDateTime(
-    value:
-      string | null | undefined
-  ):
-    string {
-
-    if (
-      !value
-    ) {
-
-      return '—';
-    }
-
-
-    return new Intl
-      .DateTimeFormat(
-        'en-PH',
-        {
-          year:
-            'numeric',
-
-          month:
-            'short',
-
-          day:
-            '2-digit',
-
-          hour:
-            'numeric',
-
-          minute:
-            '2-digit'
-        }
-      )
-      .format(
-        new Date(
-          value
-        )
-      );
   }
 
 

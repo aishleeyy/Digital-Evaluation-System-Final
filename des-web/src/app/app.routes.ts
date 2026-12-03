@@ -104,6 +104,11 @@ export const routes: Routes = [
             },
 
             {
+                path: 'archives',
+                loadComponent: () => import('./admin/archives/archives').then(m => m.Archives),
+            },
+
+            {
                 path: 'settings',
                 loadComponent: () => import('./admin/settings/settings').then(m => m.Settings),
             },

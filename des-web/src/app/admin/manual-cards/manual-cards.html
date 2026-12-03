@@ -320,12 +320,13 @@
               </td>
 
 
-              <td>
-                {{
-                  formatDateTime(
-                    card.registered_at
-                  )
-                }}
+              <td class="registered-at">
+                @if (card.registered_at) {
+                  <span>{{ card.registered_at | date:'MMM dd, yyyy' }}</span>
+                  <span>{{ card.registered_at | date:'h:mm a' }}</span>
+                } @else {
+                  —
+                }
               </td>
 
 
@@ -507,6 +508,9 @@
       </div>
 
 
+      @if (errorMessage()) {
+        <p role="alert" class="contact-error">{{ errorMessage() }}</p>
+      }
       <div class="form-grid">
 
 
@@ -581,12 +585,13 @@
             Prize *
           </span>
 
-          <input
-            type="text"
-            [(ngModel)]="prizeName"
-            maxlength="255"
-            placeholder="Type prize name"
-          />
+          <select [ngModel]="prizeSelection" (ngModelChange)="selectPrize($event)">
+            <option value="">Select Prize</option>
+            @for (prize of prizeOptions(); track prize.id) {
+              <option [value]="prize.id">{{ prize.name }}</option>
+            }
+            <option value="other">Others (please specify)</option>
+          </select>
 
         </label>
 
@@ -641,14 +646,28 @@
 
         </label>
 
+        @if (prizeSelection === 'other') {
+          <label class="full">
+            <span>Specify Prize *</span>
+            <input type="text" [(ngModel)]="prizeName" maxlength="255" placeholder="Enter prize name" required />
+          </label>
+        }
+
         <label class="full">
           <span>Contact No. (Optional)</span>
           <input
             type="tel"
             [(ngModel)]="contactNumber"
-            maxlength="32"
-            placeholder="Enter contact number"
+            inputmode="numeric"
+            maxlength="11"
+            pattern="09[0-9]{9}"
+            placeholder="09xxxxxxxxx"
+            [attr.aria-invalid]="contactNumberInvalid"
+            aria-describedby="manual-contact-help"
           />
+          <small id="manual-contact-help" [class.contact-error]="contactNumberInvalid">
+            {{ contactNumberInvalid ? 'Enter exactly 11 digits.' : '' }}
+          </small>
         </label>
 
       </div>

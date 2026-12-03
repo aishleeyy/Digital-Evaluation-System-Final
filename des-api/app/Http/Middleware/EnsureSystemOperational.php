@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Event;
+use App\Services\SystemLaunchService;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,12 +12,18 @@ class EnsureSystemOperational
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Runs before the shared-lock transaction: stopping takes an exclusive event lock.
+        $event = Event::query()->where('status', 'active')->first() ?? Event::query()->first();
+        if ($event) {
+            app(SystemLaunchService::class)->closeExpiredDay($event);
+        }
+
         if (!$request->isMethod('GET') && !$request->isMethod('HEAD')) {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($request, $next) {
                 // Concurrent participants share this lock; reset waits for in-flight operations.
                 Event::query()->orderBy('id')->sharedLock()->get();
                 return $this->operational($request, $next);
-            });
+            }, 3); // Retry the entire operation if concurrent inventory writes deadlock.
         }
         return $this->operational($request, $next);
     }

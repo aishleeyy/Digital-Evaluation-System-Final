@@ -89,7 +89,13 @@ Route::middleware(
 )
     ->group(
         function () {
-            Route::post('/admin/system-reset', \App\Http\Controllers\Api\SystemResetController::class)->middleware('throttle:5,1');
+            Route::post('/admin/system-archive-data', \App\Http\Controllers\Api\SystemArchiveDataController::class)->middleware('throttle:5,1');
+
+            Route::get('/admin/archives', [\App\Http\Controllers\Api\ArchiveController::class, 'index']);
+            Route::get('/admin/archives/batches', [\App\Http\Controllers\Api\ArchiveController::class, 'batches']);
+            Route::get('/admin/archives/{archive}', [\App\Http\Controllers\Api\ArchiveController::class, 'show'])->whereNumber('archive');
+            Route::post('/admin/archives/{archive}/restore', [\App\Http\Controllers\Api\ArchiveController::class, 'restore'])->whereNumber('archive');
+            Route::post('/admin/archives/batches/{batch}/restore', [\App\Http\Controllers\Api\ArchiveController::class, 'restoreBatch'])->middleware('throttle:5,1');
 
             /*
             |--------------------------------------------------------------------------
@@ -285,6 +291,7 @@ Route::middleware(
                 ]
             );
 
+            Route::post('/admin/event-days', [EventDayController::class, 'store']);
 
             Route::delete(
                 '/admin/event-days/{eventDay}',
@@ -302,6 +309,24 @@ Route::middleware(
                 [
                     EventDayController::class,
                     'reopen',
+                ]
+            );
+
+            Route::post(
+                '/admin/event-days/{eventDay}/archive',
+
+                [
+                    EventDayController::class,
+                    'archive',
+                ]
+            );
+
+            Route::post(
+                '/admin/event-days/{eventDay}/restore',
+
+                [
+                    EventDayController::class,
+                    'restore',
                 ]
             );
 
@@ -348,6 +373,16 @@ Route::middleware(
                 [
                     BoothController::class,
                     'update',
+                ]
+            );
+
+
+            Route::patch(
+                '/admin/booths/{booth}/status',
+
+                [
+                    BoothController::class,
+                    'updateStatus',
                 ]
             );
 
@@ -405,6 +440,7 @@ Route::middleware(
                         'prize-release',
                         'daily-summary',
                         'evaluation-summary',
+                        'evaluation-feedback',
                         'evaluation-responses',
                         'activity-log',
                     ]
@@ -719,12 +755,21 @@ Route::middleware(
             |--------------------------------------------------------------------------
             */
 
+
             Route::get(
                 '/admin/prizes',
 
                 [
                     PrizeCatalogController::class,
                     'index',
+                ]
+            );
+
+            Route::get(
+                '/admin/prizes/winners',
+                [
+                    PrizeCatalogController::class,
+                    'winners',
                 ]
             );
 
@@ -755,6 +800,24 @@ Route::middleware(
                 [
                     PrizeCatalogController::class,
                     'destroy',
+                ]
+            );
+
+            Route::get(
+                '/admin/prizes-archived',
+
+                [
+                    PrizeCatalogController::class,
+                    'archived',
+                ]
+            );
+
+            Route::post(
+                '/admin/prizes/{archive}/restore',
+
+                [
+                    \App\Http\Controllers\Api\ArchiveController::class,
+                    'restore',
                 ]
             );
         }

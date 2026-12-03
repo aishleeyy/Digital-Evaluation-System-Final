@@ -1,3 +1,4 @@
+import { participantFetch } from '../core/system-pause';
 import { CommonModule } from '@angular/common';
 import { Component, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -29,7 +30,7 @@ export class PlanBWelcome {
     this.error.set(null);
 
     try {
-      const response = await fetch(
+      const response = await participantFetch(
         `${environment.apiBaseUrl}/participants/plan-b/register`,
         { method: 'POST', headers: { Accept: 'application/json' } }
       );

@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 class PrizeClaimController extends Controller
 {
     private const QR_PREFIX = 'RSTW-PRIZE:';
+    private const PARTICIPANT_QR_PREFIX = 'RSTW-PARTICIPANT:';
+    private const SHORT_PARTICIPANT_PREFIX = 'PARTICIPANT:';
 
     /**
      * Admin-only status endpoint used by the Participants table.
@@ -96,22 +98,12 @@ class PrizeClaimController extends Controller
 
         $prizeName =
             $isNoPrize
-
-                ?
-
-                'No Prize'
-
-                :
-
-                (
+                ? 'No Prize'
+                : (
                     $session->prize?->name
-
                     ??
-
                     $release?->prize_name
-
                     ??
-
                     'Prize'
                 );
 
@@ -124,51 +116,22 @@ class PrizeClaimController extends Controller
          */
         $verificationStatus =
             $isNoPrize
-
-                ?
-
-                'NO PRIZE'
-
-                :
-
-                (
-                    $session->claim_status ===
-                    'CLAIMED'
-
+                ? 'NO PRIZE'
+                : (
+                    $session->claim_status === 'CLAIMED'
                     ||
-
-                    $release?->status ===
-                    'RELEASED'
-
-                        ?
-
-                        'CLAIMED'
-
-                        :
-
-                        'UNCLAIMED'
+                    $release?->status === 'RELEASED'
+                        ? 'CLAIMED'
+                        : 'UNCLAIMED'
                 );
 
         $releaseStatus =
             $isNoPrize
-
-                ?
-
-                'NO PRIZE'
-
-                :
-
-                (
-                    $release?->status ===
-                    'RELEASED'
-
-                        ?
-
-                        'RELEASED'
-
-                        :
-
-                        'PENDING'
+                ? 'NO PRIZE'
+                : (
+                    $release?->status === 'RELEASED'
+                        ? 'RELEASED'
+                        : 'PENDING'
                 );
 
         return response()->json([
@@ -199,12 +162,14 @@ class PrizeClaimController extends Controller
     }
 
     /**
-     * Scan the Prize Claim QR displayed
-     * on the participant Bingo page.
+     * Scan the participant QR code or Prize Claim QR displayed on the screen/badge.
      *
-     * QR content:
-     *
-     * RSTW-PRIZE:{game_session.prize_code}
+     * Supported formats:
+     * 1. RSTW-PRIZE:{prize_code} (shown on winning Spin screen)
+     * 2. RSTW-PARTICIPANT:{participant_code} (on participant badge)
+     * 3. PARTICIPANT:{participant_code}
+     * 4. Raw prize_code
+     * 5. Raw participant_code (e.g. 68UU3F)
      */
     public function verifyQr(
         Request $request
@@ -224,58 +189,102 @@ class PrizeClaimController extends Controller
                 $data['qr_value']
             );
 
-        $code =
-            $this->extractPrizeCode(
-                $rawValue
-            );
-
-        if (
-            $code ===
-            ''
-        ) {
+        if ($rawValue === '') {
             return response()->json([
-                'message' =>
-                    'Invalid Prize Claim QR code.',
+                'message' => 'Invalid QR code.',
             ], 422);
         }
 
-        $session =
-            GameSession::query()
-                ->with([
-                    'participant',
-                    'prize',
-                ])
-                ->where(
-                    'prize_code',
-                    $code
-                )
+        $session = null;
+        $participant = null;
+
+        // 1. RSTW-PRIZE: prefix
+        if (str_starts_with($rawValue, self::QR_PREFIX)) {
+            $prizeCode = trim(substr($rawValue, strlen(self::QR_PREFIX)));
+            $session = GameSession::query()
+                ->with(['participant', 'prize'])
+                ->where('prize_code', $prizeCode)
+                ->first();
+            $participant = $session?->participant;
+        }
+        // 2. RSTW-PARTICIPANT: prefix
+        elseif (str_starts_with($rawValue, self::PARTICIPANT_QR_PREFIX)) {
+            $pCode = trim(substr($rawValue, strlen(self::PARTICIPANT_QR_PREFIX)));
+            $participant = Participant::query()
+                ->whereRaw('UPPER(participant_code) = ?', [strtoupper($pCode)])
+                ->first();
+            if ($participant) {
+                $session = GameSession::query()
+                    ->with(['participant', 'prize'])
+                    ->where('participant_id', $participant->id)
+                    ->first();
+            }
+        }
+        // 3. PARTICIPANT: prefix
+        elseif (str_starts_with($rawValue, self::SHORT_PARTICIPANT_PREFIX)) {
+            $pCode = trim(substr($rawValue, strlen(self::SHORT_PARTICIPANT_PREFIX)));
+            $participant = Participant::query()
+                ->whereRaw('UPPER(participant_code) = ?', [strtoupper($pCode)])
+                ->first();
+            if ($participant) {
+                $session = GameSession::query()
+                    ->with(['participant', 'prize'])
+                    ->where('participant_id', $participant->id)
+                    ->first();
+            }
+        }
+        // 4. Raw code fallback
+        else {
+            // Check prize_code first
+            $session = GameSession::query()
+                ->with(['participant', 'prize'])
+                ->where('prize_code', $rawValue)
                 ->first();
 
-        /*
-        |--------------------------------------------------------------------------
-        | QR DOES NOT EXIST
-        |--------------------------------------------------------------------------
-        */
-
-        if (!$session) {
-            return response()->json([
-                'message' =>
-                    'Prize Claim QR was not found.',
-            ], 404);
+            if ($session) {
+                $participant = $session->participant;
+            } else {
+                // Check participant_code
+                $participant = Participant::query()
+                    ->whereRaw('UPPER(participant_code) = ?', [strtoupper($rawValue)])
+                    ->first();
+                if ($participant) {
+                    $session = GameSession::query()
+                        ->with(['participant', 'prize'])
+                        ->where('participant_id', $participant->id)
+                        ->first();
+                }
+            }
         }
 
         /*
         |--------------------------------------------------------------------------
-        | WHEEL HAS NOT BEEN USED
+        | QR / PARTICIPANT NOT FOUND
         |--------------------------------------------------------------------------
         */
-
-        if (
-            !$session->wheel_spun
-        ) {
+        if (!$participant && !$session) {
             return response()->json([
-                'message' =>
-                    'This participant has not completed the Spin the Wheel yet.',
+                'message' => 'No participant or prize claim found matching code "' . $rawValue . '".',
+            ], 404);
+        }
+
+        if (!$participant && $session) {
+            $participant = $session->participant;
+        }
+
+        $participantCode = $participant ? $participant->participant_code : $rawValue;
+
+        /*
+        |--------------------------------------------------------------------------
+        | WHEEL HAS NOT BEEN SPUN
+        |--------------------------------------------------------------------------
+        */
+        if (!$session || !$session->wheel_spun) {
+            return response()->json([
+                'message' => "Participant {$participantCode} has not completed the Spin the Wheel yet.",
+                'participant_id' => $participant?->id,
+                'participant_code' => $participantCode,
+                'wheel_spun' => false,
             ], 409);
         }
 
@@ -284,102 +293,80 @@ class PrizeClaimController extends Controller
         | THANK YOU / NO PRIZE
         |--------------------------------------------------------------------------
         */
-
-        if (
-            !$session->prize
-            ||
-            $session->prize->isThankYouResult()
-        ) {
+        if (!$session->prize || $session->prize->isThankYouResult()) {
             return response()->json([
-                'message' =>
-                    'This participant does not have a physical prize to claim.',
+                'message' => "Participant {$participantCode} did not win a physical prize (Result: No Prize).",
+                'participant_id' => $participant?->id,
+                'participant_code' => $participantCode,
+                'prize_name' => 'No Prize',
+                'wheel_spun' => true,
             ], 409);
         }
 
         /*
         |--------------------------------------------------------------------------
-        | ALREADY VERIFIED
+        | CHECK IF PRIZE HAS ALREADY BEEN RELEASED
         |--------------------------------------------------------------------------
         */
+        $release = PrizeRelease::query()
+            ->where('participant_id', $participant->id)
+            ->first();
 
-        if (
-            $session->claim_status ===
-            'CLAIMED'
-        ) {
+        $prizeName = $session->prize->name;
+        $isAlreadyReleased = ($release && $release->status === 'RELEASED');
+
+        if ($isAlreadyReleased) {
+            $releasedTimeStr = $release->released_at
+                ? $release->released_at->format('M d, Y h:i A')
+                : 'earlier';
+
             return response()->json([
-                'verified' =>
-                    true,
-
-                'already_verified' =>
-                    true,
-
-                'message' =>
-                    'This participant prize claim was already verified.',
-
-                'participant_id' =>
-                    $session->participant_id,
-
-                'participant_code' =>
-                    $session
-                        ->participant
-                        ?->participant_code,
-
-                'prize_name' =>
-                    $session
-                        ->prize
-                        ->name,
-
-                'verification_status' =>
-                    'CLAIMED',
-            ]);
+                'verified' => true,
+                'already_verified' => true,
+                'already_released' => true,
+                'release_status' => 'RELEASED',
+                'released_at' => $release->released_at,
+                'message' => "Prize '{$prizeName}' for participant {$participantCode} has ALREADY been released on {$releasedTimeStr}.",
+                'participant_id' => $participant->id,
+                'participant_code' => $participantCode,
+                'prize_name' => $release->prize_name ?? $prizeName,
+                'prize_type' => $session->prize?->type,
+                'verification_status' => 'CLAIMED',
+            ], 200);
         }
 
         /*
         |--------------------------------------------------------------------------
-        | VERIFY CLAIM
+        | VERIFY CLAIM (IF NOT YET CLAIMED)
         |--------------------------------------------------------------------------
         */
+        $wasAlreadyClaimed = ($session->claim_status === 'CLAIMED');
 
-        $session->update([
-            'claim_status' =>
-                'CLAIMED',
-        ]);
+        if (!$wasAlreadyClaimed) {
+            $session->update([
+                'claim_status' => 'CLAIMED',
+            ]);
+        }
 
         return response()->json([
-            'verified' =>
-                true,
-
-            'already_verified' =>
-                false,
-
-            'message' =>
-                'Prize claim verified successfully.',
-
-            'participant_id' =>
-                $session->participant_id,
-
-            'participant_code' =>
-                $session
-                    ->participant
-                    ?->participant_code,
-
-            'prize_name' =>
-                $session
-                    ->prize
-                    ->name,
-
-            'verification_status' =>
-                'CLAIMED',
+            'verified' => true,
+            'already_verified' => $wasAlreadyClaimed,
+            'already_released' => false,
+            'release_status' => 'PENDING',
+            'message' => "Prize '{$prizeName}' verified for participant {$participantCode}. Ready to confirm release.",
+            'participant_id' => $participant->id,
+            'participant_code' => $participantCode,
+            'prize_name' => $prizeName,
+            'prize_type' => $session->prize?->type,
+            'verification_status' => 'CLAIMED',
         ]);
     }
 
     /**
      * Final physical prize-release confirmation.
      *
-     * This is separate from QR verification.
-     *
-     * Once RELEASED, the backend never
-     * changes it back to PENDING.
+     * Once RELEASED, the backend never changes it back to PENDING.
+     * If qr_value is supplied in the request, it verifies the participant/claim in the same step.
      */
     public function confirmRelease(
         Request $request,
@@ -408,7 +395,6 @@ class PrizeClaimController extends Controller
                     | MUST HAVE USED THE WHEEL
                     |--------------------------------------------------------------------------
                     */
-
                     if (
                         !$session
                         ||
@@ -428,7 +414,6 @@ class PrizeClaimController extends Controller
                     | NO PRIZE
                     |--------------------------------------------------------------------------
                     */
-
                     if (
                         !$session->prize
                         ||
@@ -460,11 +445,7 @@ class PrizeClaimController extends Controller
                     |--------------------------------------------------------------------------
                     | ALREADY RELEASED
                     |--------------------------------------------------------------------------
-                    |
-                    | Important:
-                    | never allow RELEASED -> PENDING.
                     */
-
                     if (
                         $release
                         &&
@@ -495,9 +476,7 @@ class PrizeClaimController extends Controller
                                 'prize_name' =>
                                     $release
                                         ->prize_name
-
                                     ??
-
                                     $session
                                         ->prize
                                         ->name,
@@ -517,9 +496,27 @@ class PrizeClaimController extends Controller
 
                     /*
                     |--------------------------------------------------------------------------
-                    | QR MUST BE VERIFIED FIRST
+                    | QR VERIFICATION CHECK / ATOMIC CLAIM
                     |--------------------------------------------------------------------------
                     */
+                    $qrValue = trim((string) $request->input('qr_value', ''));
+
+                    if ($qrValue !== '') {
+                        $pCode = strtoupper($participant->participant_code);
+                        $inputUpper = strtoupper($qrValue);
+
+                        if (
+                            $session->prize_code === $qrValue
+                            || self::QR_PREFIX . $session->prize_code === $qrValue
+                            || $inputUpper === $pCode
+                            || self::PARTICIPANT_QR_PREFIX . $pCode === $inputUpper
+                            || self::SHORT_PARTICIPANT_PREFIX . $pCode === $inputUpper
+                        ) {
+                            $session->update([
+                                'claim_status' => 'CLAIMED',
+                            ]);
+                        }
+                    }
 
                     if (
                         $session->claim_status !==
@@ -536,10 +533,9 @@ class PrizeClaimController extends Controller
 
                     /*
                     |--------------------------------------------------------------------------
-                    | REPAIR OLDER RECORD IF NECESSARY
+                    | CREATE OR REPAIR PRIZE RELEASE RECORD
                     |--------------------------------------------------------------------------
                     */
-
                     if (!$release) {
                         $release =
                             new PrizeRelease();
@@ -572,7 +568,6 @@ class PrizeClaimController extends Controller
                     | FINAL RELEASE
                     |--------------------------------------------------------------------------
                     */
-
                     $release->status =
                         'RELEASED';
 
@@ -598,7 +593,7 @@ class PrizeClaimController extends Controller
                                 false,
 
                             'message' =>
-                                'Prize release confirmed.',
+                                "Prize '{$release->prize_name}' released to {$participant->participant_code}.",
 
                             'participant_id' =>
                                 $participant->id,
@@ -648,49 +643,5 @@ class PrizeClaimController extends Controller
                     'message'
                 ],
         ], $result['status']);
-    }
-
-    private function extractPrizeCode(
-        string $qrValue
-    ): string {
-        /*
-         * Normal QR:
-         *
-         * RSTW-PRIZE:ABC123...
-         */
-        if (
-            str_starts_with(
-                $qrValue,
-                self::QR_PREFIX
-            )
-        ) {
-            return trim(
-                substr(
-                    $qrValue,
-                    strlen(
-                        self::QR_PREFIX
-                    )
-                )
-            );
-        }
-
-        /*
-         * Manual fallback.
-         *
-         * Admin can paste the raw prize code
-         * if camera scanning is unavailable.
-         */
-        if (
-            preg_match(
-                '/^[A-Za-z0-9_-]{8,100}$/',
-                $qrValue
-            )
-            ===
-            1
-        ) {
-            return $qrValue;
-        }
-
-        return '';
     }
 }

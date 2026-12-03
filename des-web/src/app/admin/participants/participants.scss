@@ -284,6 +284,25 @@
     }
 }
 
+.detail-prize-pending {
+    border: 1px solid #e0a12a;
+    border-radius: 999px;
+    padding: 4px 10px;
+    background: #fff1c9;
+    color: #8a5400;
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.detail-prize-pending:hover,
+.detail-prize-pending:focus-visible {
+    background: #ffe6a1;
+    outline: 2px solid rgba(138, 84, 0, 0.22);
+    outline-offset: 2px;
+}
+
 .prize-status-block {
     margin: 10px 0;
 
@@ -1317,4 +1336,213 @@ RELEASE CONFIRMATION
         color: #625955;
         font-weight: 700;
     }
+}
+
+/* ==========================================================================
+   PHYSICAL USB SCANNER STATION (PRIZE RELEASE)
+========================================================================== */
+.usb-prize-station-card {
+    background: #ffffff;
+    border: 1.5px solid #d8b276;
+    border-radius: 18px;
+    padding: 20px 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 18px rgba(110, 30, 20, 0.06);
+
+    .station-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px dashed #ebd6b5;
+
+        .station-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #fdf5ea;
+            border: 1px solid #c9933b;
+            color: #7a1c1d;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 5px 12px;
+            border-radius: 20px;
+
+            .station-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                background: #1e8e3e;
+                box-shadow: 0 0 0 3px rgba(30, 142, 62, 0.25);
+                animation: stationPulse 2s infinite ease-in-out;
+            }
+        }
+
+        .station-subtitle {
+            font-size: 13px;
+            color: #7a5840;
+            font-weight: 500;
+        }
+    }
+
+    .station-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-top: 14px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        animation: alertSlide 0.25s ease-out;
+
+        .alert-icon {
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        .alert-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+
+            strong {
+                font-size: 13px;
+                font-weight: 700;
+            }
+
+            span {
+                font-size: 12px;
+                line-height: 1.4;
+            }
+        }
+
+        .alert-dismiss {
+            background: transparent;
+            border: 0;
+            font-size: 18px;
+            cursor: pointer;
+            line-height: 1;
+            padding: 0 4px;
+            opacity: 0.6;
+            transition: opacity 0.15s;
+
+            &:hover {
+                opacity: 1;
+            }
+        }
+
+        &.success {
+            background: #eaf7ed;
+            border: 1px solid #7bc88f;
+            color: #155724;
+
+            .alert-dismiss {
+                color: #155724;
+            }
+        }
+
+        &.warning {
+            background: #fff8e6;
+            border: 1px solid #ffd166;
+            color: #856404;
+
+            .alert-dismiss {
+                color: #856404;
+            }
+        }
+
+        &.error {
+            background: #fdf0f0;
+            border: 1px solid #f5a3a3;
+            color: #921818;
+
+            .alert-dismiss {
+                color: #921818;
+            }
+        }
+    }
+}
+
+@keyframes stationPulse {
+    0%, 100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    50% {
+        opacity: 0.6;
+        transform: scale(1.2);
+    }
+}
+
+@keyframes alertSlide {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.release-verified-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #e6f7ec;
+    border: 1.5px solid #52c41a;
+    color: #1e6628;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 12px 0;
+
+    .badge-check {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        background: #52c41a;
+        color: #ffffff;
+        border-radius: 50%;
+        font-size: 12px;
+        font-weight: 900;
+    }
+}
+
+.release-scan-box {
+    margin: 14px 0 10px 0;
+    padding: 12px;
+    background: #fff5e8;
+    border: 1px solid #e8cb9b;
+    border-radius: 14px;
+
+    .scan-prompt-title {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #8c4215;
+        margin-bottom: 8px;
+    }
+}
+
+.release-error-banner {
+    color: #a21f1f;
+    background: #fff0f0;
+    border: 1px solid #f5b2b2;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 10px 0;
 }

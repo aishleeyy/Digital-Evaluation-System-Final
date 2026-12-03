@@ -52,18 +52,21 @@ class SpinController extends Controller
             ], 404);
         }
 
-        $eventId =
-            (int)
-            $session
-                ->participant
-                ->event_id;
+        $event = $session->participant?->event;
+        if (!$event) {
+            return response()->json(['message' => 'The participant event no longer exists.'], 409);
+        }
+        $availability = $this->eventDayService->getAvailabilityStatus($event);
+        $currentDay = $availability['is_available']
+            ? $availability['current_day']
+            : null;
+        $choices = $currentDay
+            ? $this->availablePrizes((int) $event->id, (int) $currentDay->id)
+            : collect();
 
-        $choices =
-            $this->availablePrizes(
-                $eventId
-            );
-
-        $wheelChoices = $this->alternatingWheelPrizes($choices);
+        $inventory = app(\App\Services\PrizeInventory::class);
+        $distribution = $inventory->probabilities($choices);
+        $wheelChoices = $this->spreadWheelPrizes($choices);
 
         $revealReady =
             $this->resultCanBeRevealed(
@@ -71,6 +74,13 @@ class SpinController extends Controller
             );
 
         return response()->json([
+            'pool_available' => $choices->isNotEmpty(),
+            'pool_message' => $choices->isEmpty() ? 'No outcomes are currently available.' : null,
+            'probability_distribution' => $choices->map(fn (Prize $prize) => [
+                'prize_id' => $prize->id, 'name' => $prize->name,
+                'available_quantity' => $prize->current_inventory,
+                'weight' => $prize->probability_weight, 'probability_percent' => $distribution[$prize->id],
+            ])->values(),
             'participant_code' =>
                 $session
                     ->participant
@@ -131,6 +141,11 @@ class SpinController extends Controller
 
             'choice_count' =>
                 $wheelChoices->count(),
+
+            'event_day' => $currentDay ? [
+                'day_number' => $currentDay->day_number,
+                'event_date' => $currentDay->event_date?->toDateString(),
+            ] : null,
         ]);
     }
 
@@ -160,18 +175,6 @@ class SpinController extends Controller
                     ]
                 )
             );
-
-        $event = \App\Models\Event::where('status', 'active')->first() ?? \App\Models\Event::first();
-        if ($event) {
-            $availability = $this->eventDayService->getAvailabilityStatus($event);
-            if (!$availability['is_available']) {
-                return response()->json([
-                    'error' => 'EVENT_UNAVAILABLE',
-                    'message' => $availability['message'],
-                    'availability' => $availability,
-                ], 403);
-            }
-        }
 
         $result =
             DB::transaction(
@@ -264,23 +267,51 @@ class SpinController extends Controller
                         ];
                     }
 
-                    $eventId =
-                        (int)
-                        $session
-                            ->participant
-                            ->event_id;
+                    // Check this participant's event, not an unrelated active event.
+                    // Repeated requests above can still retrieve an existing result after closure.
+                    $event = $session->participant?->event;
+                    if (!$event) {
+                        return ['error' => 'The participant event no longer exists.', 'status' => 409];
+                    }
+                    $availability = $this->eventDayService->getAvailabilityStatus($event);
+                    if (!$availability['is_available']) {
+                        return [
+                            'error' => $availability['message'],
+                            'error_code' => 'EVENT_UNAVAILABLE',
+                            'availability' => $availability,
+                            'status' => 403,
+                        ];
+                    }
+                    $eventId = (int) $event->id;
 
                     /*
                      * Lock currently eligible prizes.
                      */
                     $inventory = app(\App\Services\PrizeInventory::class);
-                    $prizes = $inventory->available($eventId, true);
+                    $currentDay = $availability['current_day'];
+                    \App\Models\EventDay::whereKey($currentDay->id)->lockForUpdate()->firstOrFail();
+                    $prizes = $inventory->available($eventId, true, (int) $currentDay->id);
                     if ($prizes->isEmpty()) {
                         return ['error' => 'All prize outcomes are out of stock.', 'status' => 409];
                     }
+                    $probabilities = $inventory->probabilities($prizes);
+                    $exactProbabilities = $inventory->exactProbabilities($prizes);
+                    $configuration = [
+                        'algorithm' => 'remaining_quantity_times_weight_v1',
+                        'total_tickets' => $prizes->sum(fn (Prize $prize) => $inventory->tickets($prize)),
+                        'pool' => $prizes->map(fn (Prize $prize) => [
+                            'prize_id' => $prize->id, 'name' => $prize->name,
+                            'value_tier' => $prize->value_tier, 'type' => $prize->type,
+                            'remaining_quantity' => $prize->current_inventory,
+                            'weight' => $prize->probability_weight,
+                            'tickets' => $inventory->tickets($prize),
+                            'probability_percent' => $probabilities[$prize->id],
+                            'exact_probability_percent' => $exactProbabilities[$prize->id],
+                        ])->values()->all(),
+                    ];
                     $selected = $inventory->draw($prizes);
 
-                    $wheelPrizes = $this->alternatingWheelPrizes($prizes);
+                    $wheelPrizes = $this->spreadWheelPrizes($prizes);
                     $matchingSlots = $wheelPrizes
                         ->values()
                         ->map(fn (Prize $prize, int $index) => [
@@ -293,7 +324,7 @@ class SpinController extends Controller
 
                     $winningSlot = (int) (
                         $matchingSlots->isNotEmpty()
-                            ? $matchingSlots->random()
+                            ? $matchingSlots[random_int(0, $matchingSlots->count() - 1)]
                             : 1
                     );
 
@@ -301,13 +332,34 @@ class SpinController extends Controller
                      * Reserve inventory immediately
                      * when the participant wins it.
                      */
-                    $selected->decrement('current_inventory');
+                    $reserved = Prize::query()
+                        ->whereKey($selected->id)
+                        ->where('current_inventory', '>', 0)
+                        ->decrement('current_inventory');
+
+                    if ($reserved !== 1) {
+                        return [
+                            'error' => 'That outcome just went out of stock. Please spin again.',
+                            'status' => 409,
+                        ];
+                    }
 
                     $isActualPrize =
                         !$selected->isThankYouResult();
 
                     $spunAt =
                         now();
+
+                    DB::table('prize_draws')->insert([
+                        'game_session_id' => $session->id,
+                        'participant_id' => $session->participant_id,
+                        'participant_code' => $session->participant->participant_code,
+                        'event_id' => $eventId, 'event_day_id' => $currentDay->id,
+                        'prize_id' => $selected->id, 'prize_name' => $selected->name,
+                        'value_tier' => $selected->value_tier,
+                        'drawn_at' => $spunAt,
+                        'probability_configuration' => json_encode($configuration, JSON_THROW_ON_ERROR),
+                    ]);
 
                     $session->update([
                         'wheel_spun' =>
@@ -351,10 +403,7 @@ class SpinController extends Controller
                             'event_id' =>
                                 $eventId,
 
-                            'event_day_id' =>
-                                $session
-                                    ->participant
-                                    ->registered_event_day_id,
+                            'event_day_id' => $currentDay->id,
 
                             'prize_name' =>
                                 $isActualPrize
@@ -415,6 +464,13 @@ class SpinController extends Controller
                             'choice_count' =>
                                 $wheelPrizes->count(),
 
+                            // Snapshot before reservation: the last unit must remain on this wheel.
+                            'wheel_choices' => $wheelPrizes->values()->map(fn (Prize $prize, int $index) => [
+                                'slot' => $index + 1,
+                                'prize_id' => $prize->id,
+                                'label' => $prize->name,
+                            ])->all(),
+
                             'result_revealed' =>
                                 false,
 
@@ -426,7 +482,8 @@ class SpinController extends Controller
                                 null,
                         ],
                     ];
-                }
+                },
+                5
             );
 
         if (
@@ -436,12 +493,11 @@ class SpinController extends Controller
                 ]
             )
         ) {
-            return response()->json([
-                'message' =>
-                    $result[
-                        'error'
-                    ],
-            ], $result['status']);
+            return response()->json(array_filter([
+                'message' => $result['error'],
+                'error' => $result['error_code'] ?? null,
+                'availability' => $result['availability'] ?? null,
+            ], fn ($value) => $value !== null), $result['status']);
         }
 
         return response()->json(
@@ -482,39 +538,37 @@ class SpinController extends Controller
     }
 
     private function availablePrizes(
-        int $eventId
+        int $eventId,
+        ?int $eventDayId = null
     ) {
-        return app(\App\Services\PrizeInventory::class)->available($eventId);
+        return app(\App\Services\PrizeInventory::class)->available($eventId, false, $eventDayId);
     }
 
 
-    /**
-     * Build equal-angle display slots in a strict Prize / Thank You pattern.
-     * The shorter group is cycled so the visual wheel always has an even,
-     * symmetrical number of alternating segments.
-     */
-    private function alternatingWheelPrizes(Collection $prizes): Collection
+    /** Build one wheel slot per unit and spread each prize across the full wheel. */
+    private function spreadWheelPrizes(Collection $prizes): Collection
     {
-        $actual = $prizes
-            ->reject(fn (Prize $prize) => $prize->isThankYouResult())
-            ->values();
-        $thankYou = $prizes
-            ->filter(fn (Prize $prize) => $prize->isThankYouResult())
-            ->values();
-
-        if ($actual->isEmpty() || $thankYou->isEmpty()) {
-            return $prizes->values();
+        $units = collect();
+        $total = $prizes->sum(fn (Prize $prize) => max(0, (int) $prize->current_inventory));
+        if ($total === 0) {
+            return $units;
         }
 
-        $pairCount = max($actual->count(), $thankYou->count());
-        $alternating = collect();
-
-        for ($index = 0; $index < $pairCount; $index++) {
-            $alternating->push($actual[$index % $actual->count()]);
-            $alternating->push($thankYou[$index % $thankYou->count()]);
+        foreach ($prizes as $prize) {
+            $quantity = max(0, $prize->current_inventory);
+            for ($unit = 0; $unit < $quantity; $unit++) {
+                // Evenly space each prize's units through the complete wheel.
+                $units->push([
+                    'position' => ($unit + 0.5) / $quantity,
+                    'prize' => $prize,
+                ]);
+            }
         }
 
-        return $alternating->values();
+        return $units
+            ->sortBy('position')
+            ->pluck('prize')
+            ->values();
     }
 
     private function resultCanBeRevealed(

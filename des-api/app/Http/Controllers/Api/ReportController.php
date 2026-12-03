@@ -21,16 +21,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use PhpOffice\PhpSpreadsheet\Worksheet\Table;
-use PhpOffice\PhpSpreadsheet\Worksheet\Table\TableStyle;
 
 
 class ReportController extends Controller
@@ -102,7 +102,32 @@ class ReportController extends Controller
                     'prize_status'
                 )
                 ?: null,
+            'evaluation_question_id' => $request->filled('evaluation_question_id') ? (int) $request->query('evaluation_question_id') : null,
+            'evaluation_rating' => $request->query('evaluation_rating') ?: null,
         ];
+
+        if ($report === 'evaluation-summary' && $format === 'xlsx') {
+            return $this->downloadEvaluationSummaryWorkbook($eventId, $eventDay, $filters);
+        }
+
+        if ($report === 'evaluation-summary' && $format === 'pdf') {
+            return $this->downloadEvaluationSummaryPdf($eventId, $eventDay, $filters);
+        }
+
+        if ($report === 'evaluation-feedback') {
+            $feedback = $this->evaluationFeedbackReport($eventId, $eventDay, $filters);
+
+            if ($format === 'xlsx') {
+                return $this->downloadEvaluationFeedbackWorkbook($eventId, $eventDay, $feedback);
+            }
+
+            if ($format === 'pdf') {
+                $html = $this->renderEvaluationFeedbackPdfHtml($eventId, $eventDay, $feedback);
+                return \Barryvdh\DomPDF\Facade\Pdf::loadHTML($html)
+                    ->setPaper('a4', 'landscape')
+                    ->download('evaluation-feedback.pdf');
+            }
+        }
 
 
         /*
@@ -154,6 +179,9 @@ class ReportController extends Controller
                         $eventDay
                     ),
 
+                'evaluation-feedback' =>
+                    $this->evaluationFeedbackReport($eventId, $eventDay, $filters),
+
                 'evaluation-responses' =>
                     $this->evaluationResponsesReport(
                         $eventId,
@@ -165,6 +193,8 @@ class ReportController extends Controller
                         "Unknown or unavailable report type: {$report}."
                     ),
             };
+
+        $rows = $this->normalizeReportRows($rows, $report);
 
 
         /*
@@ -196,7 +226,6 @@ class ReportController extends Controller
                 $eventId
             );
 
-
         /*
         |--------------------------------------------------------------------------
         | Excel
@@ -210,7 +239,8 @@ class ReportController extends Controller
                 $heading,
                 $event,
                 $eventDay,
-                $rows
+                $rows,
+                $filters
             );
         }
 
@@ -228,7 +258,9 @@ class ReportController extends Controller
                     $heading,
                     $event,
                     $eventDay,
-                    $rows
+                    $rows,
+                    $report,
+                    $filters
                 );
 
 
@@ -258,16 +290,57 @@ class ReportController extends Controller
     private function activityReport(int $eventId, ?EventDay $eventDay)
     {
         return DB::table('activity_logs')
+            ->leftJoin('users as actor_admin', 'actor_admin.id', '=', 'activity_logs.admin_id')
+            ->select('activity_logs.*', 'actor_admin.name as admin_name')
             ->where(fn ($query) => $query->where('event_id', $eventId)->orWhereNull('event_id'))
-            ->when($eventDay, fn ($query) => $query->whereDate('created_at', $eventDay->event_date))
-            ->orderBy('id')->get()->map(fn ($row) => [
+            ->when($eventDay, fn ($query) => $query->whereDate('activity_logs.created_at', $eventDay->event_date))
+            ->orderBy('activity_logs.id')->get()->map(fn ($row) => [
                 'Timestamp' => $row->created_at,
-                'Actor' => $row->admin_id ? 'Admin #'.$row->admin_id : 'Participant / system',
+                'Actor' => $row->actor_label ?: ($row->admin_id
+                    ? (trim((string) $row->admin_name) ?: 'Admin #'.$row->admin_id)
+                    : 'System / actor not recorded'),
                 'Action' => $row->action,
                 'Record' => $row->subject_type.' #'.$row->subject_id,
                 'Before' => $row->before ?? '',
                 'After' => $row->after ?? '',
             ]);
+    }
+
+    /** Keep a consistent report schema and named columns across every export. */
+    private function normalizeReportRows(Collection $rows, string $report): Collection
+    {
+        $headers = $rows
+            ->flatMap(fn ($row) => array_keys((array) $row))
+            ->unique()
+            ->values();
+
+        if ($headers->isEmpty()) {
+            $headers = collect(match ($report) {
+                'activity-log' => ['Timestamp', 'Actor', 'Action', 'Record', 'Before', 'After'],
+                'participants' => ['Participant Code', 'Event Day', 'Registered', 'Booth Progress', 'Completion Status'],
+                'booths' => ['Participant Code', 'Booth', 'Zone', 'Category', 'Completion Timestamp', 'Event Day'],
+                'booth-summary' => ['Booth Name', 'Zone', 'Category', 'Total Assigned', 'Total Completed', 'Completion %'],
+                'prize-release' => ['Participant Code', 'Prize', 'Prize Status', 'Released Timestamp', 'Admin', 'Event Day'],
+                'daily-summary' => ['Day', 'Status', 'Participants', 'Booth Visits', 'Prizes Released'],
+                'evaluation-summary' => ['Section', 'Question', 'Type', 'Answer / Response', 'Count', 'Percentage', 'Average Rating'],
+                'evaluation-feedback' => ['Section', 'Participant ID', 'Event Day', 'Evaluation Question', 'Rating', 'Written Feedback'],
+                'evaluation-responses' => ['Participant Code', 'Participant Name', 'Event Day', 'Submitted At', 'Section', 'Question', 'Type', 'Answer', 'Other Response', 'Remarks', 'Wheel Spun', 'Prize'],
+                default => ['Result'],
+            });
+        }
+
+        if ($rows->isEmpty()) {
+            $emptyRow = array_fill_keys($headers->all(), '');
+            $emptyRow[$headers->first()] = 'No records found for the selected event and filters.';
+            return collect([$emptyRow]);
+        }
+
+        return $rows->map(function ($row) use ($headers) {
+            $row = (array) $row;
+            return $headers->mapWithKeys(
+                fn ($header) => [$header => $row[$header] ?? null]
+            )->all();
+        })->values();
     }
 
     public function filterOptions(
@@ -321,6 +394,21 @@ class ReportController extends Controller
                 PrizeRelease::STATUS_RELEASED,
                 PrizeRelease::STATUS_NOT_RELEASED,
             ],
+            'evaluation_questions' => EvaluationQuestion::query()
+                ->where('event_id', $eventId)
+                ->where('is_active', true)
+                ->whereIn('type', ['choice', 'rating'])
+                ->orderBy('sort_order')
+                ->orderBy('id')
+                ->get()
+                ->filter(fn (EvaluationQuestion $question) => $question->type === 'rating'
+                    || collect($question->options ?? [])->contains(fn ($option) => in_array(
+                        mb_strtolower(trim((string) $option)),
+                        ['needs improvement', 'poor'],
+                        true
+                    )))
+                ->map(fn (EvaluationQuestion $question) => ['id' => $question->id, 'question' => $question->question])
+                ->values(),
         ]);
     }
 
@@ -409,9 +497,7 @@ class ReportController extends Controller
             )
             ->get()
             ->map(
-                function (
-                    Participant $participant
-                ) {
+                function (Participant $participant) {
 
                     $total =
                         $participant
@@ -459,7 +545,11 @@ class ReportController extends Controller
                                 ->created_at,
 
                         'Booth Progress' =>
-                            "{$completed}/{$total}",
+                            $participant->is_plan_b
+                                ? 'N/A'
+                                : ($participant->evaluation_bypass_granted_at
+                                    ? 'Bypassed'
+                                    : "{$completed}/{$total}"),
 
                         '_completion_status' =>
                             $completionStatus,
@@ -546,6 +636,7 @@ class ReportController extends Controller
                 'bingo_card_booths.status',
                 'completed'
             )
+            ->whereNull('bingo_card_booths.completion_source')
             ->when(
                 $eventDay,
 
@@ -674,7 +765,7 @@ class ReportController extends Controller
                         $query->where(
                             'status',
                             'completed'
-                        ),
+                        )->whereNull('completion_source'),
             ])
             ->get()
             ->map(
@@ -816,16 +907,6 @@ class ReportController extends Controller
         ?EventDay $eventDay
     ): Collection {
 
-        $questions =
-            EvaluationQuestion::where(
-                'event_id',
-                $eventId
-            )
-                ->orderBy('sort_order')
-                ->orderBy('id')
-                ->get();
-
-
         $evaluations =
             Evaluation::query()
                 ->with('answers')
@@ -847,24 +928,45 @@ class ReportController extends Controller
                 )
                 ->get();
 
+        $evaluationCount = $evaluations->count();
+        $answersByQuestion = $evaluations
+            ->flatMap(fn (Evaluation $evaluation) => $evaluation->answers)
+            ->groupBy('evaluation_question_id');
 
-        $answersByQuestion =
-            $evaluations
-                ->flatMap(
-                    fn (Evaluation $evaluation) =>
-                        $evaluation->answers
-                )
-                ->groupBy(
-                    'evaluation_question_id'
-                );
+        // Retired questions with no saved answers are not part of the current
+        // evaluation form. Including them creates false "No response" rows.
+        $questions = EvaluationQuestion::query()
+            ->where('event_id', $eventId)
+            ->where(function ($query) use ($evaluations) {
+                $query->where('is_active', true);
+                if ($evaluations->isNotEmpty()) {
+                    $query->orWhereHas('answers', fn ($answerQuery) => $answerQuery->whereIn(
+                        'evaluation_id',
+                        $evaluations->pluck('id')
+                    ));
+                }
+            })
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get()
+            ->sort(function (EvaluationQuestion $left, EvaluationQuestion $right) {
+                return ($this->evaluationSectionOrder($left) <=> $this->evaluationSectionOrder($right))
+                    ?: ($left->sort_order <=> $right->sort_order)
+                    ?: ($left->id <=> $right->id);
+            })->values();
 
 
         return $questions
+            ->reject(fn (EvaluationQuestion $question) => $question->type === 'text'
+                || str_contains(mb_strtolower($question->question), 'comment')
+                || str_contains(mb_strtolower($question->question), 'suggestion'))
             ->flatMap(
                 function (
                     EvaluationQuestion $question
                 ) use (
-                    $answersByQuestion
+                    $answersByQuestion,
+                    $evaluations,
+                    $evaluationCount
                 ) {
 
                     $answers =
@@ -874,8 +976,19 @@ class ReportController extends Controller
                         );
 
 
-                    if ($answers->isEmpty()) {
+                    $eligibleEvaluations = $evaluations->filter(
+                        fn (Evaluation $evaluation) => !$question->created_at
+                            || !$evaluation->created_at
+                            || $evaluation->created_at->gte($question->created_at)
+                    );
+                    $eligibleCount = $eligibleEvaluations->count();
+                    $validAnswers = $answers->filter(
+                        fn ($answer) => $this->reportAnswer($answer->answer) !== ''
+                    );
+
+                    if ($evaluationCount === 0) {
                         return [[
+                            'Section' => $this->evaluationSectionLabel($question),
                             'Question' =>
                                 $question->question,
 
@@ -885,7 +998,7 @@ class ReportController extends Controller
                                 ),
 
                             'Answer / Response' =>
-                                'No responses',
+                                'No evaluation submissions',
 
                             'Count' =>
                                 0,
@@ -898,11 +1011,24 @@ class ReportController extends Controller
                         ]];
                     }
 
+                    if ($eligibleCount === 0) {
+                        return [[
+                            'Section' => $this->evaluationSectionLabel($question),
+                            'Question' => $question->question,
+                            'Type' => $this->questionTypeLabel($question->type),
+                            'Answer / Response' => 'Question added after these submissions',
+                            'Count' => 0,
+                            'Percentage' => null,
+                            'Average Rating' => null,
+                        ]];
+                    }
+
 
                     if ($question->type === 'text') {
-                        return $answers
+                        $responseRows = $validAnswers
                             ->map(
                                 fn ($answer) => [
+                                    'Section' => $this->evaluationSectionLabel($question),
                                     'Question' =>
                                         $question->question,
 
@@ -917,13 +1043,27 @@ class ReportController extends Controller
                                     'Count' =>
                                         1,
 
-                                    'Percentage' =>
-                                        null,
+                                    'Percentage' => null,
 
                                     'Average Rating' =>
                                         null,
                                 ]
                             );
+                        $missing = max(0, $eligibleCount - $validAnswers->count());
+                        if ($missing > 0) {
+                            $responseRows->push([
+                                'Section' => $this->evaluationSectionLabel($question),
+                                'Question' => $question->question,
+                                'Type' => 'Text',
+                                'Answer / Response' => $question->required
+                                    ? 'No response recorded'
+                                    : 'Not answered (optional)',
+                                'Count' => $missing,
+                                'Percentage' => null,
+                                'Average Rating' => null,
+                            ]);
+                        }
+                        return $responseRows;
                     }
 
 
@@ -941,8 +1081,7 @@ class ReportController extends Controller
                             );
 
 
-                    $respondentCount =
-                        $answers->count();
+                    $respondentCount = $validAnswers->count();
 
 
                     $ratingScores =
@@ -972,7 +1111,7 @@ class ReportController extends Controller
                             : null;
 
 
-                    return $answerValues
+                    $responseRows = $answerValues
                         ->countBy()
                         ->sortDesc()
                         ->map(
@@ -980,6 +1119,7 @@ class ReportController extends Controller
                                 int $count,
                                 string $answer
                             ) => [
+                                'Section' => $this->evaluationSectionLabel($question),
                                 'Question' =>
                                     $question->question,
 
@@ -994,20 +1134,310 @@ class ReportController extends Controller
                                 'Count' =>
                                     $count,
 
-                                'Percentage' =>
-                                    $respondentCount > 0
-                                        ? $count
-                                            / $respondentCount
-                                        : null,
+                                'Percentage' => $respondentCount > 0
+                                    ? $count / $respondentCount
+                                    : null,
 
                                 'Average Rating' =>
                                     $averageRating,
                             ]
                         )
                         ->values();
+
+                    $missing = max(0, $eligibleCount - $respondentCount);
+                    if ($missing > 0) {
+                        $responseRows->push([
+                            'Section' => $this->evaluationSectionLabel($question),
+                            'Question' => $question->question,
+                            'Type' => $this->questionTypeLabel($question->type),
+                            'Answer / Response' => $question->required
+                                ? 'No response recorded'
+                                : 'Not answered (optional)',
+                            'Count' => $missing,
+                            'Percentage' => $question->required ? $missing / $eligibleCount : null,
+                            'Average Rating' => null,
+                        ]);
+                    }
+                    return $responseRows;
                 }
             )
             ->values();
+    }
+
+    private function evaluationFeedbackReport(int $eventId, ?EventDay $eventDay, array $filters): array
+    {
+        $evaluations = Evaluation::query()
+            ->with(['participant.registeredEventDay', 'answers.question'])
+            ->whereHas('participant', fn ($query) => $query
+                ->where('event_id', $eventId)
+                ->when($eventDay, fn ($participantQuery) => $participantQuery
+                    ->where('registered_event_day_id', $eventDay->id)))
+            ->orderBy('id')
+            ->get();
+
+        $ratingCounts = ['Needs Improvement' => collect(), 'Poor' => collect()];
+        $generalComments = collect();
+        foreach ($evaluations as $evaluation) {
+            $participant = $evaluation->participant;
+            foreach ($evaluation->answers as $answer) {
+                $question = $answer->question;
+                if (!$question || (int) $question->event_id !== $eventId) continue;
+
+                $questionText = mb_strtolower($question->question);
+                $isGeneralComment = str_contains($questionText, 'comment')
+                    && str_contains($questionText, 'suggest');
+                $answerText = $this->reportAnswer($answer->answer);
+                if ($isGeneralComment && trim($answerText) !== '') {
+                    $generalComments->push([
+                        'Section' => 'SECTION 2 — GENERAL COMMENTS / SUGGESTIONS',
+                        'Participant ID' => $participant?->participant_code,
+                        'Event Day' => $this->eventDayLabel($participant?->registeredEventDay),
+                        'Evaluation Question' => $question->question,
+                        'Rating' => '',
+                        'Written Feedback' => $answerText,
+                    ]);
+                    continue;
+                }
+
+                $ratingRaw = trim($answerText);
+                $rating = match (strtolower($ratingRaw)) {
+                    '1' => 'Poor',
+                    '2' => 'Needs Improvement',
+                    'needs improvement' => 'Needs Improvement',
+                    'poor' => 'Poor',
+                    default => null,
+                };
+                if (!$rating) continue;
+                if ($filters['evaluation_question_id'] && (int) $filters['evaluation_question_id'] !== (int) $question->id) continue;
+                if ($filters['evaluation_rating'] && $filters['evaluation_rating'] !== $rating) continue;
+
+                $questionKey = (int) $question->id;
+                if (!$ratingCounts[$rating]->has($questionKey)) {
+                    $ratingCounts[$rating]->put($questionKey, [
+                        'Evaluation Question' => $question->question,
+                        'Count' => 0,
+                        'Written Feedback' => collect(),
+                    ]);
+                }
+
+                $group = $ratingCounts[$rating]->get($questionKey);
+                $group['Count']++;
+                $explanation = trim((string) $answer->remarks);
+                if ($explanation !== '') $group['Written Feedback']->push($explanation);
+                $ratingCounts[$rating]->put($questionKey, $group);
+            }
+        }
+
+        $grouped = [];
+        foreach (['Needs Improvement', 'Poor'] as $rating) {
+            $grouped[$rating] = $ratingCounts[$rating]
+                ->sortBy(fn (array $group) => mb_strtolower($group['Evaluation Question']))
+                ->map(function (array $group) {
+                    $feedback = $group['Written Feedback']->values();
+                    if ($feedback->isEmpty()) $feedback = collect(['']);
+                    return $feedback->map(fn (string $text, int $index) => [
+                        'Evaluation Question' => $index === 0 ? $group['Evaluation Question'] : '',
+                        'Count' => $index === 0 ? $group['Count'] : '',
+                        'Written Feedback' => $text,
+                    ])->all();
+                })
+                ->flatten(1)
+                ->values();
+        }
+
+        return [
+            'Needs Improvement' => $grouped['Needs Improvement'],
+            'Poor' => $grouped['Poor'],
+            'General Comments' => $generalComments
+                ->values()
+                ->map(fn (array $row, int $index) => [
+                    'No.' => $index + 1,
+                    'Participant ID' => $row['Participant ID'],
+                    'Event Day' => $row['Event Day'],
+                    'Comments / Suggestions' => $row['Written Feedback'],
+                ]),
+        ];
+    }
+
+    private function evaluationFeedbackCounts(Collection $rows): array
+    {
+        $questionRows = $rows->filter(fn ($row) => ($row['Section'] ?? null) === 'SECTION 1 — QUESTION-SPECIFIC IMPROVEMENT FEEDBACK');
+        return [
+            'total' => $questionRows->count(),
+            'needs_improvement' => $questionRows->where('Rating', 'Needs Improvement')->count(),
+            'poor' => $questionRows->where('Rating', 'Poor')->count(),
+            'general' => $rows->filter(fn ($row) => ($row['Section'] ?? null) === 'SECTION 2 — GENERAL COMMENTS / SUGGESTIONS')->count(),
+        ];
+    }
+
+    private function downloadEvaluationFeedbackWorkbook(int $eventId, ?EventDay $eventDay, array $sections)
+    {
+        $spreadsheet = new Spreadsheet();
+        $feedbackSheet = $spreadsheet->getActiveSheet();
+        $feedbackSheet->setTitle('Evaluation Feedback');
+        $this->styleFeedbackWorksheet($feedbackSheet, 'Evaluation Feedback', $eventId, $eventDay);
+
+        $row = 4;
+        foreach (['Needs Improvement', 'Poor'] as $rating) {
+            $feedbackSheet->mergeCells("A{$row}:C{$row}");
+            $feedbackSheet->setCellValue("A{$row}", $rating === 'Needs Improvement'
+                ? 'SECTION 1 — NEEDS IMPROVEMENT FEEDBACK'
+                : 'SECTION 2 — POOR FEEDBACK');
+            $this->styleFeedbackSection($feedbackSheet, "A{$row}:C{$row}");
+            $row++;
+
+            foreach (['Evaluation Question', 'Count', 'Written Feedback'] as $column => $header) {
+                $feedbackSheet->setCellValue(Coordinate::stringFromColumnIndex($column + 1) . $row, $header);
+            }
+            $this->styleFeedbackHeader($feedbackSheet, "A{$row}:C{$row}");
+            $row++;
+
+            $items = $sections[$rating];
+            if ($items->isEmpty()) {
+                $feedbackSheet->mergeCells("A{$row}:C{$row}");
+                $feedbackSheet->setCellValue("A{$row}", 'No responses recorded.');
+                $this->styleFeedbackData($feedbackSheet, "A{$row}:C{$row}", true);
+                $row++;
+                continue;
+            }
+
+            foreach ($items as $item) {
+                $feedbackSheet->fromArray(array_values($item), null, "A{$row}");
+                $this->styleFeedbackData($feedbackSheet, "A{$row}:C{$row}");
+                $feedbackSheet->getRowDimension($row)->setRowHeight(-1);
+                $row++;
+            }
+            $row++;
+        }
+
+        $commentsSheet = $spreadsheet->createSheet();
+        $commentsSheet->setTitle('General Comments');
+        $this->styleFeedbackWorksheet($commentsSheet, 'General Comments', $eventId, $eventDay);
+        $commentsSheet->mergeCells('A4:D4');
+        $commentsSheet->setCellValue('A4', 'SECTION 3 — GENERAL COMMENTS / SUGGESTIONS');
+        $this->styleFeedbackSection($commentsSheet, 'A4:D4');
+        $commentHeaders = ['No.', 'Participant ID', 'Event Day', 'Comments / Suggestions'];
+        foreach ($commentHeaders as $index => $header) {
+            $commentsSheet->setCellValue(Coordinate::stringFromColumnIndex($index + 1) . '5', $header);
+        }
+        $this->styleFeedbackHeader($commentsSheet, 'A5:D5');
+        $row = 6;
+        if ($sections['General Comments']->isEmpty()) {
+            $commentsSheet->mergeCells('A6:D6');
+            $commentsSheet->setCellValue('A6', 'No comments or suggestions recorded.');
+            $this->styleFeedbackData($commentsSheet, 'A6:D6', true);
+        } else {
+            foreach ($sections['General Comments'] as $item) {
+                $commentsSheet->fromArray(array_values($item), null, "A{$row}");
+                $this->styleFeedbackData($commentsSheet, "A{$row}:D{$row}");
+                $commentsSheet->getRowDimension($row)->setRowHeight(-1);
+                $row++;
+            }
+        }
+
+        $writer = new Xlsx($spreadsheet);
+        return response()->streamDownload(function () use ($writer) {
+            $writer->save('php://output');
+        }, 'evaluation-feedback.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ]);
+    }
+
+    private function styleFeedbackWorksheet(Worksheet $sheet, string $title, int $eventId, ?EventDay $eventDay): void
+    {
+        $lastColumn = $title === 'General Comments' ? 'D' : 'C';
+        $sheet->mergeCells("A1:{$lastColumn}1");
+        $sheet->setCellValue('A1', '2026 CENTRAL LUZON RSTW — EVALUATION FEEDBACK REPORT');
+        $sheet->getStyle("A1:{$lastColumn}1")->applyFromArray([
+            'font' => ['bold' => true, 'size' => 16, 'color' => ['rgb' => 'FFFFFF'], 'name' => 'Carlito'],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '17365D']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER],
+            'borders' => ['bottom' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['rgb' => '17365D']]],
+        ]);
+        $sheet->getRowDimension(1)->setRowHeight(34);
+        $event = Event::find($eventId);
+        $scope = $eventDay ? 'Day ' . $eventDay->day_number : 'All Days';
+        $sheet->mergeCells("A2:{$lastColumn}2");
+        $sheet->setCellValue('A2', 'Event: ' . ($event?->name ?? 'N/A') . ' | Report Scope: ' . $scope . ' | Generated: ' . now()->format('d M Y, g:i A'));
+        $sheet->getStyle("A2:{$lastColumn}2")->applyFromArray([
+            'font' => ['name' => 'Carlito', 'size' => 10, 'color' => ['rgb' => '595959']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(28);
+        $sheet->getRowDimension(3)->setRowHeight(8);
+        $sheet->getDefaultRowDimension()->setRowHeight(-1);
+        $sheet->getStyle("A1:{$lastColumn}" . max(6, $sheet->getHighestRow()))->getFont()->setName('Carlito');
+        $widths = $title === 'General Comments'
+            ? ['A' => 8, 'B' => 20, 'C' => 16, 'D' => 86]
+            : ['A' => 58, 'B' => 12, 'C' => 86];
+        foreach ($widths as $column => $width) $sheet->getColumnDimension($column)->setWidth($width);
+        $sheet->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
+        $sheet->getPageSetup()->setFitToWidth(1)->setFitToHeight(0);
+        $sheet->getPageSetup()->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A4);
+        $sheet->getPageMargins()->setTop(0.35)->setBottom(0.35)->setLeft(0.3)->setRight(0.3);
+        $sheet->setShowGridlines(false);
+        $sheet->freezePane('A6');
+    }
+
+    private function styleFeedbackSection(Worksheet $sheet, string $range): void
+    {
+        $sheet->getStyle($range)->applyFromArray([
+            'font' => ['name' => 'Carlito', 'bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F4E78']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+        ]);
+        $sheet->getRowDimension((int) preg_replace('/\\D/', '', explode(':', $range)[0]))->setRowHeight(22);
+    }
+
+    private function styleFeedbackHeader(Worksheet $sheet, string $range): void
+    {
+        $sheet->getStyle($range)->applyFromArray([
+            'font' => ['name' => 'Carlito', 'bold' => true, 'color' => ['rgb' => '17365D'], 'size' => 11],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => 'D9EAF7']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER, 'vertical' => Alignment::VERTICAL_CENTER, 'wrapText' => true],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'A6BED3']]],
+        ]);
+        $row = (int) preg_replace('/\\D/', '', explode(':', $range)[0]);
+        $sheet->getRowDimension($row)->setRowHeight(28);
+    }
+
+    private function styleFeedbackData(Worksheet $sheet, string $range, bool $center = false): void
+    {
+        $sheet->getStyle($range)->applyFromArray([
+            'font' => ['name' => 'Carlito', 'size' => 11, 'color' => ['rgb' => '000000']],
+            'alignment' => ['vertical' => Alignment::VERTICAL_TOP, 'wrapText' => true,
+                'horizontal' => $center ? Alignment::HORIZONTAL_CENTER : Alignment::HORIZONTAL_LEFT],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['rgb' => 'A6BED3']]],
+        ]);
+    }
+
+    private function renderEvaluationFeedbackPdfHtml(int $eventId, ?EventDay $eventDay, array $sections): string
+    {
+        $event = Event::find($eventId);
+        $scope = $eventDay ? 'Day ' . $eventDay->day_number : 'All Days';
+        $html = '<html><head><style>body{font-family:Carlito,Calibri,Arial,sans-serif;font-size:11px;color:#000;margin:24px}h1{font-size:16px;text-align:center;color:#fff;background:#17365D;padding:10px 8px;margin:0}.meta{text-align:center;color:#595959;margin:0 0 12px;padding:8px 4px;font-size:10px}h2{font-size:12px;color:#fff;background:#1F4E78;padding:6px 8px;margin:16px 0 0}table{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:10px}th{background:#D9EAF7;color:#17365D;text-align:center;padding:7px 6px;font-size:11px;border:1px solid #A6BED3}td{border:1px solid #A6BED3;padding:6px;font-size:11px;vertical-align:top;overflow-wrap:break-word}tr:nth-child(even){background:#F7FBFF}thead{display:table-header-group}tr{page-break-inside:avoid}.question{width:32%}.count{width:8%}.written{width:60%}.no{width:6%}.participant{width:18%}.day{width:12%}.comment{width:64%}</style></head><body>';
+        $html .= '<h1>2026 CENTRAL LUZON RSTW — EVALUATION FEEDBACK REPORT</h1><div class="meta">Event: ' . e($event?->name ?? 'N/A') . ' | Report Scope: ' . e($scope) . ' | Generated: ' . e(now()->format('d M Y, g:i A')) . '</div>';
+        foreach (['Needs Improvement', 'Poor'] as $rating) {
+            $section = $rating === 'Needs Improvement' ? 'SECTION 1 — NEEDS IMPROVEMENT FEEDBACK' : 'SECTION 2 — POOR FEEDBACK';
+            $html .= '<h2>' . e($section) . '</h2><table><colgroup><col class="question"><col class="count"><col class="written"></colgroup><thead><tr><th>Evaluation Question</th><th>Count</th><th>Written Feedback</th></tr></thead><tbody>';
+            if ($sections[$rating]->isEmpty()) {
+                $html .= '<tr><td colspan="3">No responses recorded.</td></tr>';
+            } else {
+                foreach ($sections[$rating] as $item) {
+                    $html .= '<tr><td>' . e((string) $item['Evaluation Question']) . '</td><td>' . e((string) $item['Count']) . '</td><td>' . e((string) $item['Written Feedback']) . '</td></tr>';
+                }
+            }
+            $html .= '</tbody></table>';
+        }
+        $html .= '<h2>SECTION 3 — GENERAL COMMENTS / SUGGESTIONS</h2><table><colgroup><col class="no"><col class="participant"><col class="day"><col class="comment"></colgroup><thead><tr><th>No.</th><th>Participant ID</th><th>Event Day</th><th>Comments / Suggestions</th></tr></thead><tbody>';
+        if ($sections['General Comments']->isEmpty()) {
+            $html .= '<tr><td colspan="4">No comments or suggestions recorded.</td></tr>';
+        } else {
+            foreach ($sections['General Comments'] as $item) {
+                $html .= '<tr><td>' . e((string) $item['No.']) . '</td><td>' . e((string) $item['Participant ID']) . '</td><td>' . e((string) $item['Event Day']) . '</td><td>' . e((string) $item['Comments / Suggestions']) . '</td></tr>';
+            }
+        }
+        return $html . '</tbody></table></body></html>';
     }
 
 
@@ -1022,7 +1452,7 @@ class ReportController extends Controller
         ?EventDay $eventDay
     ): Collection {
 
-        return Evaluation::query()
+        $evaluations = Evaluation::query()
             ->with([
                 'participant.registeredEventDay',
                 'answers.question',
@@ -1045,88 +1475,82 @@ class ReportController extends Controller
                         )
             )
             ->orderByDesc('created_at')
-            ->get()
-            ->flatMap(
-                function (
-                    Evaluation $evaluation
-                ) {
+            ->get();
 
-                    $participant =
-                        $evaluation->participant;
-
-
-                    $prize =
-                        $evaluation
-                            ->gameSession
-                            ?->prize;
-
-
-                    return $evaluation
-                        ->answers
-                        ->sortBy([
-                            fn ($first, $second) =>
-                                ($first->question?->sort_order ?? 0)
-                                <=>
-                                ($second->question?->sort_order ?? 0),
-
-                            fn ($first, $second) =>
-                                $first->id
-                                <=>
-                                $second->id,
-                        ])
-                        ->map(
-                            fn ($answer) => [
-                                'Participant Code' =>
-                                    $participant
-                                        ?->participant_code,
-
-                                'Participant Name' =>
-                                    $participant
-                                        ?->name,
-
-                                'Event Day' =>
-                                    $this->eventDayLabel(
-                                        $participant
-                                            ?->registeredEventDay
-                                    ),
-
-                                'Submitted At' =>
-                                    $evaluation->created_at,
-
-                                'Question' =>
-                                    $answer
-                                        ->question
-                                        ?->question,
-
-                                'Type' =>
-                                    $this->questionTypeLabel(
-                                        $answer
-                                            ->question
-                                            ?->type
-                                        ?? ''
-                                    ),
-
-                                'Answer' =>
-                                    $this->reportAnswer(
-                                        $answer->answer
-                                    ),
-
-                                'Wheel Spun' =>
-                                    $evaluation
-                                        ->gameSession
-                                        ?->wheel_spun
-                                            ? 'Yes'
-                                            : 'No',
-
-                                'Prize' =>
-                                    $prize?->type === 'thank_you'
-                                        ? 'No Prize'
-                                        : $prize?->name,
-                            ]
-                        );
+        $questions = EvaluationQuestion::query()
+            ->where('event_id', $eventId)
+            ->where(function ($query) use ($evaluations) {
+                $query->where('is_active', true);
+                if ($evaluations->isNotEmpty()) {
+                    $query->orWhereHas('answers', fn ($answerQuery) => $answerQuery->whereIn(
+                        'evaluation_id',
+                        $evaluations->pluck('id')
+                    ));
                 }
-            )
-            ->values();
+            })
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        return $evaluations->flatMap(function (Evaluation $evaluation) use ($questions) {
+            $participant = $evaluation->participant;
+            $prize = $evaluation->gameSession?->prize;
+            $answers = $evaluation->answers->keyBy('evaluation_question_id');
+
+            return $questions
+                ->map(function (EvaluationQuestion $question) use ($answers, $participant, $evaluation, $prize) {
+                    $answer = $answers->get($question->id);
+                    $value = $answer ? $this->reportAnswer($answer->answer) : '';
+                    $missingLabel = !$question->created_at || !$evaluation->created_at
+                        || $question->created_at->lte($evaluation->created_at)
+                            ? ($question->required ? 'No response recorded' : 'Not answered (optional)')
+                            : 'Question added after submission';
+
+                    return [
+                        'Participant Code' => $participant?->participant_code,
+                        'Participant Name' => $participant?->name,
+                        'Event Day' => $this->eventDayLabel($participant?->registeredEventDay),
+                        'Submitted At' => $evaluation->created_at,
+                        'Section' => $this->evaluationSectionLabel($question),
+                        'Question' => $question->question,
+                        'Type' => $this->questionTypeLabel($question->type),
+                        'Answer' => $value !== '' ? $value : $missingLabel,
+                        'Other Response' => $answer?->other_text,
+                        'Remarks' => $answer?->remarks,
+                        'Wheel Spun' => $evaluation->gameSession?->wheel_spun ? 'Yes' : 'No',
+                        'Prize' => $prize?->type === 'thank_you' ? 'No Prize' : $prize?->name,
+                    ];
+                });
+        })->values();
+    }
+
+    private function evaluationSectionLabel(EvaluationQuestion $question): string
+    {
+        $text = mb_strtolower($question->question);
+        if (str_contains($text, 'date of visit') || str_contains($text, 'event/program attended') || str_contains($text, 'attended/visited')) {
+            return 'Section 1 — Visit / Event Information';
+        }
+        if (str_contains($text, 'how did you') || str_contains($text, 'hear about') || str_contains($text, 'know about')) {
+            return 'Section 2 — Event Discovery';
+        }
+        if ($question->type === 'text' || str_contains($text, 'comment') || str_contains($text, 'suggestion')) {
+            return 'Section 5 — Comments / Suggestions';
+        }
+        if (str_contains($text, 'overall experience') || str_contains($text, 'attend this event again') || str_contains($text, 'attend again')) {
+            return 'Section 4 — Overall Experience';
+        }
+        return 'Section 3 — Event Evaluation / Ratings';
+    }
+
+    private function evaluationSectionOrder(EvaluationQuestion $question): int
+    {
+        return match (true) {
+            str_starts_with($this->evaluationSectionLabel($question), 'Section 1') => 1,
+            str_starts_with($this->evaluationSectionLabel($question), 'Section 2') => 2,
+            str_starts_with($this->evaluationSectionLabel($question), 'Section 3') => 3,
+            str_starts_with($this->evaluationSectionLabel($question), 'Section 4') => 4,
+            default => 5,
+        };
     }
 
 
@@ -1184,6 +1608,7 @@ class ReportController extends Controller
                                 'status',
                                 'completed'
                             )
+                            ->whereNull('completion_source')
                             ->count(),
 
                     'Prizes Released' =>
@@ -1208,12 +1633,286 @@ class ReportController extends Controller
     |--------------------------------------------------------------------------
     */
 
+    /** Build the approved summary workbook with values computed from live responses. */
+    private function buildEvaluationSummaryWorkbook(int $eventId, ?EventDay $eventDay): Spreadsheet
+    {
+        $templatePath = base_path('resources/templates/RSTW_Bingo_Card_Evaluation_Summary_Report_Affiliation_Linked.xlsx');
+        abort_unless(is_file($templatePath), 500, 'Evaluation summary workbook template is missing.');
+
+        $spreadsheet = IOFactory::load($templatePath);
+        $summarySheet = $spreadsheet->getSheetByName('Evaluation Summary');
+        $rawSheet = $spreadsheet->getSheetByName('Raw Responses');
+        abort_unless($summarySheet && $rawSheet, 500, 'Evaluation summary workbook is missing a required sheet.');
+        if (Coordinate::columnIndexFromString($rawSheet->getHighestColumn()) > 19) {
+            $rawSheet->removeColumn('T', Coordinate::columnIndexFromString($rawSheet->getHighestColumn()) - 19);
+        }
+
+        $evaluations = Evaluation::query()
+            ->with(['participant', 'answers'])
+            ->whereHas('participant', fn ($query) => $query
+                ->where('event_id', $eventId)
+                ->when($eventDay, fn ($participantQuery) => $participantQuery
+                    ->where('registered_event_day_id', $eventDay->id)))
+            ->orderBy('id')
+            ->get();
+
+        $questions = EvaluationQuestion::query()
+            ->where('event_id', $eventId)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        $normalize = fn (?string $value): string => trim((string) preg_replace(
+            '/[^a-z0-9]+/i',
+            ' ',
+            mb_strtolower((string) $value)
+        ));
+        $findQuestion = fn (callable $predicate) => $questions->first($predicate);
+        $dateQuestion = $findQuestion(fn (EvaluationQuestion $question) => $normalize($question->question) === 'date of visit');
+        $programQuestion = $findQuestion(fn (EvaluationQuestion $question) => str_contains($normalize($question->question), 'event program attended visited'));
+        $sourceQuestion = $findQuestion(fn (EvaluationQuestion $question) => str_contains($normalize($question->question), 'how did you know hear'));
+        $futureQuestion = $findQuestion(fn (EvaluationQuestion $question) => str_contains($normalize($question->question), 'attend this event again'));
+
+        $ratingChoices = ['outstanding', 'very satisfactory', 'satisfactory', 'needs improvement', 'poor'];
+        $ratingQuestions = $questions
+            ->filter(function (EvaluationQuestion $question) use ($ratingChoices, $normalize) {
+                $options = collect($question->options ?? [])->map(fn ($option) => $normalize((string) $option));
+                return $options->count() === 5 && $options->sort()->values()->all() === collect($ratingChoices)->sort()->values()->all();
+            })
+            ->values()
+            ->take(9);
+
+        $rowCapacity = 2000;
+        if ($evaluations->count() > $rowCapacity) {
+            $rawSheet->insertNewRowBefore(2003, $evaluations->count() - $rowCapacity);
+        }
+
+        $answerText = function (Evaluation $evaluation, ?EvaluationQuestion $question, string $separator = '; '): string {
+            if (!$question) {
+                return '';
+            }
+            $answer = $evaluation->answers->firstWhere('evaluation_question_id', $question->id);
+            return $answer
+                ? $this->reportAnswerValues($answer->answer)->filter()->implode($separator)
+                : '';
+        };
+
+        foreach ($evaluations as $index => $evaluation) {
+            $participant = $evaluation->participant;
+            $row = $index + 2;
+            $values = [
+                'A' => $participant?->participant_code,
+                'B' => $evaluation->created_at?->format('Y-m-d H:i:s'),
+                'C' => $evaluation->privacy_consent_at ? 'Yes' : 'No',
+                'D' => $participant?->name,
+                'E' => $participant?->sector,
+                'F' => $participant?->contact_number,
+                'G' => $answerText($evaluation, $dateQuestion),
+                'H' => $answerText($evaluation, $programQuestion),
+                'I' => $answerText($evaluation, $sourceQuestion),
+                'S' => $answerText($evaluation, $futureQuestion),
+            ];
+
+            foreach ($ratingQuestions as $ratingIndex => $question) {
+                $column = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex(10 + $ratingIndex);
+                $rawSheet->setCellValue($column . '1', 'Q' . ($ratingIndex + 1) . ' - ' . $question->question);
+                $values[$column] = $answerText($evaluation, $question);
+            }
+            $values['S'] = $answerText($evaluation, $futureQuestion);
+
+            foreach ($values as $column => $value) {
+                $rawSheet->setCellValue($column . $row, $value);
+            }
+        }
+
+
+        $scope = $eventDay ? 'Day ' . $eventDay->day_number : 'All Days';
+        $summarySheet->setCellValue(
+            'A2',
+            (string) $summarySheet->getCell('A2')->getValue()
+                . ' | Report Scope: ' . $scope
+                . ' | Generated: ' . now()->format('d M Y, g:i A')
+        );
+
+        // Keep the workbook's established layout while storing calculated values
+        // directly, so Excel and PDF use the same current database snapshot.
+        $totalRespondents = $evaluations->count();
+        $getAnswer = fn (Evaluation $evaluation, ?EvaluationQuestion $question) => $question
+            ? $evaluation->answers->firstWhere('evaluation_question_id', $question->id)?->answer
+            : null;
+        $answerOptions = fn (Evaluation $evaluation, ?EvaluationQuestion $question) => $this->reportAnswerValues(
+            $getAnswer($evaluation, $question)
+        )->map(fn ($answer) => trim((string) $answer))->filter()->unique()->values();
+        $countOption = function (?EvaluationQuestion $question, string $option) use ($evaluations, $answerOptions): int {
+            return $evaluations->filter(fn (Evaluation $evaluation) => $answerOptions($evaluation, $question)->contains($option))->count();
+        };
+        $writeCountPercent = function (string $countCell, string $percentCell, int $count, int $denominator) use ($summarySheet): void {
+            $summarySheet->setCellValue($countCell, $count);
+            $summarySheet->setCellValue($percentCell, $denominator > 0 ? $count / $denominator : 0);
+        };
+
+        $summarySheet->setCellValue('A5', $totalRespondents);
+        $summarySheet->setCellValue('C4', 'OVERALL EXPERIENCE WEIGHTED MEAN');
+        $summarySheet->setCellValue('E4', 'WILL ATTEND AGAIN');
+        $summarySheet->getStyle('C4:D4')->getAlignment()->setWrapText(true)->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $summarySheet->getRowDimension(4)->setRowHeight(28);
+        $summarySheet->setCellValue('E49', 'Weighted Mean');
+        $summarySheet->setCellValue('F49', 'Verbal Interpretation');
+        $summarySheet->setCellValue('A49', 'Evaluation Question');
+
+        $affiliations = ['Government', 'Private Sector', 'Academia', 'Non-Profit / NGO', 'Individual', 'Other'];
+        foreach ($affiliations as $offset => $affiliation) {
+            $row = 10 + $offset;
+            $count = $evaluations->filter(fn (Evaluation $evaluation) => trim((string) $evaluation->participant?->sector) === $affiliation)->count();
+            $writeCountPercent("C{$row}", "D{$row}", $count, $totalRespondents);
+        }
+
+        foreach ([18 => 'Day 1 (October 26, 2026)', 19 => 'Day 2 (October 27, 2026)', 20 => 'Day 3 (October 28, 2026)'] as $row => $dateLabel) {
+            $writeCountPercent("C{$row}", "D{$row}", $countOption($dateQuestion, $dateLabel), $totalRespondents);
+        }
+
+        for ($row = 23; $row <= 37; $row++) {
+            $option = trim((string) $summarySheet->getCell("B{$row}")->getValue());
+            $writeCountPercent("C{$row}", "D{$row}", $countOption($programQuestion, $option), $totalRespondents);
+            $summarySheet->getRowDimension($row)->setRowHeight(max(20, min(60, 15 * (int) ceil(mb_strlen($option) / 54))));
+            $summarySheet->getStyle("B{$row}")->getAlignment()->setWrapText(true)->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        }
+        for ($row = 41; $row <= 46; $row++) {
+            $option = trim((string) $summarySheet->getCell("A{$row}")->getValue());
+            $writeCountPercent("B{$row}", "C{$row}", $countOption($sourceQuestion, $option), $totalRespondents);
+        }
+
+        $multiNote = 'Multiple responses allowed; combined percentages may exceed 100%.';
+        $summarySheet->mergeCells('A38:D38');
+        $summarySheet->setCellValue('A38', $multiNote);
+        $summarySheet->mergeCells('A47:D47');
+        $summarySheet->setCellValue('A47', $multiNote);
+        foreach (['A38:D38', 'A47:D47'] as $range) {
+            $summarySheet->getStyle($range)->applyFromArray([
+                'font' => ['name' => 'Carlito', 'size' => 9, 'italic' => true, 'color' => ['rgb' => '666666']],
+                'alignment' => ['vertical' => \PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER, 'wrapText' => true],
+            ]);
+        }
+        $summarySheet->getRowDimension(38)->setRowHeight(24);
+        $summarySheet->getRowDimension(47)->setRowHeight(24);
+
+        $ratingRows = [50, 56, 62, 68, 74, 80, 86, 92, 98];
+        $choices = ['Outstanding', 'Very Satisfactory', 'Satisfactory', 'Needs Improvement', 'Poor'];
+        $ratingValues = [];
+        for ($questionIndex = 0; $questionIndex < count($ratingRows); $questionIndex++) {
+            $question = $ratingQuestions[$questionIndex] ?? null;
+            $baseRow = $ratingRows[$questionIndex];
+            if ($question) {
+                $summarySheet->setCellValue('A' . $baseRow, ($questionIndex + 1) . '. ' . $question->question);
+            }
+            $counts = [];
+            foreach ($choices as $choiceIndex => $choice) {
+                $count = $question ? $countOption($question, $choice) : 0;
+                $counts[] = $count;
+                $row = $baseRow + $choiceIndex;
+                $summarySheet->setCellValue("C{$row}", $count);
+                $denominator = array_sum(array_map(fn ($rating) => $question ? $countOption($question, $rating) : 0, $choices));
+                $summarySheet->setCellValue("D{$row}", $denominator > 0 ? $count / $denominator : 0);
+            }
+            $validCount = array_sum($counts);
+            $weightedMean = $validCount > 0
+                ? array_sum(array_map(fn (int $count, int $index) => $count * (5 - $index), $counts, array_keys($counts))) / $validCount
+                : null;
+            $summarySheet->setCellValue("E{$baseRow}", $weightedMean === null ? 'N/A' : $weightedMean);
+            $summarySheet->setCellValue("F{$baseRow}", $this->evaluationVerbalInterpretation($weightedMean));
+            $questionLabel = (string) $summarySheet->getCell("A{$baseRow}")->getValue();
+            $summarySheet->getStyle("A{$baseRow}")->getAlignment()->setWrapText(true)->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP);
+            $summarySheet->getRowDimension($baseRow)->setRowHeight(max(28, min(60, 15 * (int) ceil(mb_strlen($questionLabel) / 38))));
+            $ratingValues[] = [$validCount, $weightedMean];
+        }
+
+        $overallRating = $ratingValues[8] ?? [0, null];
+        $summarySheet->setCellValue('C5', $overallRating[1] === null
+            ? "N/A\nNo Responses"
+            : number_format($overallRating[1], 2) . "\n" . $this->evaluationVerbalInterpretation($overallRating[1]));
+        $summarySheet->getStyle('C5')->getAlignment()->setWrapText(true)->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_CENTER);
+        $summarySheet->getRowDimension(5)->setRowHeight(24);
+        $summarySheet->getRowDimension(6)->setRowHeight(24);
+        $futureYes = $countOption($futureQuestion, 'Yes');
+        $futureResponses = $evaluations->filter(fn (Evaluation $evaluation) => $answerOptions($evaluation, $futureQuestion)->isNotEmpty())->count();
+        $summarySheet->setCellValue('E5', $futureResponses > 0 ? $futureYes / $futureResponses : 0);
+        $summarySheet->setCellValue('B107', $futureYes);
+        $summarySheet->setCellValue('C107', $futureResponses > 0 ? $futureYes / $futureResponses : 0);
+        $futureNo = $countOption($futureQuestion, 'No');
+        $summarySheet->setCellValue('B108', $futureNo);
+        $summarySheet->setCellValue('C108', $futureResponses > 0 ? $futureNo / $futureResponses : 0);
+
+        $summaryHighestRow = $summarySheet->getHighestRow();
+        if ($summaryHighestRow > 108) {
+            $summarySheet->removeRow(109, $summaryHighestRow - 108);
+        }
+
+        $summarySheet->setCellValue('A104', 'SECTION 3 — FUTURE ATTENDANCE');
+        $summarySheet->getStyle('A22:F108')->getAlignment()->setWrapText(true)->setVertical(\PhpOffice\PhpSpreadsheet\Style\Alignment::VERTICAL_TOP);
+        $summarySheet->getPageSetup()->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE)
+            ->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A3)
+            ->setFitToPage(true)->setFitToWidth(1)->setFitToHeight(0)
+            ->setPrintArea('A1:F108');
+        $summarySheet->setShowGridlines(false);
+        $spreadsheet->setActiveSheetIndexByName('Evaluation Summary');
+
+        return $spreadsheet;
+    }
+
+    private function evaluationVerbalInterpretation(?float $weightedMean): string
+    {
+        if ($weightedMean === null) {
+            return 'No Responses';
+        }
+
+        return match (true) {
+            $weightedMean >= 4.5 => 'Outstanding',
+            $weightedMean >= 3.5 => 'Very Satisfactory',
+            $weightedMean >= 2.5 => 'Satisfactory',
+            $weightedMean >= 1.5 => 'Needs Improvement',
+            default => 'Poor',
+        };
+    }
+
+    /** Export the populated approved workbook as Excel. */
+    private function downloadEvaluationSummaryWorkbook(int $eventId, ?EventDay $eventDay, array $filters)
+    {
+        $spreadsheet = $this->buildEvaluationSummaryWorkbook($eventId, $eventDay);
+
+        $writer = new Xlsx($spreadsheet);
+        $writer->setPreCalculateFormulas(false);
+
+        return response()->streamDownload(
+            fn () => $writer->save('php://output'),
+            'RSTW_Bingo_Card_Evaluation_Summary_Report_Affiliation_Linked.xlsx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+        );
+    }
+
+    /** Render the same approved workbook sheet for PDF output. */
+    private function downloadEvaluationSummaryPdf(int $eventId, ?EventDay $eventDay, array $filters)
+    {
+        $spreadsheet = $this->buildEvaluationSummaryWorkbook($eventId, $eventDay);
+        $writer = new \PhpOffice\PhpSpreadsheet\Writer\Pdf\Dompdf($spreadsheet);
+        $writer->setSheetIndex(0);
+        $writer->setOrientation(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::ORIENTATION_LANDSCAPE);
+        $writer->setPaperSize(\PhpOffice\PhpSpreadsheet\Worksheet\PageSetup::PAPERSIZE_A3);
+
+        return response()->streamDownload(
+            fn () => $writer->save('php://output'),
+            'RSTW_Bingo_Card_Evaluation_Summary_Report_Affiliation_Linked.pdf',
+            ['Content-Type' => 'application/pdf']
+        );
+    }
+
     private function downloadExcel(
         string $report,
         string $heading,
         ?Event $event,
         ?EventDay $eventDay,
-        Collection $rows
+        Collection $rows,
+        array $filters = []
     ) {
         $spreadsheet =
             new Spreadsheet();
@@ -1227,18 +1926,18 @@ class ReportController extends Controller
         /*
          * Worksheet name.
          */
-        $sheetName =
-            substr(
-                ucwords(
-                    str_replace(
-                        '-',
-                        ' ',
-                        $report
-                    )
-                ),
-                0,
-                31
-            );
+        $reportLabels = [
+            'activity-log' => 'Activity Log',
+            'participants' => 'Participants',
+            'booths' => 'Booth Visits',
+            'booth-summary' => 'Booth Summary',
+            'prize-release' => 'Prize Release',
+            'evaluation-feedback' => 'Evaluation Feedback',
+            'daily-summary' => 'Daily Summary',
+            'evaluation-responses' => 'Evaluation Responses',
+        ];
+        $reportLabel = $reportLabels[$report] ?? ucwords(str_replace('-', ' ', $report));
+        $sheetName = substr($reportLabel, 0, 31);
 
 
         $sheet->setTitle(
@@ -1257,6 +1956,10 @@ class ReportController extends Controller
                 : [
                     'No Data',
                 ];
+
+        if ($report === 'evaluation-feedback') {
+            $headers = array_values(array_filter($headers, fn ($header) => $header !== 'Section'));
+        }
 
 
         $columnCount =
@@ -1284,7 +1987,9 @@ class ReportController extends Controller
 
         $sheet->setCellValue(
             'A1',
-            $heading
+            '2026 CENTRAL LUZON RSTW — '
+                . strtoupper($reportLabel)
+                . ' REPORT'
         );
 
 
@@ -1302,13 +2007,18 @@ class ReportController extends Controller
 
                     'color' => [
                         'rgb' =>
-                            '671113',
+                            'FFFFFF',
                     ],
+                    'name' => 'Carlito',
                 ],
 
+                'fill' => [
+                    'fillType' => Fill::FILL_SOLID,
+                    'startColor' => ['rgb' => '17365D'],
+                ],
                 'alignment' => [
                     'horizontal' =>
-                        Alignment::HORIZONTAL_LEFT,
+                        Alignment::HORIZONTAL_CENTER,
 
                     'vertical' =>
                         Alignment::VERTICAL_CENTER,
@@ -1316,13 +2026,8 @@ class ReportController extends Controller
 
                 'borders' => [
                     'bottom' => [
-                        'borderStyle' =>
-                            Border::BORDER_THICK,
-
-                        'color' => [
-                            'rgb' =>
-                                '9C2424',
-                        ],
+                        'borderStyle' => Border::BORDER_MEDIUM,
+                        'color' => ['rgb' => '17365D'],
                     ],
                 ],
             ]);
@@ -1333,7 +2038,7 @@ class ReportController extends Controller
                 1
             )
             ->setRowHeight(
-                30
+                34
             );
 
 
@@ -1356,19 +2061,41 @@ class ReportController extends Controller
 
                 : 'All Days';
 
+        $filterLabels = [];
+        if (!empty($filters['booth_id'])) {
+            $boothName = Booth::withTrashed()
+                ->where('event_id', $event?->id)
+                ->whereKey($filters['booth_id'])
+                ->value('booth_name');
+            if ($boothName) $filterLabels[] = 'Booth: ' . $boothName;
+        }
+        if (!empty($filters['zone'])) $filterLabels[] = 'Zone: ' . $filters['zone'];
+        if (!empty($filters['category'])) $filterLabels[] = 'Category: ' . $filters['category'];
+        if (!empty($filters['completion_status'])) {
+            $filterLabels[] = 'Status: ' . ($filters['completion_status'] === 'completed' ? 'Completed' : 'In Progress');
+        }
+        if (!empty($filters['prize_status'])) {
+            $filterLabels[] = 'Prize Status: ' . ($filters['prize_status'] === PrizeRelease::STATUS_RELEASED ? 'Released' : 'Not Released');
+        }
+        if (!empty($filters['evaluation_question_id'])) {
+            $questionLabel = EvaluationQuestion::where('event_id', $event?->id)->whereKey($filters['evaluation_question_id'])->value('question');
+            if ($questionLabel) $filterLabels[] = 'Evaluation Question: ' . $questionLabel;
+        }
+        if (!empty($filters['evaluation_rating'])) $filterLabels[] = 'Rating: ' . $filters['evaluation_rating'];
 
-        $meta =
-            'Event: '
-            . (
-                $event?->name
-                ?? 'N/A'
-            )
-            . ' | '
-            . $dayLabel
-            . ' | Generated: '
-            . now()->format(
-                'd M Y, g:i A'
-            );
+        $meta = 'Event: ' . ($event?->name ?? 'N/A')
+            . ' | Report Scope: ' . $dayLabel
+            . ' | Generated: ' . now()->format('d M Y, g:i A');
+        if ($filterLabels) {
+            $meta .= ' | ' . implode(' | ', $filterLabels);
+        }
+        if ($report === 'evaluation-feedback') {
+            $counts = $this->evaluationFeedbackCounts($rows);
+            $meta .= ' | Total Question-Specific Feedback: ' . $counts['total']
+                . ' | Needs Improvement Responses with Comments: ' . $counts['needs_improvement']
+                . ' | Poor Responses with Comments: ' . $counts['poor']
+                . ' | General Comments / Suggestions: ' . $counts['general'];
+        }
 
 
         $sheet->setCellValue(
@@ -1383,20 +2110,27 @@ class ReportController extends Controller
             )
             ->applyFromArray([
                 'font' => [
+                    'name' => 'Carlito',
                     'size' =>
                         10,
 
                     'color' => [
                         'rgb' =>
-                            '6D625B',
+                            '595959',
                     ],
                 ],
 
                 'alignment' => [
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
                     'vertical' =>
                         Alignment::VERTICAL_CENTER,
+                    'wrapText' => true,
                 ],
             ]);
+        $sheet->getRowDimension(2)->setRowHeight(28);
+        if ($report === 'evaluation-feedback') {
+            $sheet->getRowDimension(2)->setRowHeight(48);
+        }
 
 
         /*
@@ -1449,16 +2183,17 @@ class ReportController extends Controller
             )
             ->applyFromArray([
                 'font' => [
+                    'name' => 'Carlito',
                     'bold' =>
                         true,
 
                     'color' => [
                         'rgb' =>
-                            'FFFFFF',
+                            '17365D',
                     ],
 
                     'size' =>
-                        10,
+                        11,
                 ],
 
                 'fill' => [
@@ -1467,13 +2202,12 @@ class ReportController extends Controller
 
                     'startColor' => [
                         'rgb' =>
-                            '9C2424',
+                            'D9EAF7',
                     ],
                 ],
 
                 'alignment' => [
-                    'horizontal' =>
-                        Alignment::HORIZONTAL_LEFT,
+                    'horizontal' => Alignment::HORIZONTAL_CENTER,
 
                     'vertical' =>
                         Alignment::VERTICAL_CENTER,
@@ -1488,8 +2222,7 @@ class ReportController extends Controller
                             Border::BORDER_THIN,
 
                         'color' => [
-                            'rgb' =>
-                                '7A1419',
+                            'rgb' => 'A6BED3',
                         ],
                     ],
                 ],
@@ -1501,7 +2234,7 @@ class ReportController extends Controller
                 $headerRow
             )
             ->setRowHeight(
-                24
+                28
             );
 
 
@@ -1517,17 +2250,45 @@ class ReportController extends Controller
 
         if ($rows->isNotEmpty()) {
 
+            $previousSection = null;
             foreach (
                 $rows as $rowIndex => $row
             ) {
+
+                if ($report === 'evaluation-feedback' && str_starts_with((string) ($row['Section'] ?? ''), 'No records found')) {
+                    $sheet->mergeCells("A{$currentRow}:{$lastColumn}{$currentRow}");
+                    $sheet->setCellValue("A{$currentRow}", $row['Section']);
+                    $sheet->getStyle("A{$currentRow}:{$lastColumn}{$currentRow}")->getAlignment()
+                        ->setHorizontal(Alignment::HORIZONTAL_CENTER)
+                        ->setVertical(Alignment::VERTICAL_CENTER);
+                    $currentRow++;
+                    continue;
+                }
+
+                if ($report === 'evaluation-feedback' && !empty($row['Section'])
+                    && $row['Section'] !== $previousSection
+                    && !str_starts_with((string) ($row['Participant ID'] ?? ''), 'No records found')) {
+                    $sheet->mergeCells("A{$currentRow}:{$lastColumn}{$currentRow}");
+                    $sheet->setCellValue("A{$currentRow}", $row['Section']);
+                    $sheet->getStyle("A{$currentRow}:{$lastColumn}{$currentRow}")->applyFromArray([
+                        'font' => ['name' => 'Carlito', 'bold' => true, 'color' => ['rgb' => 'FFFFFF'], 'size' => 11],
+                        'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => '1F4E78']],
+                        'alignment' => ['vertical' => Alignment::VERTICAL_CENTER],
+                    ]);
+                    $sheet->getRowDimension($currentRow)->setRowHeight(22);
+                    $currentRow++;
+                    $previousSection = $row['Section'];
+                }
 
                 $columnIndex =
                     1;
 
 
                 foreach (
-                    $row as $value
+                    $row as $key => $value
                 ) {
+
+                    if ($report === 'evaluation-feedback' && $key === 'Section') continue;
 
                     $column =
                         Coordinate::stringFromColumnIndex(
@@ -1564,8 +2325,19 @@ class ReportController extends Controller
                         )
                         ->getStartColor()
                         ->setRGB(
-                            'FFF8EE'
+                            'F8FBFD'
                         );
+                }
+
+                if ($report === 'evaluation-summary' && $rowIndex > 0) {
+                    $section = $row['Section'] ?? null;
+                    $previousSection = $rows->get($rowIndex - 1)['Section'] ?? null;
+                    if ($section && $section !== $previousSection) {
+                        $sheet->getStyle("A{$currentRow}:{$lastColumn}{$currentRow}")->applyFromArray([
+                            'font' => ['bold' => true, 'color' => ['rgb' => '671113']],
+                            'borders' => ['top' => ['borderStyle' => Border::BORDER_MEDIUM, 'color' => ['rgb' => '9C2424']]],
+                        ]);
+                    }
                 }
 
 
@@ -1628,7 +2400,7 @@ class ReportController extends Controller
             )
             ->getColor()
             ->setRGB(
-                'DDD6CC'
+                'A6BED3'
             );
 
 
@@ -1647,6 +2419,10 @@ class ReportController extends Controller
                 true
             );
 
+        $sheet->getStyle("A5:{$lastColumn}{$lastDataRow}")->applyFromArray([
+            'font' => ['name' => 'Carlito', 'size' => 11, 'color' => ['rgb' => '000000']],
+        ]);
+
 
         /*
         |--------------------------------------------------------------------------
@@ -1662,48 +2438,7 @@ class ReportController extends Controller
         );
 
 
-        /*
-         * Make populated report data a real Excel table, not merely
-         * a styled range. This provides native filters and row banding.
-         */
-        if ($rows->isNotEmpty()) {
-
-            $tableName =
-                'Report'
-                . preg_replace(
-                    '/[^A-Za-z0-9]/',
-                    '',
-                    ucwords(
-                        str_replace(
-                            '-',
-                            ' ',
-                            $report
-                        )
-                    )
-                );
-
-
-            $table =
-                new Table(
-                    $tableRange,
-                    $tableName
-                );
-
-
-            $table->setStyle(
-                (new TableStyle(
-                    TableStyle::TABLE_STYLE_MEDIUM10
-                ))
-                    ->setShowRowStripes(
-                        true
-                    )
-            );
-
-
-            $sheet->addTable(
-                $table
-            );
-        }
+        $printLastRow = $lastDataRow;
 
 
         /*
@@ -1725,76 +2460,34 @@ class ReportController extends Controller
             $i <= $columnCount;
             $i++
         ) {
-
             $column =
                 Coordinate::stringFromColumnIndex(
                     $i
                 );
-
-
-            $sheet
-                ->getColumnDimension(
-                    $column
-                )
-                ->setAutoSize(
-                    true
-                );
-
-
-            if (
-                in_array(
-                    $headers[$i - 1],
-                    [
-                        'Question',
-                        'Answer / Response',
-                        'Answer',
-                    ],
-                    true
-                )
-            ) {
-
-                $sheet
-                    ->getColumnDimension(
-                        $column
-                    )
-                    ->setAutoSize(
-                        false
-                    )
-                    ->setWidth(
-                        45
-                    );
+            $header = (string) $headers[$i - 1];
+            $width = min(54, max(14, mb_strlen($header) + 4));
+            if (in_array($header, ['Before', 'After', 'Question', 'Answer / Response', 'Answer', 'Evaluation Question', 'Written Feedback'], true)) {
+                $width = 48;
+            } elseif (str_contains($header, 'Timestamp') || $header === 'Registered') {
+                $width = 23;
+            } elseif (in_array($header, ['Participant Code', 'Event Day', 'Status', 'Completion Status', 'Zone', 'Category'], true)) {
+                $width = 19;
             }
 
+            $sheet->getColumnDimension($column)->setAutoSize(false)->setWidth($width);
 
-            if (
-                $headers[$i - 1]
-                === 'Percentage'
-            ) {
-
-                $sheet
-                    ->getStyle(
-                        "{$column}5:{$column}{$lastDataRow}"
-                    )
-                    ->getNumberFormat()
-                    ->setFormatCode(
-                        '0.0%'
-                    );
-            }
-
-
-            if (
-                $headers[$i - 1]
-                === 'Average Rating'
-            ) {
-
-                $sheet
-                    ->getStyle(
-                        "{$column}5:{$column}{$lastDataRow}"
-                    )
-                    ->getNumberFormat()
-                    ->setFormatCode(
-                        '0.00'
-                    );
+            if (in_array($header, ['Percentage', 'Completion %'], true)) {
+                for ($row = 5; $row <= $lastDataRow; $row++) {
+                    $cell = $sheet->getCell("{$column}{$row}");
+                    $value = $cell->getValue();
+                    if (is_string($value) && preg_match('/^\s*(-?\d+(?:\.\d+)?)%\s*$/', $value, $match)) {
+                        $cell->setValue((float) $match[1] / 100);
+                    }
+                }
+                $sheet->getStyle("{$column}5:{$column}{$lastDataRow}")->getNumberFormat()->setFormatCode('0.0%');
+                $sheet->getColumnDimension($column)->setWidth(17);
+            } elseif ($header === 'Average Rating') {
+                $sheet->getStyle("{$column}5:{$column}{$lastDataRow}")->getNumberFormat()->setFormatCode('0.00');
             }
         }
 
@@ -1856,7 +2549,7 @@ class ReportController extends Controller
         $sheet
             ->getPageSetup()
             ->setPrintArea(
-                "A1:{$lastColumn}{$lastDataRow}"
+                "A1:{$lastColumn}{$printLastRow}"
             );
 
 
@@ -2139,8 +2832,56 @@ class ReportController extends Controller
         string $heading,
         ?Event $event,
         ?EventDay $eventDay,
-        Collection $rows
+        Collection $rows,
+        string $report = '',
+        array $filters = []
     ): string {
+
+        $reportLabels = [
+            'activity-log' => 'Activity Log',
+            'participants' => 'Participants',
+            'booths' => 'Booth Visits',
+            'booth-summary' => 'Booth Summary',
+            'prize-release' => 'Prize Release',
+            'daily-summary' => 'Daily Summary',
+            'evaluation-summary' => 'Evaluation Summary',
+            'evaluation-feedback' => 'Evaluation Feedback',
+        ];
+        $reportLabel = $reportLabels[$report] ?? trim(str_ireplace(' REPORT', '', $heading));
+        $title = '2026 CENTRAL LUZON RSTW — ' . strtoupper($reportLabel) . ' REPORT';
+        $dayLabel = $eventDay ? 'Day ' . $eventDay->day_number : 'All Days';
+        $metaParts = [
+            'Event: ' . ($event?->name ?? 'N/A'),
+            'Report Scope: ' . $dayLabel,
+            'Generated: ' . now()->format('d M Y, g:i A'),
+        ];
+        if (!empty($filters['booth_id'])) {
+            $boothName = Booth::withTrashed()
+                ->where('event_id', $event?->id)
+                ->whereKey($filters['booth_id'])
+                ->value('booth_name');
+            if ($boothName) $metaParts[] = 'Booth: ' . $boothName;
+        }
+        if (!empty($filters['zone'])) $metaParts[] = 'Zone: ' . $filters['zone'];
+        if (!empty($filters['category'])) $metaParts[] = 'Category: ' . $filters['category'];
+        if (!empty($filters['completion_status'])) {
+            $metaParts[] = 'Status: ' . ($filters['completion_status'] === 'completed' ? 'Completed' : 'In Progress');
+        }
+        if (!empty($filters['prize_status'])) {
+            $metaParts[] = 'Prize Status: ' . ($filters['prize_status'] === PrizeRelease::STATUS_RELEASED ? 'Released' : 'Not Released');
+        }
+        if (!empty($filters['evaluation_question_id'])) {
+            $questionLabel = EvaluationQuestion::where('event_id', $event?->id)->whereKey($filters['evaluation_question_id'])->value('question');
+            if ($questionLabel) $metaParts[] = 'Evaluation Question: ' . $questionLabel;
+        }
+        if (!empty($filters['evaluation_rating'])) $metaParts[] = 'Rating: ' . $filters['evaluation_rating'];
+        if ($report === 'evaluation-feedback') {
+            $counts = $this->evaluationFeedbackCounts($rows);
+            $metaParts[] = 'Total Question-Specific Feedback: ' . $counts['total'];
+            $metaParts[] = 'Needs Improvement Responses with Comments: ' . $counts['needs_improvement'];
+            $metaParts[] = 'Poor Responses with Comments: ' . $counts['poor'];
+            $metaParts[] = 'General Comments / Suggestions: ' . $counts['general'];
+        }
 
         $html =
             '<html>'
@@ -2148,22 +2889,30 @@ class ReportController extends Controller
             . '<style>'
 
             . 'body{'
-            . 'font-family:Arial,sans-serif;'
-            . 'font-size:12px;'
-            . 'color:#1a1a1a;'
+            . 'font-family:Carlito,Calibri,Arial,sans-serif;'
+            . 'font-size:11px;'
+            . 'color:#000000;'
+            . 'margin:24px;'
             . '}'
 
             . 'h1{'
-            . 'font-size:18px;'
-            . 'color:#671113;'
-            . 'border-bottom:3px solid #9C2424;'
-            . 'padding-bottom:6px;'
+            . 'font-size:16px;'
+            . 'font-weight:bold;'
+            . 'font-family:Carlito,Calibri,Arial,sans-serif;'
+            . 'text-align:center;'
+            . 'color:#FFFFFF;'
+            . 'background:#17365D;'
+            . 'padding:10px 8px;'
+            . 'margin:0;'
             . '}'
 
             . '.meta{'
-            . 'color:#555;'
-            . 'margin-bottom:14px;'
-            . 'font-size:11px;'
+            . 'color:#595959;'
+            . 'text-align:center;'
+            . 'margin:0 0 12px;'
+            . 'padding:8px 4px;'
+            . 'font-size:10px;'
+            . 'line-height:1.35;'
             . '}'
 
             . 'table{'
@@ -2173,79 +2922,47 @@ class ReportController extends Controller
             . '}'
 
             . 'th{'
-            . 'background:#9C2424;'
-            . 'color:#fff;'
+            . 'background:#D9EAF7;'
+            . 'color:#17365D;'
             . 'text-align:left;'
-            . 'padding:6px;'
+            . 'padding:7px 6px;'
             . 'font-size:11px;'
+            . 'font-weight:bold;'
+            . 'border:1px solid #A6BED3;'
             . 'overflow-wrap:break-word;'
             . 'word-wrap:break-word;'
             . '}'
 
             . 'td{'
-            . 'border:1px solid #ddd;'
+            . 'border:1px solid #A6BED3;'
             . 'padding:6px;'
             . 'font-size:11px;'
+            . 'vertical-align:top;'
             . 'overflow-wrap:break-word;'
             . 'word-wrap:break-word;'
             . '}'
 
-            . '.compact th,'
-            . '.compact td{'
-            . 'font-size:9px;'
-            . 'padding:4px;'
+            . 'tbody tr:nth-child(even){'
+            . 'background:#F7FBFF;'
             . '}'
 
-            . 'tbody tr:nth-child(even){'
-            . 'background:#FFF8EE;'
-            . '}'
+            . '.section-divider td{background:#1F4E78;color:#FFFFFF;font-weight:bold;border-color:#1F4E78;}'
+            . 'thead{display:table-header-group;}tr{page-break-inside:avoid;}'
 
             . '</style>'
             . '</head>'
 
-            . '<body'
-            . (
-                $rows->isNotEmpty()
-                &&
-                count($rows->first()) > 7
-                    ? ' class="compact"'
-                    : ''
-            )
-            . '>'
+            . '<body>'
 
             . '<h1>'
             . e(
-                $heading
+                $title
             )
             . '</h1>'
 
             . '<div class="meta">'
 
-            . 'Event: '
-            . e(
-                $event?->name
-                ?? 'N/A'
-            )
-
-            . (
-                $eventDay
-
-                    ? ' &middot; Day '
-                        . e(
-                            (string)
-                            $eventDay
-                                ->day_number
-                        )
-
-                    : ' &middot; All Days'
-            )
-
-            . ' &middot; Generated: '
-            . e(
-                now()->format(
-                    'd M Y, g:i A'
-                )
-            )
+            . e(implode(' | ', $metaParts))
 
             . '</div>'
 
@@ -2254,10 +2971,10 @@ class ReportController extends Controller
 
         if ($rows->isNotEmpty()) {
 
-            $headers =
-                array_keys(
-                    $rows->first()
-                );
+            $headers = array_keys($rows->first());
+            if ($report === 'evaluation-feedback') {
+                $headers = array_values(array_filter($headers, fn ($header) => $header !== 'Section'));
+            }
 
 
             $columnWeights =
@@ -2322,9 +3039,18 @@ class ReportController extends Controller
                 . '<tbody>';
 
 
+            $previousSection = null;
             foreach (
                 $rows as $row
             ) {
+                if ($report === 'evaluation-feedback' && str_starts_with((string) ($row['Section'] ?? ''), 'No records found')) {
+                    $html .= '<tr><td colspan="' . count($headers) . '">' . e((string) $row['Section']) . '</td></tr>';
+                    continue;
+                }
+                if (isset($row['Section']) && $row['Section'] !== $previousSection) {
+                    $html .= '<tr class="section-divider"><td colspan="' . count($headers) . '">' . e((string) $row['Section']) . '</td></tr>';
+                    $previousSection = $row['Section'];
+                }
 
                 $html .=
                     '<tr>';
@@ -2333,6 +3059,7 @@ class ReportController extends Controller
                 foreach (
                     $row as $header => $value
                 ) {
+                    if ($report === 'evaluation-feedback' && $header === 'Section') continue;
 
                     $html .=
                         '<td>'
@@ -2380,6 +3107,11 @@ class ReportController extends Controller
         return match ($header) {
             'Question' =>
                 2.8,
+
+            'Evaluation Question' => 2.8,
+
+            'Written Feedback',
+            'Written Explanation / Suggested Improvement' => 3.0,
 
             'Answer',
             'Answer / Response' =>

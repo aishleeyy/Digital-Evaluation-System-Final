@@ -15,6 +15,9 @@ use Illuminate\Support\Str;
 
 class SystemLaunchService
 {
+    public const PRIZES_COPY = 'copy';
+    public const PRIZES_EMPTY = 'empty';
+
     public function __construct(
         private readonly BoothAssignmentService $boothAssignmentService,
         private readonly EventDayService $eventDayService
@@ -24,19 +27,26 @@ class SystemLaunchService
     /**
      * Validate everything required for a safe, usable event launch.
      */
-    public function validate(Event $event): array
+    public function validate(Event $event, ?string $prizeChoice = null): array
     {
         $issues = [];
 
         $this->validateEventDetails($event, $issues);
-        $this->validateEventDays($event, $issues);
+        $launchDay = $this->eventDayService->dayForLaunch($event);
+        $newDay = $launchDay ? null : $this->newDayPlan($event);
+        $this->validateEventDays($event, $launchDay, $newDay, $issues);
         $this->validateBooths($event, $issues);
-        $this->validatePrizes($event, $issues);
+        if ($launchDay) {
+            $this->validatePrizes($this->launchDayPrizes($event, $launchDay), $launchDay, $issues);
+        } elseif ($newDay) {
+            $this->validateNewDayPrizes($event, $prizeChoice ?? $newDay['default_choice'], $issues);
+        }
         $this->validateEvaluationQuestions($event, $issues);
 
         return [
             'ready' => $issues === [],
             'issues' => $issues,
+            'new_day' => $newDay,
             'message' => $issues === []
                 ? 'All required event information has been completed.'
                 : 'System cannot go live yet. Please complete the following: '
@@ -47,17 +57,17 @@ class SystemLaunchService
     }
 
     /**
-     * Launch always activates the Laravel server's current Philippine date.
-     * Missing dates are created and archived dates are reopened in place.
+     * Launch automatically opens the Event Day scheduled for today.
      */
-    public function launch(Event $event, User $admin): array
+    public function launch(Event $event, User $admin, ?string $prizeChoice = null): array
     {
-        return DB::transaction(function () use ($event, $admin) {
+        return DB::transaction(function () use ($event, $admin, $prizeChoice) {
             $lockedEvent = Event::query()
                 ->lockForUpdate()
                 ->findOrFail($event->id);
 
-            $validation = $this->validate($lockedEvent);
+            $launchDay = $this->eventDayService->dayForLaunch($lockedEvent);
+            $validation = $this->validate($lockedEvent, $prizeChoice);
 
             if (!$validation['ready']) {
                 return [
@@ -68,9 +78,32 @@ class SystemLaunchService
                 ];
             }
 
+            $createdDay = null;
+            if (!$launchDay && $validation['new_day']) {
+                $createdDay = $this->createTodaysDay(
+                    $lockedEvent,
+                    $validation['new_day'],
+                    $prizeChoice ?? $validation['new_day']['default_choice']
+                );
+                $launchDay = $createdDay['day'];
+            }
+
             $previousStatus = $lockedEvent->system_status;
-            $activation = $this->eventDayService
-                ->activateToday($lockedEvent);
+            // Validation and activation use the same locked, current-date day.
+            $launchDay = $launchDay
+                ? EventDay::query()->whereKey($launchDay->id)->lockForUpdate()->first()
+                : null;
+            if (!$launchDay) {
+                return [
+                    'already_live' => false,
+                    'validation' => $validation,
+                    'event' => $lockedEvent,
+                    'opened_event_day' => null,
+                ];
+            }
+            $openedDay = $previousStatus === Event::SYSTEM_LIVE
+                ? $launchDay
+                : $this->eventDayService->openDayForLaunch($launchDay);
             $activatedAt = Carbon::now('Asia/Manila');
 
             $eventUpdates = [
@@ -81,40 +114,29 @@ class SystemLaunchService
             if (!$lockedEvent->launched_at) {
                 $eventUpdates['launched_at'] = $activatedAt;
                 $eventUpdates['launched_by'] = $admin->id;
-            } elseif (
-                $previousStatus === Event::SYSTEM_STOPPED
-                || $activation['reopened']
-            ) {
+            } elseif ($previousStatus === Event::SYSTEM_STOPPED) {
                 $eventUpdates['reopened_at'] = $activatedAt;
                 $eventUpdates['reopened_by'] = $admin->id;
             }
 
             $lockedEvent->update($eventUpdates);
 
-            // Repeating an already-live launch request is idempotent: it
-            // returns today's existing OPEN row without another audit event.
-            if (
-                $previousStatus !== Event::SYSTEM_LIVE
-                || $activation['created']
-                || $activation['reopened']
-            ) {
-                $auditAction = $activation['reopened']
-                    ? SystemLaunchAudit::ACTION_REOPEN
-                    : SystemLaunchAudit::ACTION_LAUNCH;
-
+            // Repeating an already-live launch request is idempotent.
+            if ($previousStatus !== Event::SYSTEM_LIVE) {
                 SystemLaunchAudit::create([
                     'event_id' => $lockedEvent->id,
-                    'event_day_id' => $activation['day']->id,
+                    'event_day_id' => $openedDay->id,
                     'admin_id' => $admin->id,
-                    'action' => $auditAction,
+                    'action' => SystemLaunchAudit::ACTION_LAUNCH,
                     'archive_batch_id' =>
-                        $activation['day']->archive_batch_id,
+                        $openedDay->archive_batch_id,
                     'performed_at' => $activatedAt,
                     'metadata' => [
-                        'created_event_day' => $activation['created'],
-                        'reopened_event_day' => $activation['reopened'],
+                        'created_event_day' => $createdDay !== null,
+                        'new_day_prizes' => $createdDay['prize_choice'] ?? null,
+                        'reopened_event_day' => false,
                         'previous_system_status' => $previousStatus,
-                        'philippine_date' => $activation['date'],
+                        'event_day_date' => $openedDay->event_date?->toDateString(),
                     ],
                 ]);
             }
@@ -124,16 +146,19 @@ class SystemLaunchService
                     $previousStatus === Event::SYSTEM_LIVE,
                 'validation' => $validation,
                 'event' => $lockedEvent->fresh('launchedBy'),
-                'opened_event_day' => $activation['day'],
-                'created_event_day' => $activation['created'],
-                'reopened_event_day' => $activation['reopened'],
+                'opened_event_day' => $openedDay,
+                'created_event_day' => $createdDay !== null,
+                'prize_choice' => $createdDay['prize_choice'] ?? null,
+                'prizes_added' => $createdDay['prizes_added'] ?? 0,
+                'prize_source' => $validation['new_day']['copy_source'] ?? null,
+                'reopened_event_day' => false,
             ];
         });
     }
 
-    public function stop(Event $event, User $admin): array
+    public function stop(Event $event, ?User $admin, bool $automatic = false): array
     {
-        return DB::transaction(function () use ($event, $admin) {
+        return DB::transaction(function () use ($event, $admin, $automatic) {
             $lockedEvent = Event::query()
                 ->lockForUpdate()
                 ->findOrFail($event->id);
@@ -163,9 +188,8 @@ class SystemLaunchService
 
             foreach ($openDays as $day) {
                 $day->update([
-                    'status' => EventDay::STATUS_ARCHIVED,
+                    'status' => EventDay::STATUS_CLOSED,
                     'closed_at' => $stoppedAt,
-                    'archived_at' => $stoppedAt,
                     'archive_batch_id' => $archiveBatchId,
                 ]);
             }
@@ -176,7 +200,7 @@ class SystemLaunchService
                 'is_live' => false,
                 'system_status' => Event::SYSTEM_STOPPED,
                 'stopped_at' => $stoppedAt,
-                'stopped_by' => $admin->id,
+                'stopped_by' => $admin?->id,
                 'stopped_event_day_id' => $stoppedDay?->id,
                 'shutdown_batch_id' => $archiveBatchId,
             ]);
@@ -184,11 +208,12 @@ class SystemLaunchService
             SystemLaunchAudit::create([
                 'event_id' => $lockedEvent->id,
                 'event_day_id' => $stoppedDay?->id,
-                'admin_id' => $admin->id,
+                'admin_id' => $admin?->id,
                 'action' => SystemLaunchAudit::ACTION_STOP,
                 'archive_batch_id' => $archiveBatchId,
                 'performed_at' => $stoppedAt,
                 'metadata' => [
+                    'automatic_end_of_day' => $automatic,
                     'archived_event_day_ids' =>
                         $openDays->pluck('id')->values()->all(),
                 ],
@@ -200,6 +225,121 @@ class SystemLaunchService
                 'archived_event_days' => $openDays->map->fresh(),
             ];
         });
+    }
+
+    /**
+     * A LIVE system whose open Event Day is dated before today (Manila) is stopped
+     * automatically, so every calendar day gets its own Event Day and inventory.
+     */
+    public function closeExpiredDay(Event $event): bool
+    {
+        if (($event->system_status ?? null) !== Event::SYSTEM_LIVE) {
+            return false;
+        }
+
+        $openDay = $this->eventDayService->currentOpenDay($event);
+        $today = Carbon::today('Asia/Manila')->toDateString();
+        if (!$openDay || $openDay->getRawOriginal('event_date') >= $today) {
+            return false;
+        }
+
+        return $this->stop($event, null, true)['stopped'];
+    }
+
+    /** What launch will create when no Event Day exists for today yet. */
+    public function newDayPlan(Event $event): ?array
+    {
+        $today = Carbon::today('Asia/Manila')->toDateString();
+        $todayTaken = EventDay::query()
+            ->where('event_id', $event->id)
+            ->whereDate('event_date', $today)
+            ->exists();
+        if ($todayTaken) {
+            return null;
+        }
+
+        $source = $this->copySource($event);
+
+        return [
+            'event_date' => $today,
+            'day_number' => EventDay::query()
+                ->where('event_id', $event->id)
+                ->whereDate('event_date', '<', $today)
+                ->count() + 1,
+            'copy_source' => $source ? [
+                'type' => $source['type'],
+                'event_day_id' => $source['day']?->id,
+                'day_number' => $source['day']?->day_number,
+                'event_date' => $source['day']?->getRawOriginal('event_date'),
+                'prize_count' => $source['prizes']->count(),
+            ] : null,
+            'default_choice' => $source ? self::PRIZES_COPY : self::PRIZES_EMPTY,
+        ];
+    }
+
+    /** The most recent earlier day that has prizes, or prizes not tied to any day (e.g. after Archive Data). */
+    private function copySource(Event $event): ?array
+    {
+        $today = Carbon::today('Asia/Manila')->toDateString();
+        $day = EventDay::query()
+            ->where('event_id', $event->id)
+            ->whereDate('event_date', '<', $today)
+            ->whereExists(fn ($query) => $query->selectRaw('1')->from('prizes')->whereColumn('prizes.event_day_id', 'event_days.id'))
+            ->orderByDesc('event_date')
+            ->first();
+        if ($day) {
+            return [
+                'type' => 'day',
+                'day' => $day,
+                'prizes' => Prize::query()->where('event_day_id', $day->id)->orderBy('sort_order')->orderBy('id')->get(),
+            ];
+        }
+
+        $unassigned = Prize::query()
+            ->where('event_id', $event->id)
+            ->whereNull('event_day_id')
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        return $unassigned->isEmpty() ? null : ['type' => 'unassigned', 'day' => null, 'prizes' => $unassigned];
+    }
+
+    private function createTodaysDay(Event $event, array $plan, string $prizeChoice): array
+    {
+        $day = EventDay::create([
+            'event_id' => $event->id,
+            'day_number' => $plan['day_number'],
+            'event_date' => $plan['event_date'],
+            'status' => EventDay::STATUS_UPCOMING,
+        ]);
+        $this->eventDayService->renumberDays($event);
+
+        $added = 0;
+        $source = $prizeChoice === self::PRIZES_COPY ? $this->copySource($event) : null;
+        if ($source && $source['type'] === 'unassigned') {
+            $added = Prize::query()->whereKey($source['prizes']->pluck('id'))->update(['event_day_id' => $day->id]);
+        } elseif ($source) {
+            foreach ($source['prizes'] as $prize) {
+                Prize::create([
+                    'event_id' => $event->id,
+                    'event_day_id' => $day->id,
+                    'name' => $prize->name,
+                    'description' => $prize->description,
+                    'type' => $prize->type,
+                    'initial_inventory' => $prize->initial_inventory,
+                    'current_inventory' => $prize->initial_inventory,
+                    'is_unlimited' => false,
+                    'probability_weight' => $prize->probability_weight,
+                    'value_tier' => $prize->value_tier,
+                    'is_active' => $prize->is_active,
+                    'sort_order' => $prize->sort_order,
+                ]);
+                $added++;
+            }
+        }
+
+        return ['day' => $day->fresh(), 'prize_choice' => $prizeChoice, 'prizes_added' => $added];
     }
 
     public function reopenDay(EventDay $eventDay, User $admin): array
@@ -284,6 +424,7 @@ class SystemLaunchService
                 : null,
             'shutdown_batch_id' => $event->shutdown_batch_id,
             'stopped_event_day' => $event->stoppedEventDay,
+            'stopped_automatically' => $status === Event::SYSTEM_STOPPED && $event->stopped_at && !$event->stopped_by,
         ];
     }
 
@@ -333,17 +474,12 @@ class SystemLaunchService
         }
     }
 
-    private function validateEventDays(Event $event, array &$issues): void
+    private function validateEventDays(Event $event, ?EventDay $launchDay, ?array $newDay, array &$issues): void
     {
         $days = EventDay::query()
             ->where('event_id', $event->id)
             ->orderBy('event_date')
             ->get();
-
-        if ($days->isEmpty()) {
-            // Launch creates today's Philippine Event Day atomically.
-            return;
-        }
 
         $invalidDays = $days->filter(fn (EventDay $day) =>
             !$day->event_date
@@ -366,6 +502,15 @@ class SystemLaunchService
                 'Event Days',
                 $invalidDays->count()
                     . ' Event Day record(s) contain invalid or incomplete information.',
+                '/admin/event-days'
+            );
+        }
+
+        if (!$launchDay && !$newDay) {
+            $issues[] = $this->issue(
+                'event_day_archived_today',
+                'Event Days',
+                "Today's Event Day is archived. Reopen it from Event Day History to continue today.",
                 '/admin/event-days'
             );
         }
@@ -422,12 +567,33 @@ class SystemLaunchService
         }
     }
 
-    private function validatePrizes(Event $event, array &$issues): void
+    private function launchDayPrizes(Event $event, EventDay $launchDay)
     {
-        $activePrizes = Prize::query()
-            ->where('event_id', $event->id)
-            ->where('is_active', true)
-            ->get();
+        return Prize::query()->where('event_id', $event->id)->where('event_day_id', $launchDay->id)->get();
+    }
+
+    private function validateNewDayPrizes(Event $event, string $prizeChoice, array &$issues): void
+    {
+        if (!in_array($prizeChoice, [self::PRIZES_COPY, self::PRIZES_EMPTY], true)) {
+            $issues[] = $this->issue('new_day_prizes_invalid', 'Prizes & Wheel', 'Choose whether to copy prizes or start the day empty.', '/admin/prizes');
+            return;
+        }
+        // An empty day is an explicit choice: prizes are then added while LIVE from Prize Management.
+        if ($prizeChoice === self::PRIZES_EMPTY) {
+            return;
+        }
+        $source = $this->copySource($event);
+        if (!$source) {
+            $issues[] = $this->issue('new_day_nothing_to_copy', 'Prizes & Wheel', 'There are no earlier prizes to copy. Start today empty, or add prizes in Prize Management.', '/admin/prizes');
+            return;
+        }
+        $copies = $source['prizes']->map(fn (Prize $prize) => (clone $prize)->forceFill(['current_inventory' => $prize->initial_inventory]));
+        $this->validatePrizes($copies, null, $issues);
+    }
+
+    private function validatePrizes($prizes, ?EventDay $launchDay, array &$issues): void
+    {
+        $activePrizes = $prizes->filter(fn (Prize $prize) => $prize->is_active)->values();
 
         if ($activePrizes->isEmpty()) {
             $issues[] = $this->issue(
@@ -470,6 +636,15 @@ class SystemLaunchService
                 'prizes_unavailable',
                 'Prizes & Wheel',
                 'No configured prize is currently available; add a finite inventory quantity, including for Thank You outcomes.',
+                '/admin/prizes'
+            );
+        }
+
+        if ($launchDay && !$activePrizes->contains(fn (Prize $prize) => $prize->isAvailable())) {
+            $issues[] = $this->issue(
+                'event_day_prizes_missing',
+                'Prizes & Wheel',
+                "No available prize inventory is configured for Day {$launchDay->day_number}.",
                 '/admin/prizes'
             );
         }

@@ -1,0 +1,144 @@
+<div class="usb-scanner-wrapper" [class.is-focused]="isFocused()" [class.is-busy]="busy">
+  <!-- HEADER & STATUS BAR -->
+  <div class="usb-scanner-header">
+    <div class="scanner-title-group">
+      <span class="scanner-hardware-indicator" [class.active]="status() !== 'error'" [class.error]="status() === 'error'" [class.fast]="status() === 'fast_scan'"></span>
+      <label [for]="inputId" class="scanner-label">{{ label }}</label>
+      @if (status() === 'fast_scan') {
+        <span class="badge-burst">⚡ USB Scan Burst</span>
+      }
+    </div>
+
+    @if (showHelpToggle) {
+      <button
+        type="button"
+        class="btn-help-guide"
+        (click)="toggleConfigGuide()"
+        title="View USB scanner hardware setup instructions"
+        aria-label="View USB scanner hardware setup instructions"
+      >
+        <svg class="icon-info" viewBox="0 0 20 20" fill="currentColor" width="16" height="16">
+          <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+        </svg>
+        <span>Scanner Setup</span>
+      </button>
+    }
+  </div>
+
+  <!-- DEDICATED INPUT ROW -->
+  <div class="usb-scanner-input-row" [class.has-error]="status() === 'error'" [class.has-success]="status() === 'success'">
+    <div class="input-icon-prefix">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2" />
+        <rect x="7" y="7" width="10" height="10" rx="1.5" />
+      </svg>
+    </div>
+
+    <input
+      #scannerInput
+      [id]="inputId"
+      type="text"
+      class="scanner-input-field"
+      [placeholder]="placeholder"
+      [disabled]="busy"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      [ngModel]="scannedText()"
+      (ngModelChange)="scannedText.set($event)"
+      (keydown)="onKeyDown($event)"
+      (focus)="onFocus()"
+      (blur)="onBlur()"
+      aria-label="Physical USB QR Code Scanner Input"
+    />
+
+    @if (scannedText().trim()) {
+      <button
+        type="button"
+        class="btn-clear-input"
+        (click)="clearInput()"
+        title="Clear input"
+        aria-label="Clear input"
+        [disabled]="busy"
+      >
+        ×
+      </button>
+    }
+
+    <button
+      type="button"
+      class="btn-submit-scan"
+      [disabled]="!scannedText().trim() || busy"
+      (click)="submitManual()"
+      title="Submit entered code"
+    >
+      @if (busy) {
+        <span class="spinner-small"></span>
+      } @else {
+        <span>Submit</span>
+      }
+    </button>
+  </div>
+
+  <!-- STATUS / FEEDBACK BANNER -->
+  @if (statusMessage()) {
+    <div
+      class="scanner-feedback-banner"
+      [class.success]="status() === 'success'"
+      [class.error]="status() === 'error'"
+      [class.duplicate]="status() === 'duplicate'"
+      [class.info]="status() === 'fast_scan'"
+    >
+      @if (status() === 'success') {
+        <span class="feedback-icon">✓</span>
+      } @else if (status() === 'error') {
+        <span class="feedback-icon">✕</span>
+      } @else if (status() === 'duplicate') {
+        <span class="feedback-icon">⚠</span>
+      } @else {
+        <span class="feedback-icon">ℹ</span>
+      }
+      <span class="feedback-text">{{ statusMessage() }}</span>
+    </div>
+  } @else {
+    <div class="scanner-hint-text">
+      {{ contextHint }}
+    </div>
+  }
+
+  <!-- COLLAPSIBLE HARDWARE CONFIGURATION GUIDE -->
+  @if (showConfigGuide()) {
+    <div class="scanner-config-card">
+      <div class="config-card-header">
+        <h4>Physical Scanner Configuration Guide</h4>
+        <button type="button" class="btn-close-guide" (click)="toggleConfigGuide()">×</button>
+      </div>
+
+      <div class="config-grid">
+        <div class="config-item">
+          <strong>Mode:</strong>
+          <span>{{ usbScannerService.recommendedSettings.interfaceMode }}</span>
+        </div>
+        <div class="config-item">
+          <strong>Suffix / Terminator:</strong>
+          <span>{{ usbScannerService.recommendedSettings.terminator }}</span>
+        </div>
+        <div class="config-item">
+          <strong>Keyboard Layout:</strong>
+          <span>{{ usbScannerService.recommendedSettings.keyboardLayout }}</span>
+        </div>
+        <div class="config-item">
+          <strong>Transmission Speed:</strong>
+          <span>{{ usbScannerService.recommendedSettings.transmissionSpeed }}</span>
+        </div>
+      </div>
+
+      <ul class="config-notes-list">
+        @for (note of usbScannerService.recommendedSettings.notes; track note) {
+          <li>{{ note }}</li>
+        }
+      </ul>
+    </div>
+  }
+</div>
+

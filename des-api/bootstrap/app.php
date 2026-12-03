@@ -5,6 +5,18 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 
+// Redirect bootstrap cache to storage/framework/cache to prevent permission/antivirus blocks on bootstrap/cache
+$_ENV['APP_PACKAGES_CACHE'] = $_ENV['APP_PACKAGES_CACHE'] ?? 'storage/framework/cache/packages.php';
+$_ENV['APP_SERVICES_CACHE'] = $_ENV['APP_SERVICES_CACHE'] ?? 'storage/framework/cache/services.php';
+$_ENV['APP_CONFIG_CACHE']   = $_ENV['APP_CONFIG_CACHE']   ?? 'storage/framework/cache/config.php';
+$_ENV['APP_ROUTES_CACHE']   = $_ENV['APP_ROUTES_CACHE']   ?? 'storage/framework/cache/routes-v7.php';
+$_ENV['APP_EVENTS_CACHE']   = $_ENV['APP_EVENTS_CACHE']   ?? 'storage/framework/cache/events.php';
+putenv('APP_PACKAGES_CACHE='.$_ENV['APP_PACKAGES_CACHE']);
+putenv('APP_SERVICES_CACHE='.$_ENV['APP_SERVICES_CACHE']);
+putenv('APP_CONFIG_CACHE='.$_ENV['APP_CONFIG_CACHE']);
+putenv('APP_ROUTES_CACHE='.$_ENV['APP_ROUTES_CACHE']);
+putenv('APP_EVENTS_CACHE='.$_ENV['APP_EVENTS_CACHE']);
+
 return Application::configure(
     basePath: dirname(__DIR__)
 )

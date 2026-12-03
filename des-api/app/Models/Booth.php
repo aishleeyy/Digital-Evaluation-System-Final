@@ -21,6 +21,9 @@ class Booth extends Model
         'display_zone',
     ];
 
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_INACTIVE = 'inactive';
+
     public const CATEGORY_CENTERPIECE = 'centerpiece';
     public const CATEGORY_BIG_FOUR = 'big_four';
     public const CATEGORY_CONFIRMED = 'confirmed';
@@ -76,6 +79,12 @@ class Booth extends Model
                     $booth->qr_code;
             }
         });
+    }
+
+
+    public function isActive(): bool
+    {
+        return !$this->trashed() && $this->status === self::STATUS_ACTIVE;
     }
 
 

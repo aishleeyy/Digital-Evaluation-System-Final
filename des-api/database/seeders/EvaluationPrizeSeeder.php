@@ -74,7 +74,7 @@ class EvaluationPrizeSeeder extends Seeder
                 'type' => 'text',
                 'options' => null,
                 'allow_other' => false,
-                'required' => false,
+                'required' => true,
                 'is_active' => true,
                 'sort_order' => 11,
             ]
@@ -102,7 +102,7 @@ class EvaluationPrizeSeeder extends Seeder
                     'initial_inventory' => $row['inventory'],
                     'current_inventory' => $row['inventory'],
                     'is_unlimited' => (bool) ($row['unlimited'] ?? false),
-                    'probability_weight' => $row['weight'],
+                    ...\App\Services\PrizeInventory::defaults($row['name'], $row['type']),
                     'sort_order' => $row['order'],
                     'is_active' => true,
                 ]

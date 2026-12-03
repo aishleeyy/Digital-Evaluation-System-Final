@@ -161,6 +161,24 @@ class ScanController extends Controller
             ]);
         }
 
+        // Normally already stamped when the admin set the booth inactive; this covers a race with that change.
+        if (!$isWildcardSlot && !$expectedBooth->isActive()) {
+            $assignment->update([
+                'status' => 'completed',
+                'completed_at' => now(),
+                'completion_source' => BingoCardBooth::SOURCE_BOOTH_INACTIVE,
+                'event_day_id' => $this->eventDayService->currentOpenDay($participant->event)?->id,
+            ]);
+
+            return response()->json([
+                'result' => 'inactive',
+                'booth_id' => $expectedBooth->id,
+                'booth_name' => $expectedBooth->booth_name,
+                'message' => "{$expectedBooth->booth_name} is unavailable right now, so its stamp was added to your card automatically.",
+                'progress' => $this->progressFor($bingoCard->id),
+            ]);
+        }
+
         /*
         |--------------------------------------------------------------------------
         | Resolve scanned QR

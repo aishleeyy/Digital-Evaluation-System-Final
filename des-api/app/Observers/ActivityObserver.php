@@ -37,6 +37,7 @@ class ActivityObserver
         $after = $action === 'deleted' ? null : $sanitize($model->getAttributes());
         DB::table('activity_logs')->insert([
             'event_id' => $eventId,
+            'actor_label' => app(\App\Services\ActivityActor::class)->label(request()),
             'admin_id' => auth()->user()?->is_admin ? auth()->id() : null,
             'action' => $action,
             'subject_type' => class_basename($model),

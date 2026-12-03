@@ -38,13 +38,19 @@ class EventController extends Controller
         $event = Event::where('status', 'active')->first() ?? Event::first();
         if (!$event) {
             return response()->json([
+                'name' => '',
+                'venue' => '',
                 'booth_requirement_mode' => Event::MODE_FIXED_QUOTAS,
-                'quota_centerpiece'      => 1,
-                'quota_big_four'         => 3,
-                'quota_confirmed'        => 3,
-                'quota_wildcard'         => 3,
-                'total_required_booths'  => 10,
-                'is_available'           => false,
+                'quota_centerpiece' => 0,
+                'quota_big_four' => 0,
+                'quota_confirmed' => 0,
+                'quota_wildcard' => 0,
+                'total_required_booths' => 0,
+                'centerpiece_always_included' => false,
+                'required_booth_ids' => [],
+                'setup_locked' => false,
+                'system_status' => Event::SYSTEM_NOT_LIVE,
+                'is_available' => false,
             ]);
         }
 
@@ -160,10 +166,9 @@ class EventController extends Controller
 
     public function destroy(Event $event): JsonResponse
     {
-        abort_if(\App\Models\Participant::where('event_id', $event->id)->exists(), 409, 'Events with participant history cannot be deleted. Use system reset to erase all data.');
-        $event->delete();
-
-        return response()->json(['message' => 'Event deleted successfully.']);
+        return response()->json([
+            'message' => 'Events are retained as historical records. Disable the event to remove it from active use.',
+        ], 409);
     }
 
     public function activate(Event $event): JsonResponse

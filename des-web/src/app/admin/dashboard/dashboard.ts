@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, signal, inject } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, computed, signal, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -13,6 +13,18 @@ interface SystemLaunchIssue {
     section: string;
     message: string;
     route: string;
+}
+
+interface NewDayPlan {
+    event_date: string;
+    day_number: number;
+    copy_source: {
+        type: 'day' | 'unassigned';
+        day_number: number | null;
+        event_date: string | null;
+        prize_count: number;
+    } | null;
+    default_choice: 'copy' | 'empty';
 }
 
 interface SystemLaunchStatus {
@@ -35,6 +47,12 @@ interface SystemLaunchStatus {
         name: string;
     } | null;
     shutdown_batch_id?: string | null;
+    stopped_automatically?: boolean;
+    stopped_event_day?: {
+        id: number;
+        day_number: number;
+        event_date: string;
+    } | null;
 }
 
 @Component({
@@ -44,12 +62,41 @@ interface SystemLaunchStatus {
     templateUrl: './dashboard.html',
     styleUrls: ['./dashboard.scss']
 })
-export class AdminDashboard implements OnInit {
+export class AdminDashboard implements OnInit, OnDestroy {
     private readonly setupLock = inject(EventSetupLock);
     pageEntering = true;
+    readonly sidebarHidden = signal(window.innerWidth <= 820);
+    readonly pageTitle = signal('Admin Overview');
+    readonly admin = signal<{ name: string; email: string } | null>(null);
+    readonly adminInitials = computed(() => this.admin()?.name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'A');
+    private statusTimer?: ReturnType<typeof setInterval>;
+
+    toggleSidebar(): void { this.sidebarHidden.update(hidden => !hidden); }
+
+    @HostListener('document:keydown.escape')
+    closeMobileSidebar(): void {
+        if (window.innerWidth <= 820) this.sidebarHidden.set(true);
+    }
+
+    ngOnDestroy(): void {
+        clearInterval(this.statusTimer);
+    }
+
+    private async loadAdmin(): Promise<void> {
+        try {
+            const response = await fetch(`${API_BASE}/admin/me`, { headers: this.authHeaders() });
+            if (response.ok) this.admin.set(await response.json());
+        } catch { this.admin.set(null); }
+    }
     private activeRouteComponent: unknown = null;
 
     readonly systemLaunchStatus = signal<SystemLaunchStatus | null>(null);
+    readonly todayInManila = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    /** Launch only opens today's Event Day, so a stop on an earlier date cannot simply be resumed. */
+    readonly stoppedDayIsPast = computed(() => {
+        const day = this.systemLaunchStatus()?.stopped_event_day;
+        return this.systemLaunchStatus()?.status === 'STOPPED' && !!day && day.event_date < this.todayInManila;
+    });
     readonly systemLaunchLoading = signal(true);
     readonly systemLaunchBusy = signal(false);
     readonly systemLaunchIssues = signal<SystemLaunchIssue[]>([]);
@@ -61,12 +108,18 @@ export class AdminDashboard implements OnInit {
     readonly stopPasswordError = signal<string | null>(null);
 
     launchPassword = '';
+    newDayPrizes: 'copy' | 'empty' = 'copy';
+    readonly newDayPlan = signal<NewDayPlan | null>(null);
     stopPassword = '';
 
     constructor(private router: Router) { }
 
     ngOnInit(): void {
         void this.loadSystemLaunchStatus();
+        void this.loadAdmin();
+        this.statusTimer = setInterval(() => {
+            if (!document.hidden) void this.loadSystemLaunchStatus(false);
+        }, 15000);
     }
 
     @HostListener('window:system-status-changed')
@@ -77,11 +130,30 @@ export class AdminDashboard implements OnInit {
     }
 
     onRouteActivated(component: unknown): void {
+        this.closeMobileSidebar();
         this.activeRouteComponent = component;
+        this.pageTitle.set(this.titleForRoute(this.router.url));
         this.pageEntering = false;
         requestAnimationFrame(() => {
             requestAnimationFrame(() => this.pageEntering = true);
         });
+    }
+
+    private titleForRoute(url: string): string {
+        const route = url.split(/[?#]/, 1)[0].replace(/\/$/, '');
+        const titles: Record<string, string> = {
+            '/admin/overview': 'Admin Overview',
+            '/admin/participants': 'Participants',
+            '/admin/manual-cards': 'Manual Card',
+            '/admin/booths': 'Booths',
+            '/admin/event-days': 'Event Days',
+            '/admin/evaluations': 'Evaluations',
+            '/admin/prizes': 'Prizes & Wheel',
+            '/admin/reports': 'Reports',
+            '/admin/archives': 'Archived Records',
+            '/admin/settings': 'Settings'
+        };
+        return titles[route] ?? 'Admin Overview';
     }
 
     logout(): void {
@@ -114,6 +186,8 @@ export class AdminDashboard implements OnInit {
             const data = await this.readJson(response);
 
             if (response.ok && data.ready === true) {
+                this.newDayPlan.set(data.new_day ?? null);
+                this.newDayPrizes = data.new_day?.default_choice ?? 'copy';
                 this.launchPassword = '';
                 this.launchPasswordError.set(null);
                 this.launchDialogOpen.set(true);
@@ -264,7 +338,8 @@ export class AdminDashboard implements OnInit {
                     method: 'POST',
                     headers: this.authHeaders(true),
                     body: JSON.stringify({
-                        password: this.launchPassword
+                        password: this.launchPassword,
+                        ...(this.newDayPlan() ? { new_day_prizes: this.newDayPrizes } : {})
                     })
                 }
             );
@@ -319,8 +394,8 @@ export class AdminDashboard implements OnInit {
         }
     }
 
-    private async loadSystemLaunchStatus(): Promise<void> {
-        this.systemLaunchLoading.set(true);
+    private async loadSystemLaunchStatus(showLoading = true): Promise<void> {
+        if (showLoading) this.systemLaunchLoading.set(true);
 
         try {
             const response = await fetch(

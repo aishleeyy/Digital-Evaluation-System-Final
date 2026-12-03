@@ -2,15 +2,15 @@
   <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
 }
 <div class="view-header">
-    <h1>Event Day History</h1>
-    <p>
-        Event Days are created automatically by Launch System using the
-        Asia/Manila server date. Newest dates appear first.
-    </p>
+    <div><h1>Event Day History</h1>
+    <p>Event Days are added from Prize Management. Launch opens today’s scheduled day automatically, and stopping the system closes it for history.</p></div>
 </div>
 
 @if (errorMessage()) {
     <div class="page-error">{{ errorMessage() }}</div>
+}
+@if (noticeMessage()) {
+    <div class="page-notice" role="status">{{ noticeMessage() }}</div>
 }
 
 @if (loading()) {
@@ -19,7 +19,7 @@
 @else if (days().length === 0) {
     <div class="empty-state">
         <h2>No Event Days recorded</h2>
-        <p>Click Launch System to create and open today's Philippine Event Day.</p>
+        <p>Add an Event Day from Prize Management, then use Add Prize to set up its inventory.</p>
     </div>
 }
 @else {
@@ -55,19 +55,23 @@
                                     : (day.closed_at ? (day.closed_at | date:'MMM d, y, h:mm a':'+0800') : '-')
                             }}
                         </td>
-                        <td>
-                            @if (day.status === 'ARCHIVED') {
-                                <div class="row-actions">
-                                    <button class="btn-reopen" (click)="requestReopen(day)">
-                                        Reopen
-                                    </button>
-                                    <button [disabled]="setupLock.locked()" class="btn-delete" (click)="requestDelete(day)">
-                                        Delete
-                                    </button>
+                        <td class="day-actions-cell">
+                            <button
+                                class="day-menu-trigger"
+                                type="button"
+                                [attr.aria-label]="'Actions for Day ' + day.day_number"
+                                [attr.aria-expanded]="openActionsMenuId() === day.id"
+                                (click)="toggleActionsMenu(day.id); $event.stopPropagation()"
+                            >
+                                <span aria-hidden="true">⋮</span>
+                            </button>
+                            @if (openActionsMenuId() === day.id) {
+                                <div class="day-actions-menu" role="menu">
+                                    @if (day.status === 'ARCHIVED') {
+                                        <button type="button" role="menuitem" class="menu-reopen" [disabled]="!canReopenDay(day)" [attr.title]="canReopenDay(day) ? 'Reopen this day' : 'This day cannot be reopened after its scheduled date'" (click)="requestReopen(day)">Reopen day</button>
+                                    }
+                                    <button type="button" role="menuitem" class="menu-delete" [disabled]="setupLock.locked()" (click)="requestDelete(day)">Delete day</button>
                                 </div>
-                            }
-                            @else {
-                                <span class="no-action">-</span>
                             }
                         </td>
                     </tr>
@@ -121,10 +125,10 @@
     <div class="modal-backdrop" (click)="cancelDelete()">
         <section class="action-modal delete-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
             <span class="modal-kicker">Protected Delete</span>
-            <h2>Delete {{ formatEventDate(deleteTarget()!.event_date) }}?</h2>
+            <h2>Delete Day {{ deleteTarget()!.day_number }}?</h2>
             <p>
-                This permanently deletes the archived Event Day. It will only be
-                recreated if Launch System is clicked again on that same date.
+                This removes the Event Day and its unused prize setup. Its setup is preserved in the system archive.
+                Days with participants, scans, or prize history cannot be deleted.
             </p>
 
             @if (actionError()) {
@@ -135,8 +139,8 @@
                 <button class="btn-cancel" [disabled]="busy()" (click)="cancelDelete()">
                     Cancel
                 </button>
-                <button class="btn-confirm-delete" [disabled]="setupLock.locked() || (busy())" (click)="confirmDelete()">
-                    {{ busy() ? 'Deleting...' : 'Yes, Delete Archived Day' }}
+                <button class="btn-confirm-delete" [disabled]="setupLock.locked() || busy()" (click)="confirmDelete()">
+                    {{ busy() ? 'Deleting...' : 'Delete Event Day' }}
                 </button>
             </div>
         </section>

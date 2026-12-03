@@ -9,6 +9,7 @@ import {
   OnDestroy,
   OnInit,
   Output,
+  inject,
   signal
 } from '@angular/core';
 
@@ -27,6 +28,14 @@ import {
 import {
   AdminProtectedAction
 } from '../../core/admin-authorization.service';
+
+import {
+  UsbScannerInputComponent
+} from '../../core/usb-scanner-input/usb-scanner-input';
+
+import {
+  UsbScannerService
+} from '../../core/usb-scanner.service';
 
 
 const API_BASE =
@@ -63,7 +72,8 @@ interface AuthorizationResponse {
 
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    UsbScannerInputComponent
   ],
 
   templateUrl:
@@ -160,6 +170,8 @@ export class AuthorizationScanner
     >(
       null
     );
+
+  public readonly usbScannerService = inject(UsbScannerService);
 
 
   /*
@@ -420,6 +432,9 @@ export class AuthorizationScanner
           decodedText:
             string
         ) => {
+          if (this.usbScannerService.isDuplicate(decodedText, 2500)) {
+            return;
+          }
 
           this.onCameraDecode(
             decodedText
@@ -657,6 +672,16 @@ export class AuthorizationScanner
   }
 
 
+  onUsbAuthorizationScan(code: string): void {
+    if (this.verifying()) {
+      return;
+    }
+    this.handlingScan = true;
+    this.manualQrInput.set(code);
+    void this.stopCamera();
+    void this.verifyAuthorization(code);
+  }
+
   /*
   |--------------------------------------------------------------------------
   | MANUAL QR
@@ -712,6 +737,8 @@ export class AuthorizationScanner
 
       return;
     }
+
+    this.usbScannerService.recordScan(qrValue);
 
 
     this.verifying.set(

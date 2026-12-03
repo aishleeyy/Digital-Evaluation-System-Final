@@ -47,3 +47,6 @@ yarn-error.log*
 
 # Generated administrator credentials stay on the destination computer
 /des-api/storage/app/setup-credentials.txt
+
+# Event credentials document (never commit)
+RSTW_2026_System_Credentials.pdf

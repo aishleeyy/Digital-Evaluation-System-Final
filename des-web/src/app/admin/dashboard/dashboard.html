@@ -1,42 +1,57 @@
-<div class="admin-shell">
+<div class="admin-shell" [class.sidebar-hidden]="sidebarHidden()">
+    @if (!sidebarHidden()) {
+        <button class="sidebar-scrim" type="button" aria-label="Close navigation" (click)="toggleSidebar()"></button>
+    }
     <!-- Sidebar Navigation -->
-    <aside class="admin-sidebar">
+    <aside class="admin-sidebar" id="admin-navigation" >
         <div class="brand">
+            <img class="brand-logo" src="/DOST.svg.webp" alt="DOST logo" />
             <span class="brand-dost">DOST RSTW 2026</span>
             <span class="brand-sub">Digital Booth Passport</span>
         </div>
 
         <nav class="sidebar-nav">
-            <a routerLink="/admin/overview" routerLinkActive="active" class="nav-item">Overview</a>
-            <a routerLink="/admin/participants" routerLinkActive="active" class="nav-item">Participants</a>
-            <a routerLink="/admin/manual-cards" routerLinkActive="active" class="nav-item">Manual Card</a>
-            <a routerLink="/admin/booths" routerLinkActive="active" class="nav-item">Booths</a>
-            <a routerLink="/admin/event-days" routerLinkActive="active" class="nav-item">Event Days</a>
-            <a routerLink="/admin/evaluations" routerLinkActive="active" class="nav-item">Evaluations</a>
-            <a routerLink="/admin/prizes" routerLinkActive="active" class="nav-item">Prizes & Wheel</a>
-            <a routerLink="/admin/reports" routerLinkActive="active" class="nav-item">Reports</a>
-            <a routerLink="/admin/settings" routerLinkActive="active" class="nav-item">Settings</a>
-            <a
-                href="/evaluation/plan-b"
-                target="_blank"
-                rel="noopener"
-                class="nav-item plan-b-nav-item"
-            >
-                <span class="plan-b-copy">
-                    <strong>Evaluation Booth</strong>
-                    <small>For manual cards</small>
-                </span>
-                <span class="plan-b-arrow" aria-hidden="true">↗</span>
-            </a>
+            <a routerLink="/admin/overview" routerLinkActive="active" class="nav-item" aria-label="Overview" title="Overview"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span><span class="nav-label">Overview</span></a>
+            <a routerLink="/admin/participants" routerLinkActive="active" class="nav-item" aria-label="Participants" title="Participants"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="nav-label">Participants</span></a>
+            <a routerLink="/admin/manual-cards" routerLinkActive="active" class="nav-item" aria-label="Manual Card" title="Manual Card"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M7 14h5"/></svg></span><span class="nav-label">Manual Card</span></a>
+            <a routerLink="/admin/booths" routerLinkActive="active" class="nav-item" aria-label="Booths" title="Booths"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10h18M5 10v10h14V10M4 10l2-6h12l2 6M9 20v-6h6v6"/><path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg></span><span class="nav-label">Booths</span></a>
+            <a routerLink="/admin/event-days" routerLinkActive="active" class="nav-item" aria-label="Event Days" title="Event Days"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span class="nav-label">Event Days</span></a>
+            <a routerLink="/admin/evaluations" routerLinkActive="active" class="nav-item" aria-label="Evaluations" title="Evaluations"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></span><span class="nav-label">Evaluations</span></a>
+            <a routerLink="/admin/prizes" routerLinkActive="active" class="nav-item" aria-label="Prizes & Wheel" title="Prizes & Wheel"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4"/></svg></span><span class="nav-label">Prizes & Wheel</span></a>
+            <a routerLink="/admin/reports" routerLinkActive="active" class="nav-item" aria-label="Reports" title="Reports"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h8M8 9h2"/></svg></span><span class="nav-label">Reports</span></a>
+            <a routerLink="/admin/archives" routerLinkActive="active" class="nav-item" aria-label="Archived Records" title="Archived Records"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg></span><span class="nav-label">Archived Records</span></a>
+            <a routerLink="/admin/settings" routerLinkActive="active" class="nav-item" aria-label="Settings" title="Settings"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.1A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.2.37.55.72 1 .9.35.15.73.2 1.1.2h.1v4h-.1a1.7 1.7 0 0 0-1.1.4 1.7 1.7 0 0 0-1 1Z"/></svg></span><span class="nav-label">Settings</span></a>
+
         </nav>
 
+        <a class="evaluation-promo" href="/evaluation/plan-b" target="_blank" rel="noopener noreferrer" aria-label="Open Plan B Evaluation Booth in a new tab" title="Open Plan B Evaluation Booth in a new tab">
+            <span class="promo-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <strong>Evaluation<br>Booth</strong>
+            <small>For manual cards</small>
+            <span class="promo-description">Manage manual evaluation cards and booth-related entries.</span>
+            <span class="promo-action">Open Evaluation Booth <span aria-hidden="true">↗</span></span>
+        </a>
         <div class="sidebar-footer">
-            <button (click)="logout()" class="btn-logout">Sign Out</button>
+            <button (click)="logout()" class="btn-logout" aria-label="Sign Out" title="Sign Out"><span aria-hidden="true">↪</span><span class="nav-label"> Sign Out</span></button>
         </div>
     </aside>
 
     <!-- Main View Container -->
     <main class="admin-content">
+        <header class="admin-topbar">
+            <div class="topbar-navigation">
+                <button class="menu-toggle" type="button" (click)="toggleSidebar()"
+                    aria-controls="admin-navigation" [attr.aria-expanded]="!sidebarHidden()"
+                    [attr.aria-label]="sidebarHidden() ? 'Show navigation' : 'Hide navigation'">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+                </button>
+                <span>{{ pageTitle() }}</span>
+            </div>
+            <div class="admin-account">
+                <span class="account-avatar" aria-hidden="true">{{ adminInitials() }}</span>
+                <div><strong>{{ admin()?.name || 'Administrator' }}</strong><small>{{ admin()?.email || 'Account details unavailable' }}</small></div>
+            </div>
+        </header>
         <section
             class="system-launch-panel"
             [class.is-live]="systemLaunchStatus()?.status === 'LIVE'"
@@ -83,15 +98,23 @@
                     }
                 }
                 @else if (systemLaunchStatus()?.status === 'STOPPED') {
-                    <p>
-                        Participant operations are locked.
-                        @if (systemLaunchStatus()?.stopped_by?.name) {
-                            Stopped by {{ systemLaunchStatus()?.stopped_by?.name }}
-                        }
-                        @if (systemLaunchStatus()?.stopped_at) {
-                            on {{ systemLaunchStatus()?.stopped_at | date:'medium':'+0800' }}
-                        }.
-                    </p>
+                    <p>Participant operations are paused. Participants see an "Operation paused by admin" screen and their progress is saved.</p>
+                    <dl class="stopped-details">
+                        <div><dt>Stopped by</dt><dd>{{ systemLaunchStatus()?.stopped_automatically ? 'System (end of day)' : (systemLaunchStatus()?.stopped_by?.name || 'Unknown administrator') }}</dd></div>
+                        <div><dt>Stopped at</dt><dd>{{ systemLaunchStatus()?.stopped_at ? (systemLaunchStatus()?.stopped_at | date:'medium':'+0800') : '—' }}</dd></div>
+                        <div><dt>During</dt><dd>
+                            @if (systemLaunchStatus()?.stopped_event_day; as day) {
+                                Day {{ day.day_number }} · {{ day.event_date | date:'mediumDate' }}
+                            } @else { No open Event Day }
+                        </dd></div>
+                    </dl>
+                    @if (stoppedDayIsPast()) {
+                        <p class="stopped-next-step" role="note">
+                            <strong>A new day:</strong>
+                            Day {{ systemLaunchStatus()?.stopped_event_day?.day_number }} was {{ systemLaunchStatus()?.stopped_event_day?.event_date | date:'mediumDate' }}.
+                            Resume operations creates today's Event Day ({{ todayInManila | date:'mediumDate' }}) automatically, and you choose whether to copy the previous prizes or start empty.
+                        </p>
+                    }
                 }
                 @else {
                     <p>
@@ -128,14 +151,23 @@
             }
 
             @if (systemLaunchStatus()?.status === 'STOPPED') {
-                <button
-                    type="button"
-                    class="btn-system-launch"
-                    [disabled]="systemLaunchBusy()"
-                    (click)="prepareSystemLaunch()"
-                >
-                    LAUNCH SYSTEM
-                </button>
+                <div class="stopped-choices" role="group" aria-label="What to do next">
+                    <div class="stopped-choice">
+                        <button
+                            type="button"
+                            class="btn-system-launch"
+                            [disabled]="systemLaunchBusy()"
+                            (click)="prepareSystemLaunch()"
+                        >
+                            {{ systemLaunchBusy() ? 'VALIDATING CONFIGURATION...' : 'RESUME OPERATIONS' }}
+                        </button>
+                        <small>Relaunch the system. Participants continue where they left off.</small>
+                    </div>
+                    <div class="stopped-choice">
+                        <a class="btn-keep-stopped" routerLink="/admin/reports">KEEP STOPPED · VIEW REPORTS</a>
+                        <small>End operations for now. Nothing is deleted; download reports or archive data from Settings later.</small>
+                    </div>
+                </div>
             }
 
             @if (systemLaunchSuccess()) {
@@ -199,6 +231,40 @@
                 All required event information has been completed.
                 Are you sure you want to launch the system?
             </p>
+
+            @if (newDayPlan(); as plan) {
+                <fieldset class="new-day-choice">
+                    <legend>
+                        No Event Day exists for today yet. Launching creates
+                        <strong>Day {{ plan.day_number }} · {{ plan.event_date | date:'mediumDate' }}</strong>.
+                        What prizes should it start with?
+                    </legend>
+
+                    <label class="choice-option" [class.is-disabled]="!plan.copy_source">
+                        <input type="radio" name="newDayPrizes" value="copy"
+                            [(ngModel)]="newDayPrizes" [disabled]="!plan.copy_source || systemLaunchBusy()" />
+                        <span>
+                            <strong>Copy prizes</strong>
+                            @if (plan.copy_source?.type === 'day') {
+                                <small>Reuse the {{ plan.copy_source?.prize_count }} prize(s) from Day {{ plan.copy_source?.day_number }}, with quantities reset to their starting amounts.</small>
+                            } @else if (plan.copy_source) {
+                                <small>Use the {{ plan.copy_source.prize_count }} prize(s) already set up, with their full quantities.</small>
+                            } @else {
+                                <small>There are no earlier prizes to copy.</small>
+                            }
+                        </span>
+                    </label>
+
+                    <label class="choice-option">
+                        <input type="radio" name="newDayPrizes" value="empty"
+                            [(ngModel)]="newDayPrizes" [disabled]="systemLaunchBusy()" />
+                        <span>
+                            <strong>Start empty</strong>
+                            <small>Add today's prizes in Prize Management after launching. Until you do, participants who finish cannot spin.</small>
+                        </span>
+                    </label>
+                </fieldset>
+            }
 
             <label for="system-launch-password">
                 Admin Password

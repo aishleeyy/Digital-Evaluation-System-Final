@@ -8,7 +8,9 @@ export type AdminProtectedAction =
   | 'admin.create'
   | 'admin.update'
   | 'admin.delete'
-  | 'participant.evaluation_bypass';
+  | 'participant.evaluation_bypass'
+  | 'event_day.create'
+  | 'event_day.open';
 
 export interface AuthorizationResult {
   authorized: boolean;

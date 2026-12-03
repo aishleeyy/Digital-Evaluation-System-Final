@@ -5,7 +5,7 @@ import {
 
 import {
   Component,
-  computed,
+  computed, inject,
   OnDestroy,
   OnInit,
   signal
@@ -66,6 +66,7 @@ export interface BingoBoothItem {
   status:
     | 'assigned'
     | 'completed';
+  completion_source?: string | null;
 }
 
 
@@ -662,8 +663,6 @@ export class Bingo
 
   private handlingScan =
     false;
-
-
   private stopStatusPolling: (() => void) | null = null;
   private evaluationStatusRequest: Promise<void> | null = null;
   private prizeStatusRequest: Promise<void> | null = null;
@@ -1780,6 +1779,10 @@ export class Bingo
     return booth.status !== 'completed' && this.bypassFlowComplete();
   }
 
+  isAutoStamped(booth: BingoBoothItem): boolean {
+    return booth.status === 'completed' && booth.completion_source === 'booth_inactive';
+  }
+
 
   async goToSpin():
     Promise<void> {
@@ -2159,7 +2162,6 @@ export class Bingo
 
     void this.submitScan();
   }
-
 
   submitManualBoothQr(): void {
     const value = this.manualBoothQr().trim();

@@ -1606,17 +1606,50 @@
 
 }
 
-<section class="reset-system-card">
-  <h2>Reset Everything</h2>
-  <p>Erase all events, booths, prizes, participants, evaluations, visits, reports, and activity history. Admin accounts remain so you can set up a new event. This cannot be undone.</p>
-  <button type="button" (click)="resetOpen.set(true)">Reset system…</button>
-  @if (resetOpen()) {
-    <form (ngSubmit)="resetSystem()">
-      <label>Admin password <input type="password" name="resetPassword" [(ngModel)]="resetPassword" autocomplete="current-password" required /></label>
-      <label>Type RESET EVERYTHING <input name="resetConfirmation" [(ngModel)]="resetConfirmation" autocomplete="off" required /></label>
-      @if (resetError()) { <p role="alert">{{ resetError() }}</p> }
-      <button type="submit" [disabled]="resetting() || resetConfirmation !== 'RESET EVERYTHING' || !resetPassword">{{ resetting() ? 'Resetting…' : 'Permanently erase all event data' }}</button>
-      <button type="button" [disabled]="resetting()" (click)="resetOpen.set(false); resetPassword = ''; resetConfirmation = ''">Cancel</button>
-    </form>
+<section class="maintenance-section" aria-labelledby="maintenance-title">
+  <header class="maintenance-heading">
+    <div><span class="maintenance-kicker">Administration</span><h2 id="maintenance-title">System maintenance</h2><p>Archive event activity and keep your setup for another run.</p></div>
+    <span class="maintenance-status" [class.is-live]="setupLock.locked()">{{ setupLock.locked() ? 'System live · Archiving locked' : 'System stopped · Archiving available' }}</span>
+  </header>
+  @if (setupLock.locked()) {
+    <div class="maintenance-notice" role="status"><strong>Stop the system first.</strong> Archive Data becomes available once the live event has stopped.</div>
   }
+<div class="system-maintenance-grid">
+<section class="reset-system-card archive-data-card">
+  <div class="reset-system-heading">
+    <span class="reset-system-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg></span>
+    <div><span class="reset-system-eyebrow">Keep your setup</span><h3>Archive Data</h3></div>
+  </div>
+  <p class="reset-system-intro">Move event activity out of the active view and start a fresh Event Day while keeping your setup.</p>
+  <button type="button" class="maintenance-info-trigger" (click)="maintenanceInfo.set('archive')">What gets archived?</button>
+  <div class="maintenance-action-note">Activity only · Restorable from Archived Records</div>
+  @if (archiveSuccess()) { <p role="status">{{ archiveSuccess() }} <a routerLink="/admin/archives">Open Archived Records</a></p> }
+  <button class="reset-system-trigger" type="button" [disabled]="setupLock.locked() || archiving()" (click)="archiveOpen.set(true); archiveSuccess.set('')">Review data archiving <span aria-hidden="true">→</span></button>
+  @if (archiveOpen()) {
+    <div class="maintenance-modal-backdrop" (click)="archiveOpen.set(false)">
+      <section class="maintenance-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="archive-confirm-title" (click)="$event.stopPropagation()">
+        <button type="button" class="maintenance-modal-close" aria-label="Close" (click)="archiveOpen.set(false); archivePassword = ''; archiveConfirmation = ''">×</button>
+        <span class="reset-system-eyebrow">Keep your setup</span><h3 id="archive-confirm-title">Confirm data archiving</h3>
+        <form class="reset-confirmation" (ngSubmit)="archiveSystemData()">
+          <p><strong>Every participant, scan, evaluation, manual card, and prize release is copied to the archive before it is removed from the active view.</strong> Participant devices will need to sign in again. You remain signed in and can restore the archive from Archived Records while no new participants have registered.</p>
+          <label>Admin password <input type="password" name="archivePassword" [(ngModel)]="archivePassword" autocomplete="current-password" required /></label>
+          <label>Type ARCHIVE EVENT DATA <input name="archiveConfirmation" [(ngModel)]="archiveConfirmation" autocomplete="off" required /></label>
+          @if (archiveError()) { <p role="alert">{{ archiveError() }}</p> }
+          <div class="maintenance-modal-actions"><button type="button" [disabled]="archiving()" (click)="archiveOpen.set(false); archivePassword = ''; archiveConfirmation = ''">Cancel</button><button type="submit" [disabled]="archiving() || setupLock.locked() || archiveConfirmation !== 'ARCHIVE EVENT DATA' || !archivePassword">{{ archiving() ? 'Archiving data…' : 'Archive event activity' }}</button></div>
+        </form>
+      </section>
+    </div>
+  }
+</section>
+</div>
+@if (maintenanceInfo()) {
+  <div class="maintenance-modal-backdrop" (click)="maintenanceInfo.set(null)">
+    <section class="maintenance-confirm-modal maintenance-info-modal" role="dialog" aria-modal="true" aria-labelledby="maintenance-info-title" (click)="$event.stopPropagation()">
+      <button type="button" class="maintenance-modal-close" aria-label="Close" (click)="maintenanceInfo.set(null)">×</button>
+        <span class="reset-system-eyebrow">Keep your setup</span><h3 id="maintenance-info-title">What Archive Data changes</h3>
+        <dl class="maintenance-effects"><div><dt>Archives</dt><dd>Participants, scans, evaluations, manual cards, wheel results, releases, activity history, and Event Day history across all events. Each record is saved to Archived Records before it leaves the active view.</dd></div><div><dt>Keeps</dt><dd>Admins, event dates, booths and images, prizes, evaluation questions, and the shared QR.</dd></div><div><dt>Afterward</dt><dd>Prize stock returns to initial quantities. Add a new Event Day from Prize Management before launching again. You stay signed in.</dd></div></dl>
+      <button type="button" class="maintenance-info-trigger" (click)="maintenanceInfo.set(null)">Close</button>
+    </section>
+  </div>
+}
 </section>

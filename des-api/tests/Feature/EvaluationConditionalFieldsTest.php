@@ -65,6 +65,24 @@ class EvaluationConditionalFieldsTest extends TestCase
         $this->assertSame(1, Evaluation::count());
     }
 
+    public function test_contact_number_is_optional_but_must_be_complete_when_given(): void
+    {
+        foreach (['0912345678', '09abcdefghi'] as $invalid) {
+            $payload = $this->payload();
+            $payload['personal_information']['contact_number'] = $invalid;
+            $this->submit($payload)->assertUnprocessable()->assertJsonValidationErrors('personal_information.contact_number');
+        }
+
+        $payload = $this->payload();
+        unset($payload['personal_information']['contact_number']);
+        $this->submit($payload)->assertCreated();
+        $this->assertNull($this->participant->fresh()->contact_number);
+
+        Evaluation::query()->delete();
+        $payload['personal_information']['contact_number'] = null;
+        $this->submit($payload)->assertSuccessful();
+    }
+
     public function test_rejects_blank_details_and_out_of_day_programs_without_saving(): void
     {
         foreach ([null, '', " \t\n"] as $blank) {
@@ -140,6 +158,31 @@ class EvaluationConditionalFieldsTest extends TestCase
         $this->submit($payload)->assertUnprocessable();
         $payload['answers'][3]['remarks'] = 'Improve seating';
         $this->submit($payload)->assertCreated();
+    }
+
+    public function test_rating_is_required_even_if_question_configuration_is_optional_and_comments_are_optional(): void
+    {
+        $this->rating->update(['required' => false]);
+        $payload = $this->payload();
+        $payload['answers'] = array_values(array_filter(
+            $payload['answers'],
+            fn ($answer) => $answer['question_id'] !== $this->rating->id
+        ));
+        $this->submit($payload)->assertUnprocessable()->assertJsonPath('message', 'Please answer: Quality');
+        $this->assertSame(0, Evaluation::count());
+
+        $comment = EvaluationQuestion::create([
+            'event_id' => $this->participant->event_id,
+            'question' => 'Comments and suggestions',
+            'type' => 'text',
+            'is_active' => true,
+            'required' => false,
+            'sort_order' => 5,
+        ]);
+        $payload = $this->payload();
+        $payload['answers'][] = ['question_id' => $comment->id, 'answer' => ''];
+        $this->submit($payload)->assertCreated();
+        $this->assertDatabaseMissing('evaluation_answers', ['evaluation_question_id' => $comment->id]);
     }
     public function test_admin_can_edit_day_assignments_before_launch_but_cannot_assign_an_unknown_program(): void
     {

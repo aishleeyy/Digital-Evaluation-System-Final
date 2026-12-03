@@ -6,6 +6,8 @@ import {
   Component,
   OnDestroy,
   OnInit,
+  ViewChild,
+  inject,
   signal
 } from '@angular/core';
 
@@ -32,6 +34,14 @@ import {
 import {
   AdminAuthorizationService
 } from '../../core/admin-authorization.service';
+
+import {
+  UsbScannerInputComponent
+} from '../../core/usb-scanner-input/usb-scanner-input';
+
+import {
+  UsbScannerService
+} from '../../core/usb-scanner.service';
 
 
 const API_BASE =
@@ -83,7 +93,7 @@ interface PrizeFlowStatus {
 }
 
 
-interface ParticipantListRow {
+export interface ParticipantListRow {
 
   id:
     number;
@@ -318,6 +328,12 @@ interface PrizeVerifyResponse {
   already_verified?:
     boolean;
 
+  already_released?:
+    boolean;
+
+  released_at?:
+    string | null;
+
   message?:
     string;
 
@@ -377,7 +393,8 @@ interface ReleaseResponse {
   imports: [
     CommonModule,
     FormsModule,
-    AuthorizationScanner
+    AuthorizationScanner,
+    UsbScannerInputComponent
   ],
 
   templateUrl:
@@ -497,6 +514,7 @@ export class Participants
       null
     );
 
+  public readonly usbScannerService = inject(UsbScannerService);
 
   manualPrizeQr =
     '';
@@ -543,6 +561,23 @@ export class Participants
     >(
       null
     );
+  stationAlert =
+    signal<{
+      type: 'success' | 'warning' | 'error';
+      title: string;
+      message: string;
+    } | null>(
+      null
+    );
+
+  releaseClaimVerified =
+    signal(
+      false
+    );
+
+  @ViewChild('stationScannerInput') stationScannerInput?: UsbScannerInputComponent;
+  @ViewChild('modalScannerInput') modalScannerInput?: UsbScannerInputComponent;
+
 
   showEvaluationBypassScanner = signal(false);
   evaluationBypassBusy = signal(false);
@@ -1269,6 +1304,27 @@ export class Participants
     );
   }
 
+  openDetailReleaseConfirmation(event: Event): void {
+    if (event) { event.stopPropagation(); }
+    const detail = this.selectedDetail();
+    const flow = this.selectedFlowStatus();
+    if (!detail || flow?.release_status !== 'PENDING') return;
+
+    this.openReleaseConfirmation({
+      id: detail.participant.id,
+      participant_code: detail.participant.participant_code,
+      created_at: '',
+      registered_event_day_id: null,
+      completed: detail.progress.completed,
+      total: detail.progress.total,
+      wheel_spun: flow.wheel_spun,
+      spin_prize: flow.prize_name,
+      prize_name: flow.prize_name,
+      verification_status: flow.verification_status,
+      release_status: flow.release_status,
+    }, event);
+  }
+
 
   /*
   |--------------------------------------------------------------------------
@@ -1491,6 +1547,9 @@ export class Participants
               &&
               !this.prizeScannerBusy()
             ) {
+              if (this.usbScannerService.isDuplicate(decodedText, 2500)) {
+                return;
+              }
 
               void this.verifyPrizeQr(
                 decodedText
@@ -1599,7 +1658,7 @@ export class Participants
   }
 
 
-  private async verifyPrizeQr(
+  async verifyPrizeQr(
     qrValue:
       string
   ):
@@ -1613,6 +1672,8 @@ export class Participants
 
       return;
     }
+
+    this.usbScannerService.recordScan(qrValue);
 
 
     this.handlingPrizeScan =
@@ -1735,6 +1796,7 @@ export class Participants
       await this.fetchParticipantsList();
 
 
+
       if (
         data.participant_code
       ) {
@@ -1786,16 +1848,155 @@ export class Participants
   |--------------------------------------------------------------------------
   */
 
+  refocusStation(): void {
+    setTimeout(() => {
+      try {
+        this.stationScannerInput?.refocus();
+      } catch {
+        // focus error ignored
+      }
+    }, 120);
+  }
+
+  clearStationAlert(): void {
+    this.stationAlert.set(null);
+    this.refocusStation();
+  }
+
+  async onAdminPhysicalScan(code: string): Promise<void> {
+    const value = code.trim();
+    if (!value) return;
+
+    if (this.prizeScannerBusy() || this.releaseConfirmBusy()) {
+      return;
+    }
+
+    this.stationAlert.set(null);
+    this.prizeScannerBusy.set(true);
+
+    try {
+      const response = await fetch(`${API_BASE}/admin/prize-claims/verify`, {
+        method: 'POST',
+        headers: this.headers(true),
+        body: JSON.stringify({ qr_value: value }),
+      });
+
+      const data: PrizeVerifyResponse = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        this.usbScannerService.playBeep('error');
+        this.stationAlert.set({
+          type: 'error',
+          title: 'Verification Failed',
+          message: data.message || `Unable to verify code "${value}".`,
+        });
+        return;
+      }
+
+      if (data.already_released) {
+        this.usbScannerService.playBeep('warning');
+        this.stationAlert.set({
+          type: 'warning',
+          title: 'Prize Already Released',
+          message: data.message || `Prize '${data.prize_name}' for participant ${data.participant_code} was already released.`,
+        });
+        await this.fetchParticipantsList(true);
+        return;
+      }
+
+      // Valid and ready for release!
+      this.usbScannerService.playBeep('success');
+      this.stationAlert.set({
+        type: 'success',
+        title: 'Claim Verified',
+        message: `Verified ${data.participant_code} for prize '${data.prize_name}'. Ready to confirm release.`,
+      });
+
+      await this.fetchParticipantsList(true);
+
+      const targetRow: ParticipantListRow = this.participants().find(
+        (p) => p.participant_code?.toUpperCase() === data.participant_code?.toUpperCase()
+      ) || {
+        id: data.participant_id!,
+        participant_code: data.participant_code!,
+        created_at: '',
+        registered_event_day_id: null,
+        completed: 0,
+        total: 0,
+        wheel_spun: true,
+        spin_prize: data.prize_name,
+        prize_name: data.prize_name,
+        verification_status: 'CLAIMED',
+        release_status: 'PENDING',
+      };
+
+      this.releaseClaimVerified.set(true);
+      this.openReleaseConfirmation(targetRow);
+    } catch (error) {
+      console.error('Physical scan error:', error);
+      this.usbScannerService.playBeep('error');
+      this.stationAlert.set({
+        type: 'error',
+        title: 'Connection Error',
+        message: 'Network error communicating with the prize server.',
+      });
+    } finally {
+      this.prizeScannerBusy.set(false);
+    }
+  }
+
+  async onModalPrizeScan(code: string, row: ParticipantListRow): Promise<void> {
+    const value = code.trim();
+    if (!value) return;
+
+    this.releaseConfirmBusy.set(true);
+    this.releaseConfirmError.set(null);
+
+    try {
+      const response = await fetch(`${API_BASE}/admin/prize-claims/verify`, {
+        method: 'POST',
+        headers: this.headers(true),
+        body: JSON.stringify({ qr_value: value }),
+      });
+
+      const data: PrizeVerifyResponse = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        this.usbScannerService.playBeep('error');
+        this.releaseConfirmError.set(data.message || 'QR verification failed.');
+        return;
+      }
+
+      if (data.already_released) {
+        this.usbScannerService.playBeep('warning');
+        this.releaseConfirmError.set(data.message || 'This prize was already released.');
+        return;
+      }
+
+      this.usbScannerService.playBeep('success');
+      this.releaseClaimVerified.set(true);
+      this.releaseConfirmError.set(null);
+      row.verification_status = 'CLAIMED';
+
+      await this.confirmPrizeRelease();
+    } catch (error) {
+      this.usbScannerService.playBeep('error');
+      this.releaseConfirmError.set('Network error while verifying QR.');
+    } finally {
+      this.releaseConfirmBusy.set(false);
+    }
+  }
+
   openReleaseConfirmation(
     row:
       ParticipantListRow,
 
-    event:
+    event?:
       Event
   ):
     void {
 
-    event.stopPropagation();
+    if (event) { event.stopPropagation(); }
 
 
     if (
@@ -1818,6 +2019,9 @@ export class Participants
     this.releaseConfirmRow.set(
       row
     );
+    if (this.verificationForRow(row) === 'CLAIMED') {
+      this.releaseClaimVerified.set(true);
+    }
   }
 
 
@@ -1840,6 +2044,8 @@ export class Participants
     this.releaseConfirmError.set(
       null
     );
+    this.releaseClaimVerified.set(false);
+    this.refocusStation();
   }
 
 
@@ -1931,6 +2137,16 @@ export class Participants
 
       await this.fetchParticipantsList();
 
+      const releasedPrize = this.prizeNameForRow(row);
+      const releasedCode = row.participant_code;
+      this.releaseClaimVerified.set(false);
+      this.usbScannerService.playBeep('success');
+      this.stationAlert.set({
+        type: 'success',
+        title: 'Prize Released Successfully',
+        message: `Prize '${releasedPrize}' successfully released to participant ${releasedCode}.`,
+      });
+      this.refocusStation();
 
       if (
         this

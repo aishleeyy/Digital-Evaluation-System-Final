@@ -42,6 +42,7 @@ interface FilterOptions {
   categories: string[];
   completion_statuses: string[];
   prize_statuses: string[];
+  evaluation_questions: { id: number; question: string }[];
 }
 
 
@@ -54,6 +55,9 @@ interface ReportDef {
   supportsZoneCategory?: boolean;
   supportsCompletionStatus?: boolean;
   supportsPrizeStatus?: boolean;
+  supportsDayFilter?: boolean;
+  supportsEvaluationQuestion?: boolean;
+  supportsEvaluationRating?: boolean;
 }
 
 
@@ -149,20 +153,16 @@ export class Reports implements OnInit {
       title: 'Evaluation Summary',
 
       description:
-        'Summarized evaluation results per question, including counts, percentages, average ratings, and text feedback.'
+        'Summarized evaluation results per question, including counts, percentages, weighted means, and verbal interpretations.',
+      supportsDayFilter: true
     },
 
-
-    /*
-     * NEW
-     */
     {
-      key: 'evaluation-responses',
-
-      title: 'Evaluation Responses',
-
-      description:
-        'Detailed participant-by-participant evaluation answers for audit and review.'
+      key: 'evaluation-feedback',
+      title: 'Evaluation Feedback',
+      description: 'Needs Improvement and Poor feedback grouped by evaluation question, with general comments listed separately.',
+      supportsDayFilter: true,
+      supportsEvaluationQuestion: true
     },
 
 
@@ -201,7 +201,8 @@ export class Reports implements OnInit {
       zones: [],
       categories: [],
       completion_statuses: [],
-      prize_statuses: []
+      prize_statuses: [],
+      evaluation_questions: []
     });
 
 
@@ -233,6 +234,10 @@ export class Reports implements OnInit {
     signal<Record<string, string>>(
       {}
     );
+
+  reportDayFilter = signal<Record<string, string>>({});
+  evaluationQuestionFilter = signal<Record<string, string>>({});
+  evaluationRatingFilter = signal<Record<string, string>>({});
 
 
   constructor(
@@ -443,6 +448,18 @@ export class Reports implements OnInit {
     });
   }
 
+  setReportDayFilter(key: string, value: string): void {
+    this.reportDayFilter.set({ ...this.reportDayFilter(), [key]: value });
+  }
+
+  setEvaluationQuestionFilter(key: string, value: string): void {
+    this.evaluationQuestionFilter.set({ ...this.evaluationQuestionFilter(), [key]: value });
+  }
+
+  setEvaluationRatingFilter(key: string, value: string): void {
+    this.evaluationRatingFilter.set({ ...this.evaluationRatingFilter(), [key]: value });
+  }
+
 
   async download(
     reportKey: string,
@@ -461,8 +478,10 @@ export class Reports implements OnInit {
           .getActiveEventId();
 
 
-      const day =
-        this.selectedDay();
+      const savedReportDay = this.reportDayFilter()[reportKey];
+      const day: number | 'all' = savedReportDay !== undefined
+        ? (savedReportDay === 'all' ? 'all' : Number(savedReportDay))
+        : this.selectedDay();
 
 
       const dayParam =
@@ -507,6 +526,9 @@ export class Reports implements OnInit {
         this.prizeStatusFilter()[
           reportKey
         ];
+
+      const evaluationQuestion = this.evaluationQuestionFilter()[reportKey];
+      const evaluationRating = this.evaluationRatingFilter()[reportKey];
 
 
       if (
@@ -567,6 +589,9 @@ export class Reports implements OnInit {
           )}`
         );
       }
+
+      if (evaluationQuestion) extra.push(`evaluation_question_id=${encodeURIComponent(evaluationQuestion)}`);
+      if (evaluationRating) extra.push(`evaluation_rating=${encodeURIComponent(evaluationRating)}`);
 
 
       const extraParams =

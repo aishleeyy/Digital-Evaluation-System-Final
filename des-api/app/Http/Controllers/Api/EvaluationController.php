@@ -334,7 +334,7 @@ class EvaluationController extends Controller
                 ],
 
                 'personal_information.contact_number' => [
-                    'required',
+                    'nullable',
                     'string',
                     'regex:/^\d{11}$/',
                 ],
@@ -435,7 +435,7 @@ class EvaluationController extends Controller
                 null;
 
             if (
-                $question->required
+                ($question->required || $this->isEvaluationRatingQuestion($question))
                 &&
                 $this->answerIsBlank(
                     $value
@@ -949,6 +949,7 @@ class EvaluationController extends Controller
             ]);
         }
 
+        app(\App\Services\EventDataArchive::class)->archiveModel($question, 'evaluation_question_removed');
         $question->delete();
 
         return response()->json([
@@ -1146,6 +1147,15 @@ class EvaluationController extends Controller
         foreach ($selected as $option) {
             abort_unless(is_string($option) && in_array($option, $allowed, true), 422, 'Invalid evaluation choice.');
         }
+    }
+
+    private function isEvaluationRatingQuestion(EvaluationQuestion $question): bool
+    {
+        if ($question->type === 'rating') return true;
+        if ($question->type !== 'choice') return false;
+        $scale = ['outstanding', 'very satisfactory', 'satisfactory', 'needs improvement', 'poor'];
+        $options = collect($question->options ?? [])->map(fn ($option) => mb_strtolower(trim((string) $option)));
+        return $options->count() >= 3 && $options->every(fn ($option) => in_array($option, $scale, true));
     }
 
     private function answerIsBlank(

@@ -3,6 +3,7 @@ import { EventSetupLock } from '../../core/event-setup-lock';
 import { Component, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import QRCode from 'qrcode';
 import { environment } from '../../../environments/environment';
 import { AuthorizationScanner } from '../authorization-scanner/authorization-scanner';
@@ -65,33 +66,38 @@ interface ScannerRequest {
   imports: [
     CommonModule,
     FormsModule,
+    RouterLink,
     AuthorizationScanner
   ],
   templateUrl: './settings.html',
   styleUrls: ['./settings.scss']
 })
 export class Settings implements OnInit {
-  resetOpen = signal(false);
-  resetting = signal(false);
-  resetPassword = '';
-  resetConfirmation = '';
-  resetError = signal('');
-  async resetSystem(): Promise<void> {
-    if (this.resetting() || this.resetConfirmation !== 'RESET EVERYTHING') return;
-    this.resetting.set(true);
-    this.resetError.set('');
+  archiveOpen = signal(false);
+  maintenanceInfo = signal<'archive' | null>(null);
+  archiving = signal(false);
+  archivePassword = '';
+  archiveConfirmation = '';
+  archiveError = signal('');
+  archiveSuccess = signal('');
+  async archiveSystemData(): Promise<void> {
+    if (this.archiving() || this.archiveConfirmation !== 'ARCHIVE EVENT DATA') return;
+    this.archiving.set(true);
+    this.archiveError.set('');
     try {
-      const response = await fetch(`${API_BASE}/admin/system-reset`, {
+      const response = await fetch(`${API_BASE}/admin/system-archive-data`, {
         method: 'POST', headers: this.authHeaders(true),
-        body: JSON.stringify({ password: this.resetPassword, confirmation: this.resetConfirmation })
+        body: JSON.stringify({ password: this.archivePassword, confirmation: this.archiveConfirmation })
       });
       const data = await response.json();
-      if (!response.ok) { this.resetError.set(data.message || 'Unable to reset the system.'); return; }
-      // Remove stale participant sessions and cached event IDs on this browser.
+      if (!response.ok) { this.archiveError.set(Object.values(data.errors ?? {}).flat().join(' ') || data.message || 'Unable to archive event data.'); return; }
       for (const key of ['participant_id', 'participant_code', 'participant_name', 'participation_mode', 'des_participant_session']) localStorage.removeItem(key);
-      window.location.assign('/admin/settings');
-    } catch { this.resetError.set('Unable to reset the system. Check the connection and try again.'); }
-    finally { this.resetting.set(false); this.resetPassword = ''; }
+      this.archiveSuccess.set(data.message);
+      this.archiveOpen.set(false);
+      this.archiveConfirmation = '';
+      await Promise.all([this.loadSettings(), this.setupLock.refresh()]);
+    } catch { this.archiveError.set('Unable to archive event data. Check the connection and try again.'); }
+    finally { this.archiving.set(false); this.archivePassword = ''; }
   }
 
   readonly setupLock = inject(EventSetupLock);

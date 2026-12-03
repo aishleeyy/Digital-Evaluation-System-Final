@@ -16,13 +16,17 @@ class EnsureParticipantSession
         $token = trim((string) $request->header('X-Participant-Session', ''));
         $participant = $this->participantFor($request);
 
-        if (! $participant || $token === '') {
+        if (! $participant) {
             return $this->unauthorized();
         }
 
         $session = $participant->session;
+        $tokenMatches = $session
+            && $token !== ''
+            && hash_equals((string) $session->session_token, $token);
+        $spinCodeAuthorizesSession = $this->spinCodeAuthorizesSession($request, $participant);
 
-        if (! $session || ! $session->is_active || ! hash_equals((string) $session->session_token, $token)) {
+        if (! $session || ! $session->is_active || (! $tokenMatches && ! $spinCodeAuthorizesSession)) {
             return $this->unauthorized();
         }
 
@@ -37,6 +41,13 @@ class EnsureParticipantSession
 
         if ($routeParticipant instanceof Participant) {
             return $routeParticipant;
+        }
+
+        if ($request->is('api/spin/status', 'api/spin')) {
+            $spinCode = strtoupper(trim((string) $request->input('code', $request->query('code', ''))));
+            return $spinCode !== ''
+                ? GameSession::query()->with('participant')->where('prize_code', $spinCode)->first()?->participant
+                : null;
         }
 
         if (is_numeric($routeParticipant)) {
@@ -56,6 +67,25 @@ class EnsureParticipantSession
         }
 
         return null;
+    }
+
+    /** A unique evaluation spin code may resume its own active wheel session. */
+    private function spinCodeAuthorizesSession(Request $request, Participant $participant): bool
+    {
+        if (! $request->is('api/spin/status', 'api/spin')) {
+            return false;
+        }
+
+        $code = strtoupper(trim((string) $request->input('code', $request->query('code', ''))));
+        if ($code === '') {
+            return false;
+        }
+
+        return GameSession::query()
+            ->where('participant_id', $participant->id)
+            ->where('prize_code', $code)
+            ->whereNotNull('evaluation_id')
+            ->exists();
     }
 
     private function unauthorized(): JsonResponse

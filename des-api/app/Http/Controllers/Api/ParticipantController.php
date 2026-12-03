@@ -88,6 +88,8 @@ class ParticipantController extends Controller
             'name' => null,
         ]);
 
+        $request->attributes->set('participant', $participant);
+
         $session = $participant->session()->create([
             'session_token' => Str::random(64),
             'is_active' => true,
@@ -317,6 +319,7 @@ class ParticipantController extends Controller
         /** @var Participant $participant */
         $participant =
             $result['participant'];
+        $request->attributes->set('participant', $participant);
 
         /*
         |--------------------------------------------------------------------------
@@ -469,6 +472,7 @@ class ParticipantController extends Controller
 
         $participant =
             $session->participant;
+        $request->attributes->set('participant', $participant);
 
         /*
          * Update most recently used participant

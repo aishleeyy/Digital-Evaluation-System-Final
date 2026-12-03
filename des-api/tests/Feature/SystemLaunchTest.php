@@ -43,8 +43,10 @@ class SystemLaunchTest extends TestCase
             ->assertStatus(422)
             ->assertJsonPath('ready', false)
             ->assertJsonFragment(['code' => 'booths_missing'])
-            ->assertJsonFragment(['code' => 'prizes_missing'])
-            ->assertJsonFragment(['code' => 'evaluation_questions_missing']);
+            ->assertJsonFragment(['code' => 'evaluation_questions_missing'])
+            // Nothing to copy, so today's Event Day would start empty; prizes can be added while LIVE.
+            ->assertJsonPath('new_day.default_choice', 'empty')
+            ->assertJsonPath('new_day.copy_source', null);
 
         $codes = collect($response->json('issues'))->pluck('code');
         $this->assertNotContains('event_days_missing', $codes);
@@ -262,6 +264,11 @@ class SystemLaunchTest extends TestCase
             ->assertOk();
 
         $this->assertDatabaseMissing('event_days', ['id' => $archived->id]);
+        $this->assertDatabaseHas('event_data_archives', [
+            'source_table' => 'event_days',
+            'source_id' => (string) $archived->id,
+            'reason' => 'event_day_removed',
+        ]);
         $this->assertDatabaseHas('event_days', [
             'id' => $open->id,
             'status' => EventDay::STATUS_OPEN,

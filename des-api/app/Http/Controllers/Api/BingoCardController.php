@@ -231,6 +231,9 @@ class BingoCardController extends Controller
                                 $assignment
                                     ->status,
 
+                            'completion_source' =>
+                                $assignment->completion_source,
+
                             'completed_at' =>
                                 $assignment
                                     ->completed_at,

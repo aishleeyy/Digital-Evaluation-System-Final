@@ -1,5 +1,5 @@
 @if (setupLock.locked()) {
-  <p class="setup-lock-notice" role="status">Event setup is locked while the system is LIVE. Stop the system to enable adding, editing, and deleting.</p>
+  <p class="setup-lock-notice" role="status">The system is LIVE. You can still add and edit prizes and add Event Days; changes reach the live wheel within seconds. Stop the system to delete prizes or Event Days.</p>
 }
 <div class="prizes-page">
 
@@ -25,11 +25,21 @@
 
         </div>
 
-        <button [disabled]="setupLock.locked()" class="btn-primary add-prize-button" type="button" (click)="openAddPrize()">
-            + Add Prize
-        </button>
+        <div class="prize-header-actions">
+            <button type="button" class="btn-archive-day-prizes" (click)="openArchiveDayPrizes()">
+                📦 Archive Day Prizes @if (archivedDays().length > 0) { <span class="badge-count">{{ archivedDays().length }}</span> }
+            </button>
+            <button type="button" class="btn-add-event-day" (click)="openAddDay()">+ Add Day</button>
+            <button [disabled]="saving() || !selectedDayId() || selectedDayReadOnly()" class="btn-primary add-prize-button" type="button" (click)="openAddPrize()">
+                + Add Prize
+            </button>
+        </div>
 
     </header>
+
+    @if (days().length === 0 && !loading()) {
+        <div class="message error-message">Add a day using the button beside Add Prize, then add prizes to that day with Add Prize.</div>
+    }
 
 
     @if (
@@ -60,13 +70,63 @@
 
 
                     <p>
-                        Each remaining unit has an equal chance.
+                        Chances depend on remaining quantity × probability weight.
                         Out-of-stock and inactive outcomes are excluded.
                     </p>
 
                 </div>
-
+                <div class="inventory-day-select">
+                    <span>Event Day</span>
+                    <div class="day-picker" [class.is-open]="dayPickerOpen()">
+                        <button class="day-picker-trigger" type="button" [disabled]="days().length === 0" [attr.aria-expanded]="dayPickerOpen()" (click)="toggleDayPicker()">
+                            <span>@if (selectedDay(); as day) { Day {{ day.day_number }} · {{ day.event_date }} } @else { Select an Event Day }</span>
+                            <span class="day-picker-chevron" aria-hidden="true">⌄</span>
+                        </button>
+                        @if (dayPickerOpen()) {
+                            <div class="day-picker-menu" role="listbox" aria-label="Choose an Event Day">
+                                @for (day of visibleDays(); track day.id) {
+                                    <div class="day-picker-row">
+                                        <button class="day-picker-option" type="button" role="option" [attr.aria-selected]="selectedDayId() === day.id" (click)="changeDay(day.id)">
+                                            <span>Day {{ day.day_number }} · {{ day.event_date }}</span>
+                                            <small>{{ day.status }}</small>
+                                        </button>
+                                        <button class="day-picker-actions-trigger" type="button" [attr.aria-label]="'Actions for Day ' + day.day_number" [attr.aria-expanded]="openDayActionsId() === day.id" (click)="toggleDayActions(day.id); $event.stopPropagation()">⋮</button>
+                                        @if (openDayActionsId() === day.id) {
+                                            <div class="day-picker-actions-menu">
+                                                <button class="menu-archive-day" type="button" [disabled]="setupLock.locked()" (click)="requestDayArchive(day)">Archive day</button>
+                                                <button class="menu-delete-day" type="button" [disabled]="setupLock.locked()" (click)="requestDayDeletion(day)">Delete day</button>
+                                            </div>
+                                        }
+                                    </div>
+                                } @empty {
+                                    <p class="day-picker-empty">No Event Day for today or later. Launching the system creates today's day automatically.</p>
+                                }
+                                @if (pastDayCount() > 0) {
+                                    <button class="day-picker-past-toggle" type="button" (click)="togglePastDays(); $event.stopPropagation()">
+                                        {{ showPastDays() ? 'Hide past days' : 'Show past days (' + pastDayCount() + ')' }}
+                                    </button>
+                                }
+                                @if (archivedDays().length > 0) {
+                                    <button class="day-picker-archived-toggle" type="button" (click)="openArchiveDayPrizes(); $event.stopPropagation()">
+                                        📦 Archive Day Prizes ({{ archivedDays().length }})
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
+
+            @if (selectedDay()?.status === 'ARCHIVED') {
+                <div class="message archived-day-banner" role="status">
+                    <span>📦 <strong>Day {{ selectedDayNumber() }} is ARCHIVED.</strong> Prize inventory is read-only.</span>
+                    <button type="button" class="btn-restore-day-banner" [disabled]="restoringDayId() === selectedDayId()" (click)="restoreDay(selectedDay()!)">
+                        {{ restoringDayId() === selectedDayId() ? 'Restoring…' : 'Restore Day' }}
+                    </button>
+                </div>
+            } @else if (selectedDayReadOnly()) {
+                <div class="message history-message" role="status">Day {{ selectedDayNumber() }} inventory history · This date has passed. Prize rows are read-only.</div>
+            }
 
 
             @if (
@@ -110,6 +170,9 @@
                             <th>
                                 TYPE
                             </th>
+
+                            <th>VALUE TIER</th>
+                            <th>WEIGHT</th>
 
                             <th>
                                 TOTAL
@@ -176,6 +239,9 @@
                                 </td>
 
 
+                                <td>{{ prize.value_tier }}</td>
+                                <td>{{ prize.probability_weight }}</td>
+
                                 <td>
 
                                     {{
@@ -192,6 +258,7 @@
                                     }}
 
                                 </td>
+
 
 
                                 <td>
@@ -267,7 +334,7 @@
 
                                   <div class="action-buttons">
 
-                                    <button [disabled]="setupLock.locked()"
+                                    <button [disabled]="selectedDayReadOnly()"
                                         class="btn-edit"
 
                                         (click)="
@@ -282,7 +349,7 @@
                                     </button>
 
 
-                                    <button [disabled]="setupLock.locked()"
+                                    <button [disabled]="setupLock.locked() || selectedDayReadOnly()"
                                         class="btn-delete"
 
                                         (click)="
@@ -312,6 +379,114 @@
 
         </section>
 
+
+        <section class="panel winners-panel" aria-labelledby="prize-winners-title">
+            <div class="section-head winners-head">
+                <div>
+                    <h2 id="prize-winners-title">Prize Winners</h2>
+                    <p>Participants who won a physical prize on the wheel and its release status.</p>
+                </div>
+                <button type="button" class="btn-refresh-winners" [disabled]="winnersLoading()" (click)="loadWinners()">
+                    {{ winnersLoading() ? 'Refreshing…' : 'Refresh' }}
+                </button>
+            </div>
+
+            @if (winnersError()) {
+                <div class="message error-message" role="alert">{{ winnersError() }}</div>
+            } @else if (winnersLoading()) {
+                <div class="winners-empty">Loading prize winners…</div>
+            } @else if (winners().length === 0) {
+                <div class="winners-empty">No physical prize winners have been recorded yet.</div>
+            } @else {
+                <div class="table-wrap winners-scroll" tabindex="0" role="region" aria-label="Prize winners, scroll to view more">
+                    <table class="winners-table">
+                        <thead>
+                            <tr><th>PARTICIPANT</th><th>PRIZE</th><th>EVENT DAY</th><th>WON AT</th><th>RELEASE STATUS</th></tr>
+                        </thead>
+                        <tbody>
+                            @for (winner of winners(); track winner.id) {
+                                <tr>
+                                    <td><strong>{{ winner.participant_code }}</strong><small>{{ winner.participant_name?.trim() || 'Name not provided' }}</small></td>
+                                    <td class="prize-name">{{ winner.prize_name }}</td>
+                                    <td>{{ winner.event_day || '—' }}</td>
+                                    <td>{{ winner.won_at ? (winner.won_at | date:'medium') : '—' }}</td>
+                                    <td><span class="winner-status" [class.is-claimed]="winner.claim_status === 'CLAIMED'">{{ winner.claim_status === 'CLAIMED' ? 'Released' : 'Awaiting release' }}</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+
+
+        @if (addDayOpen()) {
+            <div class="prize-modal-backdrop" (click)="closeAddDay()">
+                <section class="panel prize-modal add-day-modal" role="dialog" aria-modal="true" aria-labelledby="add-event-day-title" (click)="$event.stopPropagation()">
+                    <div class="day-modal-heading">
+                        <span class="day-modal-kicker">EVENT SETUP · DAY {{ days().length + 1 }}</span>
+                        <h2 id="add-event-day-title">Add Event Day</h2>
+                        <p>Choose the date for this event day. You can configure its prizes afterward.</p>
+                        <button class="modal-close day-modal-close" type="button" (click)="closeAddDay()" aria-label="Close">×</button>
+                    </div>
+                    <div class="day-modal-body">
+                        <label class="add-day-date-field"><span>Event date</span><input type="date" [min]="todayInManila()" [(ngModel)]="addDayDate" /></label>
+                        @if (addDayDateValidationMessage(); as addDateMessage) {
+                            <p class="add-day-date-error" role="alert">{{ addDateMessage }}</p>
+                        }
+                        <div class="day-authorization-note">
+                            <span class="authorization-note-icon" aria-hidden="true">QR</span>
+                            <span><strong>Admin QR required</strong><small>Next, scan the shared Admin Authorization QR to confirm.</small></span>
+                        </div>
+                    </div>
+                    @if (addDayError()) { <div class="message error-message" role="alert">{{ addDayError() }}</div> }
+                    <div class="form-buttons day-modal-actions">
+                        <button class="btn-secondary" type="button" [disabled]="addDaySaving()" (click)="closeAddDay()">Cancel</button>
+                        <button class="btn-primary" type="button" [disabled]="addDaySaving() || !addDayDate || addDayDateValidationMessage()" (click)="addDayScannerOpen.set(true)">{{ addDaySaving() ? 'ADDING…' : 'Continue to QR scan' }}</button>
+                    </div>
+                </section>
+            </div>
+        }
+
+        @if (addDayScannerOpen()) {
+            <app-authorization-scanner
+                action="event_day.create"
+                title="Authorize Event Day"
+                description="Scan the shared Admin Authorization QR to add this Event Day."
+                (authorized)="addDayAuthorized($event)"
+                (closed)="addDayScannerOpen.set(false)"
+            />
+        }
+
+        @if (archiveDayTarget(); as day) {
+            <div class="prize-modal-backdrop day-delete-backdrop" (click)="cancelDayArchive()">
+                <section class="panel day-delete-modal day-archive-modal" role="dialog" aria-modal="true" aria-labelledby="archive-day-title" (click)="$event.stopPropagation()">
+                    <span class="day-modal-kicker">EVENT DAY ARCHIVE</span>
+                    <h2 id="archive-day-title">Archive Day {{ day.day_number }}?</h2>
+                    <p>Day {{ day.day_number }} ({{ day.event_date }}) and its prize inventory will be archived. All draw history, scans, and participant records will be preserved, and you can restore this day at any time.</p>
+                    @if (archiveDayError()) { <div class="message error-message" role="alert">{{ archiveDayError() }}</div> }
+                    <div class="form-buttons">
+                        <button class="btn-secondary" type="button" [disabled]="archivingDay()" (click)="cancelDayArchive()">Cancel</button>
+                        <button class="btn-archive-day-confirm" type="button" [disabled]="archivingDay() || setupLock.locked()" (click)="confirmDayArchive()">{{ archivingDay() ? 'ARCHIVING…' : 'ARCHIVE DAY' }}</button>
+                    </div>
+                </section>
+            </div>
+        }
+
+        @if (deleteDayTarget(); as day) {
+            <div class="prize-modal-backdrop day-delete-backdrop" (click)="cancelDayDeletion()">
+                <section class="panel day-delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-day-title" (click)="$event.stopPropagation()">
+                    <span class="day-modal-kicker">EVENT DAY MANAGEMENT</span>
+                    <h2 id="delete-day-title">Delete Day {{ day.day_number }}?</h2>
+                    <p>Its unused prize setup will be preserved in the system archive. A day with participant, scan, or prize history cannot be deleted.</p>
+                    @if (deleteDayError()) { <div class="message error-message" role="alert">{{ deleteDayError() }}</div> }
+                    <div class="form-buttons">
+                        <button class="btn-secondary" type="button" [disabled]="deletingDay()" (click)="cancelDayDeletion()">Cancel</button>
+                        <button class="btn-delete-day-confirm" type="button" [disabled]="deletingDay() || setupLock.locked()" (click)="confirmDayDeletion()">{{ deletingDay() ? 'DELETING…' : 'DELETE DAY' }}</button>
+                    </div>
+                </section>
+            </div>
+        }
 
         @if (prizeModalOpen()) {
         <div class="prize-modal-backdrop" (click)="reset()">
@@ -367,15 +542,12 @@
                     <input
                         type="text"
 
-                        [(ngModel)]="
-                            form.name
-                        "
+                        [ngModel]="form.name" (ngModelChange)="setPrizeName($event)"
 
                         placeholder="e.g. ₱500, Ecobag, Bookmark"
                     />
 
                 </label>
-
 
                 <label>
 
@@ -406,6 +578,17 @@
 
                 </label>
 
+
+                <label>
+                    <span>Value Tier</span>
+                    <select [(ngModel)]="form.value_tier">
+                        @for (tier of tiers; track tier) { <option [value]="tier">{{ tier }}</option> }
+                    </select>
+                </label>
+                <label>
+                    <span>Probability Weight</span>
+                    <input type="number" min="1" max="1000000" step="1" [(ngModel)]="form.probability_weight" />
+                </label>
 
                 <label class="wide">
 
@@ -464,31 +647,6 @@
                 </label>
 
 
-
-
-
-                <label>
-
-                    <span>
-                        Display Order
-                    </span>
-
-                    <input
-                        type="number"
-
-                        min="0"
-
-                        [(ngModel)]="
-                            form.sort_order
-                        "
-                    />
-
-                </label>
-
-
-
-
-
                 <label class="checkbox-field">
 
                     <input
@@ -509,7 +667,17 @@
 
 
             <p>Preview chance: {{ previewChance() | number: '1.0-4' }}%</p>
-            <div class="probability-note">Chance = remaining quantity ÷ total remaining active quantities × 100. Every spin uses one unit, including Thank You. For example, 10 prizes and 90 Thank You outcomes give a 10% prize chance.</div>
+            <div class="probability-note">Chance = (remaining quantity × weight) ÷ total weighted eligible inventory × 100. Inactive and out-of-stock outcomes have 0% chance. Thank You also uses one unit. Preview uses the latest loaded inventory; other participants may spin before you save.</div>
+            <div class="table-wrap" aria-label="Probability preview before saving">
+                <table>
+                    <thead><tr><th>PRIZE</th><th>PREVIEW PROBABILITY</th></tr></thead>
+                    <tbody>
+                        @for (row of previewProbabilities(); track row.id) {
+                            <tr><td>{{ row.name }}</td><td>{{ row.probability | number:'1.0-4' }}%</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
 
 
             @if (
@@ -531,9 +699,7 @@
                 <button
                     class="btn-primary"
 
-                    [disabled]="setupLock.locked() || (
-                        saving()
-                    )"
+                    [disabled]="saving()"
 
                     (click)="
                         save()
@@ -580,6 +746,59 @@
         </section>
         </div>
         }
+
+        @if (archiveDayPrizesModalOpen()) {
+            <div class="prize-modal-backdrop" (click)="closeArchiveDayPrizes()">
+                <section class="panel prize-modal archive-day-prizes-modal" role="dialog" aria-modal="true" aria-labelledby="archive-day-prizes-title" (click)="$event.stopPropagation()">
+                    <div class="archived-modal-header">
+                        <div>
+                            <span class="day-modal-kicker">ARCHIVED EVENT DAYS</span>
+                            <h2 id="archive-day-prizes-title">Archive Day Prizes</h2>
+                            <p>These Event Days are archived. You can view their prizes or restore any day back to active management.</p>
+                        </div>
+                        <button type="button" class="btn-close-modal" (click)="closeArchiveDayPrizes()" aria-label="Close">✕</button>
+                    </div>
+
+                    @if (archivedDays().length === 0) {
+                        <div class="message history-message">No archived Event Days. Use "Archive day" in the Event Day menu to move a day here.</div>
+                    } @else {
+                        <div class="archived-days-list">
+                            @for (day of archivedDays(); track day.id) {
+                                <div class="archived-day-card">
+                                    <div class="archived-day-info">
+                                        <div class="archived-day-title">
+                                            <strong>Day {{ day.day_number }}</strong>
+                                            <span class="archived-day-date">📅 {{ day.event_date }}</span>
+                                            <span class="status-badge status-archived-pill">ARCHIVED</span>
+                                        </div>
+                                        <small class="archived-day-meta">
+                                            @if (day.archived_at) {
+                                                Archived {{ day.archived_at | date:'MMM d, y, h:mm a':'+0800' }}
+                                            } @else {
+                                                Archived Event Day
+                                            }
+                                        </small>
+                                    </div>
+                                    <div class="archived-day-actions">
+                                        <button type="button" class="btn-view-archived-day" (click)="viewArchivedDay(day)">
+                                            View Prizes
+                                        </button>
+                                        <button type="button" class="btn-restore-day" [disabled]="restoringDayId() === day.id" (click)="restoreDayFromModal(day)">
+                                            {{ restoringDayId() === day.id ? 'Restoring…' : 'Restore Day' }}
+                                        </button>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <div class="form-buttons">
+                        <button type="button" class="btn-secondary" (click)="closeArchiveDayPrizes()">Close</button>
+                    </div>
+                </section>
+            </div>
+        }
+
 
     }
 

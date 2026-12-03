@@ -1,9 +1,11 @@
+import { participantFetch } from '../core/system-pause';
 import {
   CommonModule
 } from '@angular/common';
 
 import {
   Component,
+  HostListener,
   OnInit,
   computed,
   signal
@@ -319,6 +321,13 @@ export class Evaluation
   }
 
 
+  /** Answers already typed stay in place; only reload when nothing was loaded yet. */
+  @HostListener('window:system-resumed')
+  onSystemResumed(): void {
+    if (this.questions().length === 0) void this.loadStatusAndQuestions();
+  }
+
+
   async ngOnInit():
     Promise<void> {
 
@@ -389,7 +398,7 @@ export class Evaluation
     try {
 
       const statusResponse =
-        await fetch(
+        await participantFetch(
 
           `${API_BASE}/participants/${this.participantId()}/evaluation/status`,
 
@@ -473,7 +482,7 @@ export class Evaluation
 
 
       const response =
-        await fetch(
+        await participantFetch(
 
           `${API_BASE}/participants/${this.participantId()}/evaluation/questions`,
 
@@ -519,6 +528,7 @@ export class Evaluation
               question
             ) => ({
               ...question,
+              required: question.required || this.isEvaluationRatingQuestion(question),
 
               sort_order:
                 Number(
@@ -899,6 +909,14 @@ export class Evaluation
     return (Array.isArray(value) ? value : [value ?? '']).some(option => /^others?\b/i.test(option.trim()));
   }
 
+  private isEvaluationRatingQuestion(question: EvaluationQuestion): boolean {
+    if (question.type === 'rating') return true;
+    if (question.type !== 'choice') return false;
+    const scale = new Set(['outstanding', 'very satisfactory', 'satisfactory', 'needs improvement', 'poor']);
+    const options = question.options ?? [];
+    return options.length >= 3 && options.every(option => scale.has(option.trim().toLowerCase()));
+  }
+
   needsRemarks(question: EvaluationQuestion): boolean {
     const value = this.answers[question.id];
     return (question.type === 'rating' && ['1', '2'].includes(String(value))) ||
@@ -1026,6 +1044,8 @@ export class Evaluation
         'Please select your affiliation.'
       );
 
+      this.focusRequiredField('evaluation-affiliation');
+
 
       return;
     }
@@ -1034,16 +1054,21 @@ export class Evaluation
     if (this.affiliation() === 'Other' && !this.affiliationOther().trim()) {
       this.invalidFields.set(new Set(['affiliation_other']));
       this.error.set('Please specify your affiliation.');
+      this.focusRequiredField('evaluation-affiliation-other');
       return;
     }
 
-    if (!/^\d{11}$/.test(this.contactNumber())) {
+    // Optional, but a number that is entered must be a complete 11-digit mobile number.
+    const contact = this.contactNumber().trim();
+    if (contact !== '' && !/^\d{11}$/.test(contact)) {
 
       this.invalidFields.set(new Set(['contact']));
 
       this.error.set(
-        'Contact number is required and must contain exactly 11 digits.'
+        'Contact number must contain exactly 11 digits, or leave it blank.'
       );
+
+      this.focusRequiredField('evaluation-contact');
 
 
       return;
@@ -1064,14 +1089,7 @@ export class Evaluation
       );
 
 
-      window.scrollTo({
-        top:
-          0,
-
-        behavior:
-          'smooth'
-      });
-
+      this.focusRequiredField('evaluation-privacy');
 
       return;
     }
@@ -1091,6 +1109,7 @@ export class Evaluation
       if (detailMissing) {
         this.invalidQuestionIds.set(new Set([question.id]));
         this.error.set(`Please complete the required details for: ${question.question}`);
+        this.focusQuestion(question.id);
         return;
       }
       if (question.date_question_id && this.hasAnswer(question)) {
@@ -1098,6 +1117,7 @@ export class Evaluation
         if (!(Array.isArray(value) ? value : [value]).every(option => this.optionsFor(question).includes(option))) {
           this.invalidQuestionIds.set(new Set([question.id]));
           this.error.set('Select a program scheduled for your date of visit.');
+          this.focusQuestion(question.id);
           return;
         }
       }
@@ -1114,6 +1134,8 @@ export class Evaluation
         this.error.set(
           `Please answer: ${question.question}`
         );
+
+        this.focusQuestion(question.id);
 
 
         return;
@@ -1134,7 +1156,7 @@ export class Evaluation
     try {
 
       const response =
-        await fetch(
+        await participantFetch(
 
           `${API_BASE}/participants/${this.participantId()}/evaluation`,
 
@@ -1303,6 +1325,24 @@ export class Evaluation
         false
       );
     }
+  }
+
+  private focusQuestion(questionId: number): void {
+    const card = document.getElementById(`evaluation-question-${questionId}`);
+    card?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center'
+    });
+    card?.querySelector<HTMLElement>('input, select, textarea, button')?.focus({ preventScroll: true });
+  }
+
+  private focusRequiredField(fieldId: string): void {
+    const field = document.getElementById(fieldId);
+    field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const control = field?.matches('input, select, textarea, button')
+      ? field
+      : field?.querySelector<HTMLElement>('input, select, textarea, button');
+    (control ?? field)?.focus({ preventScroll: true });
   }
 
 

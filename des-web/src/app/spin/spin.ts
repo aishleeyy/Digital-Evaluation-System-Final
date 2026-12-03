@@ -1,3 +1,4 @@
+import { participantFetch } from '../core/system-pause';
 import {
   CommonModule
 } from '@angular/common';
@@ -6,6 +7,7 @@ import QRCode from 'qrcode';
 
 import {
   Component,
+  HostListener,
   OnDestroy,
   OnInit,
   computed,
@@ -48,12 +50,24 @@ interface WheelChoice {
   slot:
     number;
 
+  prize_id?:
+    number;
+
   label:
     string;
 }
 
+interface WheelPrizeLabel {
+  key: string;
+  label: string;
+  slot: number;
+}
+
+interface ProbabilityOutcome { prize_id: number; name: string; available_quantity: number; weight: number; probability_percent: number; }
 
 interface SpinStatusResponse {
+  pool_message?: string | null;
+  probability_distribution?: ProbabilityOutcome[];
 
   participant_code?:
     string;
@@ -88,6 +102,8 @@ interface SpinStatusResponse {
 
 
 interface SpinStartResponse {
+
+  wheel_choices?: WheelChoice[];
 
   success?:
     boolean;
@@ -203,6 +219,8 @@ export class Spin
     );
 
 
+  probabilityDistribution = signal<ProbabilityOutcome[]>([]);
+  poolMessage = signal<string | null>(null);
   error =
     signal<
       string | null
@@ -211,10 +229,7 @@ export class Spin
     );
 
 
-  /*
-   * Each active Admin prize becomes
-   * one Wheel slice.
-   */
+  /* Each remaining inventory unit becomes one wheel slice. */
   wheelChoices =
     signal<
       WheelChoice[]
@@ -233,6 +248,19 @@ export class Spin
       }
     );
 
+  wheelPrizeLabels = computed((): WheelPrizeLabel[] => {
+    const choices = this.wheelChoices();
+    return choices.map(choice => ({
+      key: String(choice.slot),
+      label: choice.label,
+      slot: choice.slot,
+    }));
+  });
+
+  prizeLabelFontSize(): number {
+    const count = this.wheelChoiceCount();
+    return count ? Math.max(3.5, Math.min(11, 1400 / count)) : 11;
+  }
 
   wheelGradient =
     computed(
@@ -330,6 +358,12 @@ export class Spin
   }
 
 
+  @HostListener('window:system-resumed')
+  onSystemResumed(): void {
+    if (!this.spinning()) void this.loadStatus(true);
+  }
+
+
   async ngOnInit():
     Promise<void> {
 
@@ -419,7 +453,7 @@ export class Spin
     try {
 
       const response =
-        await fetch(
+        await participantFetch(
           `${API_BASE}/spin/status?code=${encodeURIComponent(
             this.code()
           )}`,
@@ -469,6 +503,9 @@ export class Spin
         null
       );
 
+
+      this.probabilityDistribution.set(data.probability_distribution ?? []);
+      this.poolMessage.set(data.pool_message ?? null);
 
       this.participantCode.set(
         String(
@@ -651,7 +688,7 @@ export class Spin
     try {
 
       const response =
-        await fetch(
+        await participantFetch(
           `${API_BASE}/spin`,
           {
             method:
@@ -724,43 +761,11 @@ export class Spin
       }
 
 
-      /*
-       * FIX:
-       *
-       * Laravel returns:
-       *
-       * choice_count
-       *
-       * NOT:
-       *
-       * wheel_choice_count
-       */
-      const expectedCount =
-        Number(
-          data.choice_count
-          ||
-          this.wheelChoiceCount()
-        );
-
-
-      /*
-       * Admin may change prizes immediately
-       * before the participant presses Spin.
-       *
-       * Reload labels when backend count differs.
-       */
-      if (
-        expectedCount > 0
-        &&
-        expectedCount !==
-          this.wheelChoiceCount()
-      ) {
-
-        await this.loadStatus(
-          true
-        );
+      // Use the exact pre-reservation layout returned by this draw. A fresh
+      // status fetch can omit a prize whose last unit this participant just won.
+      if (Array.isArray(data.wheel_choices) && data.wheel_choices.length > 0) {
+        this.wheelChoices.set(data.wheel_choices);
       }
-
 
       const winningSlot =
         Number(
@@ -794,7 +799,7 @@ export class Spin
        * Backend remains the source of truth.
        */
       const statusResponse =
-        await fetch(
+        await participantFetch(
           `${API_BASE}/spin/status?code=${encodeURIComponent(
             this.code()
           )}`,
@@ -1037,6 +1042,24 @@ export class Spin
         radians
       )
     );
+  }
+
+  prizeLabelLeft(slot: number): number {
+    const count = this.wheelChoiceCount();
+    const angle = (((slot - 1) * (360 / count) + (360 / count) / 2) * Math.PI) / 180;
+    return 50 + 39 * Math.sin(angle);
+  }
+
+  prizeLabelTop(slot: number): number {
+    const count = this.wheelChoiceCount();
+    const angle = (((slot - 1) * (360 / count) + (360 / count) / 2) * Math.PI) / 180;
+    return 50 - 39 * Math.cos(angle);
+  }
+
+  prizeLabelTransform(slot: number): string {
+    const count = this.wheelChoiceCount();
+    const angle = (slot - 1) * (360 / count) + (360 / count) / 2;
+    return `translate(-50%, -50%) rotate(${angle - 90}deg)`;
   }
 
 

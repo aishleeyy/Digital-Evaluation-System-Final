@@ -36,7 +36,8 @@ class Prize extends Model
     public function isAvailable(): bool
     {
         return $this->is_active
-            && $this->current_inventory > 0;
+            && $this->current_inventory > 0
+            && $this->probability_weight > 0;
     }
 
     public function isThankYouResult(): bool

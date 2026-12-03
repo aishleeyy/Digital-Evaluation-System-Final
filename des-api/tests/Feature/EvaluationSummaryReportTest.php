@@ -114,28 +114,24 @@ class EvaluationSummaryReportTest extends TestCase
         $excelResponse = $this->get(
             "/api/admin/reports/evaluation-summary.xlsx?event_id={$event->id}"
         )->assertOk();
-        $workbook = IOFactory::load(
-            $excelResponse->baseResponse->getFile()->getPathname()
-        );
-        $sheet = $workbook->getActiveSheet();
-        $excelRows = $sheet->rangeToArray(
-            "A5:F{$sheet->getHighestRow()}"
-        );
-
-        $scaleExcelRows = collect($excelRows)->where(
-            0,
-            $scaleQuestion->question
-        );
-        $this->assertNotEmpty($scaleExcelRows);
-        $this->assertSame(
-            [4.5],
-            $scaleExcelRows
-                ->pluck(5)
-                ->map(fn ($average) => (float) $average)
-                ->unique()
-                ->values()
-                ->all()
-        );
+        $path = tempnam(sys_get_temp_dir(), 'evaluation-summary-');
+        file_put_contents($path, $excelResponse->streamedContent());
+        $workbook = IOFactory::load($path);
+        @unlink($path);
+        $this->assertSame(['Evaluation Summary', 'Raw Responses', 'Reference Lists'], $workbook->getSheetNames());
+        $sheet = $workbook->getSheetByName('Evaluation Summary');
+        $raw = $workbook->getSheetByName('Raw Responses');
+        $this->assertSame('Evaluation Question', $sheet->getCell('A49')->getValue());
+        $this->assertSame('Rating Choice', $sheet->getCell('B49')->getValue());
+        $this->assertSame('Q1 - Quality of Technology/Topics presented', $raw->getCell('J1')->getValue());
+        $this->assertSame('Outstanding', $raw->getCell('J2')->getValue());
+        $this->assertSame('Very Satisfactory', $raw->getCell('J3')->getValue());
+        $this->assertSame(1, (int) $sheet->getCell('C50')->getCalculatedValue());
+        $this->assertSame(1, (int) $sheet->getCell('C51')->getCalculatedValue());
+        $this->assertEqualsWithDelta(4.5, (float) $sheet->getCell('E50')->getCalculatedValue(), 0.0001);
+        $workbook->disconnectWorksheets();
+        unset($workbook, $sheet, $raw);
+        gc_collect_cycles();
 
         $pdfMethod = new ReflectionMethod(
             ReportController::class,
@@ -157,6 +153,93 @@ class EvaluationSummaryReportTest extends TestCase
         )
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_reports_show_missing_answer_rows_and_keep_conditional_text_fields(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $event = Event::create([
+            'name' => 'Evaluation Completeness Test',
+            'venue' => 'Test Venue',
+            'start_date' => '2026-08-29',
+            'end_date' => '2026-08-29',
+            'status' => 'active',
+        ]);
+        $required = $this->makeQuestion($event, 'Required question', 'rating', null, 1);
+        $comment = $this->makeQuestion($event, 'Comments and suggestions', 'text', null, 2);
+        $retiredQuestion = $this->makeQuestion($event, 'Retired question', 'choice', ['Yes', 'No'], 3);
+        $retiredQuestion->update(['is_active' => false]);
+
+        $this->makeEvaluation($event, [$required->id => '5']);
+        $evaluation = Evaluation::query()->whereHas('participant', fn ($query) => $query->where('event_id', $event->id))->firstOrFail();
+        $participant = $evaluation->participant;
+        $this->assertNull($participant->name, 'Participant name is optional.');
+        EvaluationAnswer::create([
+            'evaluation_id' => $evaluation->id,
+            'evaluation_question_id' => $comment->id,
+            'answer' => 'Other',
+            'other_text' => 'More exhibits, please',
+            'remarks' => 'The event was useful',
+        ]);
+        $this->makeEvaluation($event, []);
+
+        Sanctum::actingAs($admin);
+        $controller = app(ReportController::class);
+        $summaryMethod = new ReflectionMethod(ReportController::class, 'evaluationSummaryReport');
+        $summary = $summaryMethod->invoke($controller, $event->id, null);
+        $missing = $summary->first(fn ($row) => $row['Question'] === 'Required question'
+            && $row['Answer / Response'] === 'No response recorded');
+        $this->assertNotNull($missing);
+        $this->assertSame(1, $missing['Count']);
+        $this->assertSame(0.5, $missing['Percentage']);
+        $this->assertSame('Section 3 — Event Evaluation / Ratings', $missing['Section']);
+        $this->assertFalse($summary->contains(fn ($row) => $row['Question'] === 'Retired question'));
+
+        $responsesMethod = new ReflectionMethod(ReportController::class, 'evaluationResponsesReport');
+        $responses = $responsesMethod->invoke($controller, $event->id, null);
+        $requiredRow = $responses->first(fn ($row) => $row['Question'] === 'Required question'
+            && $row['Answer'] === 'No response recorded');
+        $commentRow = $responses->first(fn ($row) => $row['Question'] === 'Comments and suggestions'
+            && $row['Answer'] === 'Other');
+        $this->assertSame('No response recorded', $requiredRow['Answer']);
+        $this->assertSame('More exhibits, please', $commentRow['Other Response']);
+        $this->assertSame('The event was useful', $commentRow['Remarks']);
+        $this->assertFalse($responses->contains(fn ($row) => $row['Question'] === 'Retired question'));
+
+        $excel = $this->get("/api/admin/reports/evaluation-responses.xlsx?event_id={$event->id}")->assertOk();
+        $sheet = IOFactory::load($excel->baseResponse->getFile()->getPathname())->getActiveSheet();
+        $this->assertSame([
+            'Participant Code', 'Participant Name', 'Event Day', 'Submitted At', 'Section', 'Question', 'Type',
+            'Answer', 'Other Response', 'Remarks', 'Wheel Spun', 'Prize',
+        ], $sheet->rangeToArray('A4:L4')[0]);
+        $excelRows = $sheet->rangeToArray('A5:L'.$sheet->getHighestRow());
+        $commentExcelRow = collect($excelRows)->first(fn ($row) => $row[5] === 'Comments and suggestions');
+        $this->assertSame('The event was useful', $commentExcelRow[9]);
+        $sheet->getParent()->disconnectWorksheets();
+        unset($sheet, $excelRows, $commentExcelRow);
+        gc_collect_cycles();
+    }
+
+    public function test_evaluation_responses_mark_questions_added_after_submission(): void
+    {
+        $event = Event::create([
+            'name' => 'Question Version Test',
+            'venue' => 'Test Venue',
+            'start_date' => '2026-08-29',
+            'end_date' => '2026-08-29',
+            'status' => 'active',
+        ]);
+        $this->makeEvaluation($event, []);
+        $evaluation = Evaluation::query()->firstOrFail();
+        $question = $this->makeQuestion($event, 'Later question', 'text', null, 1);
+        $question->forceFill(['created_at' => now()->addSecond()])->save();
+
+        $responsesMethod = new ReflectionMethod(ReportController::class, 'evaluationResponsesReport');
+        $rows = $responsesMethod->invoke(app(ReportController::class), $event->id, null);
+        $laterRow = $rows->first(fn ($row) => $row['Question'] === 'Later question');
+
+        $this->assertSame($evaluation->participant->participant_code, $laterRow['Participant Code']);
+        $this->assertSame('Question added after submission', $laterRow['Answer']);
     }
 
     private function makeQuestion(

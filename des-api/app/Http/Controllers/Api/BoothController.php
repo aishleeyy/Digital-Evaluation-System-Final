@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Booth;
 use App\Models\Event;
+use App\Services\BoothProgressService;
+use App\Services\EventDayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -377,11 +380,6 @@ class BoothController extends Controller
         }
 
 
-        if (array_key_exists('status', $validated)) {
-            $booth->status = $validated['status'];
-        }
-
-
         /*
         |--------------------------------------------------------------------------
         | NEW IMAGE UPLOADED
@@ -544,6 +542,45 @@ class BoothController extends Controller
                 $this->format(
                     $booth
                 ),
+        ]);
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | BOOTH STATUS (allowed while the system is LIVE)
+    |--------------------------------------------------------------------------
+    */
+
+    public function updateStatus(
+        Request $request,
+        $id
+    ): JsonResponse {
+        $data = $request->validate([
+            'status' => ['required', Rule::in([Booth::STATUS_ACTIVE, Booth::STATUS_INACTIVE])],
+        ]);
+
+        [$booth, $stamped] = DB::transaction(function () use ($id, $data) {
+            $booth = Booth::query()->lockForUpdate()->findOrFail($id);
+            $booth->update(['status' => $data['status']]);
+
+            $stamped = 0;
+            if ($booth->status === Booth::STATUS_INACTIVE && $booth->category !== Booth::CATEGORY_WILDCARD) {
+                $event = Event::find($booth->event_id);
+                $openDay = $event ? app(EventDayService::class)->currentOpenDay($event) : null;
+                $stamped = app(BoothProgressService::class)->stampInactiveBooth($booth, $openDay?->id);
+            }
+
+            return [$booth, $stamped];
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $booth->status === Booth::STATUS_ACTIVE
+                ? "{$booth->booth_name} is active again. Stamps already given while it was inactive are kept."
+                : "{$booth->booth_name} is now inactive. {$stamped} participant card(s) received its stamp automatically.",
+            'stamped' => $stamped,
+            'booth' => $this->format($booth),
         ]);
     }
 
@@ -1103,14 +1140,31 @@ class BoothController extends Controller
             );
 
 
-        if (
-            is_file(
-                $physicalFile
-            )
-        ) {
-            @unlink(
-                $physicalFile
-            );
+        if (is_file($physicalFile)) {
+            $archiveDirectory = storage_path('app/event-data-archive/booths');
+            \Illuminate\Support\Facades\File::ensureDirectoryExists($archiveDirectory);
+            $extension = pathinfo($physicalFile, PATHINFO_EXTENSION);
+            $archiveFile = $archiveDirectory.'/'.Str::uuid().($extension !== '' ? '.'.$extension : '');
+
+            // A replaced logo leaves active use but remains in the archive.
+            if (!@rename($physicalFile, $archiveFile)) {
+                @copy($physicalFile, $archiveFile);
+            }
+
+            if (is_file($archiveFile)) {
+                \Illuminate\Support\Facades\DB::table('event_data_archives')->insert([
+                    'source_table' => 'booth_images',
+                    'source_id' => $value,
+                    'event_id' => null,
+                    'archived_by' => auth()->id(),
+                    'reason' => 'booth_image_replaced',
+                    'record_data' => json_encode([
+                        'source_path' => $value,
+                        'archive_path' => $archiveFile,
+                    ], JSON_THROW_ON_ERROR),
+                    'archived_at' => now(),
+                ]);
+            }
         }
     }
 }

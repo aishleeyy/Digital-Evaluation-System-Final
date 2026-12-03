@@ -54,6 +54,9 @@ class EvaluationQuestionSeeder extends Seeder
         |--------------------------------------------------------------------------
         */
 
+        $schedule = json_decode(file_get_contents(database_path('event-setup/evaluation-schedule.json')), true, 512, JSON_THROW_ON_ERROR);
+        $programOptions = array_values(array_unique(array_merge(...array_values($schedule))));
+
         $sectionOneQuestions = [
 
             [
@@ -79,37 +82,7 @@ class EvaluationQuestionSeeder extends Seeder
 
                 'type' => 'choice',
 
-                'options' => [
-                    'Opening Ceremony',
-
-                    'Project Showcase',
-
-                    'Lunch with the Press',
-
-                    'SmarteKTalkS on Additive Manufacturing (Advanced Manufacturing Center) for PamSU students Day 1 (Lecture)',
-
-                    'Official Opening of the Curiosity Carnival CL: Science for the Youth',
-
-                    'Launching of DOST Pampanga iHub',
-
-                    'Project Launching of Smart Traffic Management System and Bright City SSC Journey Dinner Engagement with the DOST Officials',
-
-                    'International Conference on Research in Artificial Intelligence, Technology, and Engineering (ICREAITE 2026) Day 1',
-
-                    'Science Career System Plenary Session: "Be a Career Scientist!" in Central Luzon',
-
-                    'Ready-CEST Go',
-
-                    'SmarteKTalkS on Additive Manufacturing for PamSU students Day 2 (Printing Competition)',
-
-                    'Mt. Pinatubo 35 Years Hence: A Night of Technology-driven Resilience at the Villa Bacolor with the DOST Officials',
-
-                    'Tara, Usap SETUP Tayo!',
-
-                    'ICREAITE Awarding & Closing Ceremonies, RSTW Hosting Turnover Ceremony',
-
-                    'PRAISE CL Ceremonies',
-                ],
+                'options' => $programOptions,
 
                 'allow_other' => false,
                 'required' => true,
@@ -314,10 +287,6 @@ class EvaluationQuestionSeeder extends Seeder
 
                 'allow_other' => false,
 
-                /*
-                 * The PDF provides a comment field but
-                 * does not indicate that it must be required.
-                 */
                 'required' => false,
 
                 'is_active' => true,
@@ -363,22 +332,11 @@ class EvaluationQuestionSeeder extends Seeder
         }
 
 
-        $dates = ['Day 1 (October 26, 2026)', 'Day 2 (October 27, 2026)', 'Day 3 (October 28, 2026)'];
-        foreach (\Illuminate\Support\Facades\DB::table('evaluation_questions')->where('event_id', $event->id)->where('question', 'Date of Visit')->where('is_active', true)->get() as $date) {
-            $program = \Illuminate\Support\Facades\DB::table('evaluation_questions')->where('event_id', $date->event_id)
-                ->where('question', 'Event/Program Attended/Visited')->where('is_active', true)->first();
-            if (!$program) continue;
-            $options = json_decode($program->options, true) ?? [];
-            if (count($options) !== 15 || $options[0] !== 'Opening Ceremony' || $options[14] !== 'PRAISE CL Ceremonies') continue;
-            \Illuminate\Support\Facades\DB::table('evaluation_questions')->where('id', $date->id)->update(['options' => json_encode($dates)]);
-            \Illuminate\Support\Facades\DB::table('evaluation_questions')->where('id', $program->id)->update([
-                'date_question_id' => $date->id,
-                'programs_by_date' => json_encode([
-                    $dates[0] => array_slice($options, 0, 7),
-                    $dates[1] => array_slice($options, 7, 5),
-                    $dates[2] => array_slice($options, 12),
-                ]),
-            ]);
+        foreach (EvaluationQuestion::where('event_id', $event->id)->where('question', 'Date of Visit')->where('is_active', true)->get() as $date) {
+            $date->update(['options' => array_keys($schedule)]);
+            EvaluationQuestion::where('event_id', $event->id)
+                ->where('question', 'Event/Program Attended/Visited')->where('is_active', true)
+                ->update(['date_question_id' => $date->id, 'programs_by_date' => json_encode($schedule)]);
         }
 
         $this->command?->info(

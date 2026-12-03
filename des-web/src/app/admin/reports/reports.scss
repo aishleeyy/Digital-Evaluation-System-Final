@@ -109,6 +109,8 @@
 .reports-grid {
     display: grid;
 
+    grid-auto-rows: 1fr;
+
     grid-template-columns:
         repeat(
             3,

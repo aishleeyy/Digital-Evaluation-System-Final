@@ -1,0 +1,172 @@
+<div class="view-header">
+    <div>
+        <h1>Archived Records</h1>
+        <p>Records removed from the active view are kept here. Nothing archived is permanently deleted; restore it when needed.</p>
+    </div>
+</div>
+
+@if (error()) {
+    <div class="page-error" role="alert">{{ error() }}</div>
+}
+@if (notice()) {
+    <div class="page-notice" role="status">{{ notice() }}</div>
+}
+
+<section class="archive-section" aria-labelledby="batches-heading">
+    <h2 id="batches-heading">Archive Data history</h2>
+    <p class="section-hint">Each Archive Data run from Settings is kept as one batch. Restoring a batch brings back its participants, visits, evaluations, prize releases and Event Days together.</p>
+
+    @if (loading()) {
+        <div class="loading-state">Loading archives…</div>
+    } @else if (batches().length === 0) {
+        <div class="empty-state compact"><p>No Archive Data runs yet.</p></div>
+    } @else {
+        <ul class="batch-list">
+            @for (batch of batches(); track batch.batch_id) {
+                <li class="batch-card" [class.is-restored]="batch.restored_at">
+                    <div class="batch-copy">
+                        <strong>Archived {{ batch.archived_at | date:'MMM d, y, h:mm a':'+0800' }}</strong>
+                        <span>{{ batchHighlights(batch) }}</span>
+                        <small>
+                            By {{ batch.archived_by || 'Unknown administrator' }}
+                            @if (batch.restored_at) {
+                                · Restored {{ batch.restored_at | date:'MMM d, y, h:mm a':'+0800' }}
+                            }
+                        </small>
+                    </div>
+                    <div class="batch-actions">
+                        <button type="button" class="btn-secondary" (click)="showBatchRecords(batch)">View records</button>
+                        @if (!batch.restored_at) {
+                            <button type="button" class="btn-restore" [disabled]="busy()" (click)="openRestoreBatch(batch)">Restore batch</button>
+                        } @else {
+                            <span class="status-badge status-restored">Restored</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<section class="archive-section" aria-labelledby="records-heading">
+    <h2 id="records-heading">All archived records <span class="record-total">{{ total() }}</span></h2>
+
+    <form class="archive-filters" (ngSubmit)="applyFilters()">
+        <label>
+            <span>Type</span>
+            <select name="type" [(ngModel)]="typeFilter" (ngModelChange)="applyFilters()">
+                <option value="">All types</option>
+                @for (type of types(); track type.value) {
+                    <option [value]="type.value">{{ type.label }}</option>
+                }
+            </select>
+        </label>
+        <label class="search-field">
+            <span>Search</span>
+            <input name="search" type="search" [(ngModel)]="search" placeholder="Name, participant code, prize…" />
+        </label>
+        <button type="submit" class="btn-secondary">Search</button>
+        @if (batchFilter) {
+            <button type="button" class="filter-chip" (click)="clearBatchFilter()" aria-label="Show records from all batches">
+                One batch only <span aria-hidden="true">×</span>
+            </button>
+        }
+    </form>
+
+    @if (!loading() && records().length === 0) {
+        <div class="empty-state compact"><p>No archived records match these filters.</p></div>
+    } @else if (!loading()) {
+        <div class="history-table-wrap">
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Record</th>
+                        <th>Removed by</th>
+                        <th>Archived</th>
+                        <th>Status</th>
+                        <th><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (record of records(); track record.id) {
+                        <tr>
+                            <td>{{ record.type_label }}</td>
+                            <td class="record-label" [title]="record.label">{{ record.label }}</td>
+                            <td>{{ record.reason_label }}<small>{{ record.archived_by || 'System' }}</small></td>
+                            <td>{{ record.archived_at | date:'MMM d, y, h:mm a':'+0800' }}</td>
+                            <td>
+                                @if (record.restored_at) {
+                                    <span class="status-badge status-restored">Restored</span>
+                                } @else {
+                                    <span class="status-badge status-archived">Archived</span>
+                                }
+                            </td>
+                            <td class="row-actions">
+                                <button type="button" class="btn-link" (click)="openDetail(record)">View</button>
+                                @if (record.can_restore) {
+                                    <button type="button" class="btn-link restore" [disabled]="busy()" (click)="restoreRecord(record)">Restore</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (lastPage() > 1) {
+            <nav class="pager" aria-label="Archived record pages">
+                <button type="button" class="btn-secondary" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">Previous</button>
+                <span>Page {{ page() }} of {{ lastPage() }}</span>
+                <button type="button" class="btn-secondary" [disabled]="page() >= lastPage()" (click)="goToPage(page() + 1)">Next</button>
+            </nav>
+        }
+    }
+</section>
+
+@if (detail(); as record) {
+    <div class="modal-backdrop" (click)="closeDetail()">
+        <section class="action-modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" (click)="$event.stopPropagation()">
+            <span class="modal-kicker">{{ record.type_label }} · {{ record.reason_label }}</span>
+            <h2 id="detail-title">{{ record.label }}</h2>
+            <p>Archived {{ record.archived_at | date:'MMM d, y, h:mm a':'+0800' }} by {{ record.archived_by || 'System' }}.
+                @if (record.batch_id && !record.restored_at) { This record is part of an Archive Data batch; restore the batch to bring it back. }
+            </p>
+            <dl class="record-fields">
+                @for (entry of detailEntries(); track entry.key) {
+                    <div><dt>{{ entry.key }}</dt><dd>{{ entry.value }}</dd></div>
+                }
+            </dl>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" (click)="closeDetail()">Close</button>
+                @if (record.can_restore) {
+                    <button type="button" class="btn-confirm-restore" [disabled]="busy()" (click)="restoreRecord(record)">
+                        {{ busy() ? 'Restoring…' : 'Restore record' }}
+                    </button>
+                }
+            </div>
+        </section>
+    </div>
+}
+
+@if (restoreBatchTarget(); as batch) {
+    <div class="modal-backdrop" (click)="closeRestoreBatch()">
+        <section class="action-modal" role="dialog" aria-modal="true" aria-labelledby="restore-batch-title" (click)="$event.stopPropagation()">
+            <span class="modal-kicker">Restore archived event activity</span>
+            <h2 id="restore-batch-title">Restore data archived {{ batch.archived_at | date:'MMM d, y':'+0800' }}?</h2>
+            <p>This brings back {{ batchHighlights(batch) }} and the prize stock and stopped state from that day. Any current active event data will be safely archived first so nothing is lost. The system stays stopped until you resume it.</p>
+            <label for="restore-batch-password">Admin password</label>
+            <input id="restore-batch-password" type="password" autocomplete="current-password"
+                [(ngModel)]="batchPassword" [disabled]="busy()" (keyup.enter)="confirmRestoreBatch()" />
+            @if (modalError()) {
+                <div class="modal-error" role="alert">{{ modalError() }}</div>
+            }
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" [disabled]="busy()" (click)="closeRestoreBatch()">Cancel</button>
+                <button type="button" class="btn-confirm-restore" [disabled]="busy() || !batchPassword.trim()" (click)="confirmRestoreBatch()">
+                    {{ busy() ? 'Restoring…' : 'Restore batch' }}
+                </button>
+            </div>
+        </section>
+    </div>
+}

@@ -1,5 +1,7 @@
+import { participantFetch } from '../core/system-pause';
 import {
   Component,
+  HostListener,
   OnInit,
   signal
 } from '@angular/core';
@@ -120,6 +122,14 @@ export class Welcome implements OnInit {
       EventContextService
   ) {
   }
+
+  @HostListener('window:system-resumed')
+  async onSystemResumed(): Promise<void> {
+    const status = await this.eventContext.checkAvailability();
+    this.availability.set(status);
+    this.errorMessage.set(!status.is_available && status.message ? status.message : null);
+  }
+
 
   async ngOnInit(): Promise<void> {
     const status = await this.eventContext.checkAvailability();
@@ -304,7 +314,7 @@ export class Welcome implements OnInit {
     Promise<ParticipantIdentityResponse> {
 
     const response =
-      await fetch(
+      await participantFetch(
         `${API_BASE}/participants/register`,
         {
           method:
@@ -500,7 +510,7 @@ export class Welcome implements OnInit {
   ):
     Promise<Response> {
 
-    return fetch(
+    return participantFetch(
       `${API_BASE}/bingo-card/generate`,
       {
         method:

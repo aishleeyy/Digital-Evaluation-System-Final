@@ -114,9 +114,53 @@
                 report.supportsCompletionStatus
                 ||
                 report.supportsPrizeStatus
+                ||
+                report.supportsDayFilter
+                ||
+                report.supportsEvaluationQuestion
+                ||
+                report.supportsEvaluationRating
             ) {
 
                 <div class="report-filters">
+
+                    @if (report.supportsDayFilter) {
+                        <select
+                            [value]="reportDayFilter()[report.key] ?? (selectedDay() === 'all' ? 'all' : selectedDay())"
+                            (change)="setReportDayFilter(report.key, $any($event.target).value)"
+                            [attr.aria-label]="report.title + ' event day filter'"
+                        >
+                            <option value="all">All Days</option>
+                            @for (day of eventDays(); track day.id) {
+                                <option [value]="day.day_number">Day {{ day.day_number }}</option>
+                            }
+                        </select>
+                    }
+
+                    @if (report.supportsEvaluationQuestion) {
+                        <select
+                            [value]="evaluationQuestionFilter()[report.key] ?? ''"
+                            (change)="setEvaluationQuestionFilter(report.key, $any($event.target).value)"
+                            aria-label="Filter evaluation feedback by question"
+                        >
+                            <option value="">All Evaluation Questions</option>
+                            @for (question of filterOptions().evaluation_questions; track question.id) {
+                                <option [value]="question.id">{{ question.question }}</option>
+                            }
+                        </select>
+                    }
+
+                    @if (report.supportsEvaluationRating) {
+                        <select
+                            [value]="evaluationRatingFilter()[report.key] ?? ''"
+                            (change)="setEvaluationRatingFilter(report.key, $any($event.target).value)"
+                            aria-label="Filter evaluation feedback by rating"
+                        >
+                            <option value="">All Ratings</option>
+                            <option value="Needs Improvement">Needs Improvement</option>
+                            <option value="Poor">Poor</option>
+                        </select>
+                    }
 
 
                     <!-- Booth -->
@@ -310,96 +354,13 @@
             <div class="report-actions">
 
 
-                <!--
-                    Evaluation Reports:
-
-                    XLSX provides a formatted Excel table.
-                    PDF gives a printable report.
-                -->
-                @if (
-                    report.key ===
-                    'evaluation-summary'
-
-                    ||
-
-                    report.key ===
-                    'evaluation-responses'
-                ) {
-
-                    <button
-                        class="btn-excel"
-
-                        [disabled]="
-                            downloadingKey()
-                                ===
-                            report.key
-                            +
-                            '-xlsx'
-                        "
-
-                        (click)="
-                            download(
-                                report.key,
-                                'xlsx'
-                            )
-                        "
-                    >
-
-                        {{
-                            downloadingKey()
-                                ===
-                            report.key
-                            +
-                            '-xlsx'
-
-                                ?
-                            'Downloading…'
-
-                                :
-                            '⬇ Excel'
-                        }}
-
-                    </button>
-
-                }
-                @else {
-
-                    <button
-                        class="btn-excel"
-
-                        [disabled]="
-                            downloadingKey()
-                                ===
-                            report.key
-                            +
-                            '-xlsx'
-                        "
-
-                        (click)="
-                            download(
-                                report.key,
-                                'xlsx'
-                            )
-                        "
-                    >
-
-                        {{
-                            downloadingKey()
-                                ===
-                            report.key
-                            +
-                            '-xlsx'
-
-                                ?
-                            'Downloading…'
-
-                                :
-                            '⬇ Excel'
-                        }}
-
-                    </button>
-
-                }
+                <button
+                    class="btn-excel"
+                    [disabled]="downloadingKey() === report.key + '-xlsx'"
+                    (click)="download(report.key, 'xlsx')"
+                >
+                    {{ downloadingKey() === report.key + '-xlsx' ? 'Downloading…' : '⬇ Excel' }}
+                </button>
 
 
                 <!-- PDF -->

@@ -16,7 +16,10 @@ class BingoCardBooth extends Model
         'status',
         'completed_at',
         'event_day_id',
+        'completion_source',
     ];
+
+    public const SOURCE_BOOTH_INACTIVE = 'booth_inactive';
 
     protected $casts = [
         'completed_at' =>

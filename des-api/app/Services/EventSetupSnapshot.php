@@ -17,7 +17,7 @@ class EventSetupSnapshot
         'booths' => ['id', 'event_id', 'booth_name', 'booth_number', 'zone', 'category', 'description', 'use_custom_logo', 'logo_url', 'image_url', 'qr_code', 'code', 'short_code', 'status', 'sort_order', 'created_at', 'updated_at', 'deleted_at'],
         'event_required_booths' => ['id', 'event_id', 'booth_id', 'created_at', 'updated_at'],
         'evaluation_questions' => ['id', 'event_id', 'question', 'type', 'options', 'allow_other', 'required', 'is_active', 'sort_order', 'date_question_id', 'programs_by_date', 'created_at', 'updated_at'],
-        'prizes' => ['id', 'event_id', 'name', 'description', 'type', 'initial_inventory', 'current_inventory', 'is_unlimited', 'probability_weight', 'sort_order', 'is_active', 'created_at', 'updated_at'],
+        'prizes' => ['id', 'event_id', 'event_day_id', 'name', 'description', 'type', 'initial_inventory', 'current_inventory', 'is_unlimited', 'probability_weight', 'value_tier', 'sort_order', 'is_active', 'created_at', 'updated_at'],
         'rewards' => ['id', 'event_id', 'name', 'value', 'stock', 'redeemed', 'is_active', 'created_at', 'updated_at'],
     ];
 
@@ -107,7 +107,10 @@ class EventSetupSnapshot
             $links = [];
             foreach ($snapshot['tables'] as $table => $rows) {
                 foreach ($rows as $row) {
-                    if ($table === 'prizes') $row['is_unlimited'] = false;
+                    if ($table === 'prizes') {
+                        $row['is_unlimited'] = false;
+                        $row += PrizeInventory::defaults($row['name'], $row['type']);
+                    }
                     if ($table === 'evaluation_questions') {
                         if ($row['date_question_id'] !== null) $links[$row['id']] = $row['date_question_id'];
                         $row['date_question_id'] = null;

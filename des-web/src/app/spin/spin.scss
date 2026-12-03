@@ -380,7 +380,6 @@
     overflow-wrap: anywhere;
 }
 
-
 .wheel.many-choices
 .wheel-choice {
     width:
@@ -2136,8 +2135,8 @@
     .spin-page.fullbleed .wheel-stage {
         position: absolute;
         top: 52%;
-        left: clamp(36px, 5vw, 86px);
-        width: min(68vh, 40vw, 700px);
+        left: clamp(30px, 4vw, 72px);
+        width: min(80vh, 44vw, 800px);
         margin: 0;
         transform: translateY(-50%);
     }
@@ -2328,3 +2327,33 @@
         padding-block: clamp(0.65rem, 1.4dvh, 0.9rem);
     }
 }
+
+.spin-page .wheel .prize-name-label {
+    z-index: 9;
+    width: max-content;
+    max-width: 22%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #24364d;
+    box-shadow: none;
+    font-family: var(--font-body, Arial, sans-serif);
+    font-size: clamp(7px, 0.7vw, 11px);
+    font-weight: 850;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.82);
+    pointer-events: none;
+}
+
+@media (max-width: 759px) {
+    .spin-page .wheel .prize-name-label {
+        font-size: 7px;
+    }
+}
+

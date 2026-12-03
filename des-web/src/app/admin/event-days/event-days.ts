@@ -33,10 +33,11 @@ export class EventDays implements OnInit {
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly errorMessage = signal('');
+  readonly noticeMessage = signal('');
   readonly reopenTarget = signal<EventDayRow | null>(null);
   readonly deleteTarget = signal<EventDayRow | null>(null);
   readonly actionError = signal('');
-
+  readonly openActionsMenuId = signal<number | null>(null);
   reopenPassword = '';
 
   constructor(private readonly eventContext: EventContextService) {}
@@ -77,9 +78,18 @@ export class EventDays implements OnInit {
   }
 
   requestReopen(day: EventDayRow): void {
+    if (!this.canReopenDay(day)) return;
+    this.openActionsMenuId.set(null);
     this.reopenPassword = '';
     this.actionError.set('');
     this.reopenTarget.set(day);
+  }
+
+  canReopenDay(day: EventDayRow): boolean {
+    const todayInManila = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date());
+    return day.status === 'ARCHIVED' && day.event_date >= todayInManila && !this.setupLock.locked();
   }
 
   cancelReopen(): void {
@@ -132,8 +142,14 @@ export class EventDays implements OnInit {
   }
 
   requestDelete(day: EventDayRow): void {
+    if (this.setupLock.locked()) return;
+    this.openActionsMenuId.set(null);
     this.actionError.set('');
     this.deleteTarget.set(day);
+  }
+
+  toggleActionsMenu(dayId: number): void {
+    this.openActionsMenuId.update(current => current === dayId ? null : dayId);
   }
 
   formatEventDate(value: string): string {
@@ -184,6 +200,7 @@ export class EventDays implements OnInit {
       }
 
       this.deleteTarget.set(null);
+      this.noticeMessage.set(`Day ${day.day_number} was deleted. Its unused prize setup was preserved in the system archive.`);
       await this.load();
     } catch (error) {
       console.error('Failed to delete Event Day:', error);
@@ -206,16 +223,17 @@ export class EventDays implements OnInit {
   private async readError(response: Response, fallback: string): Promise<string> {
     try {
       const body = await response.json();
-      const validationErrors = body?.errors ?? {};
-      const firstError = Object.values(validationErrors)
-        .flat()
-        .find(value => typeof value === 'string');
-
-      return typeof firstError === 'string'
-        ? firstError
-        : body?.message ?? fallback;
+      return this.readErrorFromBody(body, fallback);
     } catch {
       return fallback;
     }
+  }
+
+  private readErrorFromBody(body: any, fallback: string): string {
+    const validationErrors = body?.errors ?? {};
+    const firstError = Object.values(validationErrors)
+      .flat()
+      .find(value => typeof value === 'string');
+    return typeof firstError === 'string' ? firstError : body?.message ?? fallback;
   }
 }

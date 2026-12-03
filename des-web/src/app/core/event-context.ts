@@ -1,3 +1,4 @@
+import { applyAvailability } from './system-pause';
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
@@ -28,7 +29,9 @@ export class EventContextService {
         headers: { Accept: 'application/json' }
       });
       if (res.ok) {
-        return (await res.json()) as EventAvailabilityStatus;
+        const availability = (await res.json()) as EventAvailabilityStatus;
+        applyAvailability(availability);
+        return availability;
       }
       const data = await res.json().catch(() => ({}));
       return {

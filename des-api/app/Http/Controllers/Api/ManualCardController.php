@@ -115,13 +115,8 @@ class ManualCardController extends Controller
                     'exists:users,id',
                 ],
 
-                /*
-                 * Nullable temporarily for backward
-                 * compatibility with an old frontend.
-                 * The new Manual Card form will require it.
-                 */
                 'prize_name' => [
-                    'nullable',
+                    'required',
                     'string',
                     'max:255',
                 ],
@@ -141,8 +136,10 @@ class ManualCardController extends Controller
                 'contact_number' => [
                     'nullable',
                     'string',
-                    'max:32',
+                    'regex:/\A09[0-9]{9}\z/',
                 ],
+            ], [
+                'contact_number.regex' => 'Contact No. must be exactly 11 digits starting with 09.',
             ]);
 
         $eventDay =
@@ -337,7 +334,7 @@ class ManualCardController extends Controller
                 ],
 
                 'prize_name' => [
-                    'nullable',
+                    'required',
                     'string',
                     'max:255',
                 ],
@@ -357,8 +354,10 @@ class ManualCardController extends Controller
                 'contact_number' => [
                     'nullable',
                     'string',
-                    'max:32',
+                    'regex:/\A09[0-9]{9}\z/',
                 ],
+            ], [
+                'contact_number.regex' => 'Contact No. must be exactly 11 digits starting with 09.',
             ]);
 
         $eventDay =

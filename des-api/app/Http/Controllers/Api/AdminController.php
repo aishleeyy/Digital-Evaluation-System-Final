@@ -289,6 +289,8 @@ class AdminController extends Controller
                     'booths.event_id',
                     $eventId
                 )
+                ->where('booths.status', 'active')
+                ->whereNull('booths.deleted_at')
                 ->select([
                     'booths.id',
                     'booths.booth_name',
@@ -538,6 +540,20 @@ class AdminController extends Controller
         */
 
         return response()->json([
+            'recent_booth_scans' => \App\Models\BingoCardBooth::query()
+                ->with(['bingoCard.participant', 'scannedBooth', 'booth'])
+                ->where('status', 'completed')->whereNotNull('completed_at')->whereNull('completion_source')
+                ->whereHas('bingoCard.participant', fn ($query) => $query
+                    ->where('event_id', $eventId)->where('is_plan_b', false)
+                    ->whereDoesntHave('manualCard'))
+                ->when($eventDay, fn ($query) => $query->where('event_day_id', $eventDay->id))
+                ->orderByDesc('completed_at')->orderByDesc('id')->limit(20)->get()
+                ->map(fn ($scan) => [
+                    'id' => $scan->id,
+                    'participant_code' => $scan->bingoCard->participant->participant_code,
+                    'booth_name' => ($scan->scannedBooth ?? $scan->booth)?->booth_name ?? 'Archived booth',
+                    'scanned_at' => $scan->completed_at->toIso8601String(),
+                ]),
             'central_tendency' => app(\App\Services\DashboardStatistics::class)->forEvent($eventId, $eventDay?->id),
             'event_id' =>
                 $eventId,
